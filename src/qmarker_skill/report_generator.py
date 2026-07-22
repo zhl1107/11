@@ -481,7 +481,7 @@ def generate_final_docx(project: str | Path, summary: dict[str, Any]) -> Path:
     return output
 
 
-def generate_final_reports(project: str | Path, summary: dict[str, Any]) -> tuple[Path, Path]:
+def _generate_final_reports_legacy(project: str | Path, summary: dict[str, Any]) -> tuple[Path, Path]:
     project_path = Path(project).resolve()
     ranking = load_ranking(project_path)
     route = summary.get("route") or {}
@@ -536,3 +536,233 @@ def generate_final_reports(project: str | Path, summary: dict[str, Any]) -> tupl
     write_text(markdown_path, "\n".join(report_lines))
     docx_path = generate_final_docx(project_path, summary)
     return markdown_path, docx_path
+
+
+def _plain(value: Any, fallback: str = "信息不足") -> str:
+    if value in (None, "", [], {}):
+        return fallback
+    if isinstance(value, list):
+        return "；".join(str(item) for item in value) if value else fallback
+    if isinstance(value, dict):
+        return "；".join(f"{key}: {item}" for key, item in value.items()) if value else fallback
+    return str(value)
+
+
+def _inline_reference(row: dict[str, Any]) -> str:
+    title = _plain(row.get("citation") or row.get("study_id") or row.get("source_id"), "来源")
+    url = str(row.get("url") or row.get("source_id") or row.get("source_url") or "").strip()
+    if url.startswith(("https://", "http://")):
+        return f"[{title}]({url})"
+    return f"[{title}；项目中未提供可点击链接]"
+
+
+def _detailed_markdown(project_path: Path, summary: dict[str, Any]) -> list[str]:
+    context = load_project(project_path)
+    ranking = load_ranking(project_path)
+    studies = load_appraised_evidence(project_path)
+    content = load_content_evidence(project_path)
+    from .deep_research import audit_research
+
+    audit = audit_research(project_path)
+    route = summary.get("route") or {}
+    specification = summary.get("specification") or {}
+    economics = summary.get("economics") or {}
+    plant = context["manifest"].get("plant") or {}
+    project_name = context["manifest"].get("project_name") or "QMarker Research 项目"
+    top = ranking[0] if ranking else None
+    lines = [
+        f"# {project_name}｜QMarker Research 详细项目报告",
+        "",
+        "> 本报告由项目中带来源的结构化证据、确定性评分及物料成本模型生成。未提供的数据保留为信息缺口；图表用于比较和审阅，不提高证据等级。",
+        "",
+        "## 1. 项目范围与执行结论",
+        "",
+        f"- 植物：{_plain(plant.get('name'))}",
+        f"- 使用部位：{_plain(plant.get('part'))}",
+        f"- 提取方式：{_plain(plant.get('extraction_method'))}",
+        f"- 候选数：{len(ranking)}",
+        f"- 当前第一候选：{_plain(top.get('canonical_name') if top else None)}",
+        f"- 第一候选综合分：{_plain(top.get('overall_score') if top else None)} / 10",
+        f"- 第一候选证据置信度：{float(top.get('evidence_confidence') or 0):.1%}" if top else "- 第一候选证据置信度：信息不足",
+        f"- 路线初筛：`{_plain(route.get('selected_route'))}`；建议：`{_plain(route.get('recommendation'))}`",
+        "",
+        "![候选成分综合排名](charts/candidate_ranking.svg)",
+        "",
+        "## 2. 数据质量与证据边界",
+        "",
+        f"- 深度调研审计状态：`{_plain(audit.get('status'))}`",
+        f"- 检索记录：{audit.get('searches_logged', 0)}",
+        f"- 纳入研究/文件：{audit.get('project', {}).get('included_records', 0)}；可用记录：{audit.get('project', {}).get('usable_records', 0)}",
+        f"- 证据域覆盖：{float(audit.get('project', {}).get('coverage') or 0):.1%}",
+        f"- 平均自动审阅质量分：{float(audit.get('project', {}).get('mean_quality') or 0):.3f}",
+        f"- 缺失证据域：{_plain(audit.get('project', {}).get('missing_domains'), '无')}",
+        "- 自动质量分用于完整性、直接性、全文状态和偏倚风险的初筛，不等同于正式 GRADE、Cochrane RoB、毒理或法规评价。",
+        "",
+        "![证据域覆盖](charts/evidence_domain_coverage.svg)",
+        "",
+        "## 3. 候选排名与逐项判断",
+        "",
+        "| 排名 | 候选成分 | 综合分 | 置信度 | 科研价值 | 商业潜力 | 安全/法规 | 建议 |",
+        "|---:|---|---:|---:|---:|---:|---:|---|",
+    ]
+    for row in ranking:
+        lines.append(
+            f"| {row.get('rank')} | {row.get('canonical_name')} | {float(row.get('overall_score') or 0):.3f} | "
+            f"{float(row.get('evidence_confidence') or 0):.1%} | {float(row.get('scientific_value') or 0):.1f} | "
+            f"{float(row.get('commercial_potential') or 0):.1f} | {float(row.get('safety_and_regulatory_readiness') or 0):.1f} | {row.get('recommendation')} |"
+        )
+    lines.extend(["", "![第一候选六维评分](charts/top_candidate_score_profile.svg)", ""])
+    for row in ranking[:10]:
+        lines.extend(
+            [
+                f"### Top {row.get('rank')}｜{row.get('canonical_name')}",
+                "",
+                f"- 综合分与建议：{float(row.get('overall_score') or 0):.3f}；`{row.get('recommendation')}`。该分数是配置权重下的决策排序，不是临床效应量。",
+                f"- 证据置信度：{float(row.get('evidence_confidence') or 0):.1%}；深度调研覆盖：{_plain(row.get('deep_research_coverage'))}。",
+                f"- 六维子项：植物/提取物 {row.get('plant_and_extract_evidence')}；含量/标志物 {row.get('content_and_marker_value')}；科研 {row.get('scientific_value')}；商业 {row.get('commercial_potential')}；开发 {row.get('development_feasibility')}；安全/法规 {row.get('safety_and_regulatory_readiness')}。",
+                f"- 主要信息缺口：{_plain(row.get('missing_information'))}。",
+                "",
+            ]
+        )
+    lines.extend(
+        [
+            "## 4. 研究证据与主要参考来源",
+            "",
+            "> 下列每条事实性结果和可支持结论均在句后给出主要来源。专利、企业页面及数据库预测仅按其证据角色使用。",
+            "",
+        ]
+    )
+    if studies:
+        domain_order = ["identity_and_quality", "content_and_process", "efficacy", "safety", "regulatory", "commercial", "patent"]
+        for domain in domain_order:
+            rows = [row for row in studies if row.get("domain") == domain]
+            if not rows:
+                continue
+            lines.extend([f"### {domain}", ""])
+            for row in sorted(rows, key=lambda item: float(item.get("quality_score") or 0), reverse=True):
+                reference = _inline_reference(row)
+                lines.extend(
+                    [
+                        f"#### {_plain(row.get('study_id'))}｜{_plain(row.get('study_design'))}",
+                        "",
+                        f"- 研究对象与材料：{_plain(row.get('population_model'))}；物种 {_plain(row.get('plant_species'))}；部位 {_plain(row.get('plant_part'))}；基质 {_plain(row.get('matrix'))}。{reference}",
+                        f"- 暴露、比较与终点：{_plain(row.get('dose_exposure'))}；持续 {_plain(row.get('duration'))}；对照 {_plain(row.get('comparator'))}；终点 {_plain(row.get('endpoint'))}。{reference}",
+                        f"- 主要结果：{_plain(row.get('result'))}；统计信息：{_plain(row.get('statistical_result'))}。{reference}",
+                        f"- 可支持的窄结论：{_plain(row.get('supports'))}。{reference}",
+                        f"- 审阅判断：证据角色 `{_plain(row.get('evidence_level'))}`；直接性 `{_plain(row.get('directness'))}`；偏倚风险 `{_plain(row.get('risk_of_bias'))}`；质量分 {float(row.get('quality_score') or 0):.3f}。",
+                        f"- 局限与适用边界：{_plain(row.get('limitation'))}；{_plain(row.get('applicability'))}。",
+                        "",
+                    ]
+                )
+    else:
+        lines.extend(["- 信息不足：项目中没有研究级证据台账。", ""])
+    quantitative = [row for row in content if row.get("quantitative_mass_content")]
+    relative = [row for row in content if not row.get("quantitative_mass_content")]
+    lines.extend(
+        [
+            "## 5. 含量证据与质量标志物设计",
+            "",
+            f"- 可进入质量换算的绝对含量记录：{len(quantitative)}；不能进入质量计算的相对信号或其他记录：{len(relative)}。",
+            "- 原植物、目标部位、分析提取液和成品提取物属于不同基质；不得在没有工艺回收率和收率桥接时直接互换。",
+            "",
+            "![绝对质量含量记录](charts/content_mass_fraction.svg)",
+            "",
+            f"- 标准化产品：{_plain(specification.get('product_name'))}；状态：`{_plain(specification.get('status'))}`。",
+        ]
+    )
+    for marker in specification.get("markers", []):
+        lines.append(
+            f"- {_plain(marker.get('role'))}：{_plain(marker.get('compound_name'))}；推荐范围 "
+            f"{_plain(marker.get('recommended_min_fraction'))}–{_plain(marker.get('recommended_max_fraction'))}；检测方法 {_plain(marker.get('analytical_method'))}。"
+        )
+    lines.extend(["", "## 6. 商业化路线", "", f"- 建议路线：`{_plain(route.get('selected_route'))}`；建议：`{_plain(route.get('recommendation'))}`。", ""])
+    for title, key in (("保健食品", "health_food"), ("化妆品", "cosmetic")):
+        group = route.get(key) or {}
+        lines.extend([f"### {title}", "", f"- 当前是否通过全部门控：{group.get('viable', False)}；匹配方向：{_plain(group.get('matches'))}。"])
+        lines.extend(f"- {check}: {'通过' if passed else '缺口'}" for check, passed in (group.get("checks") or {}).items())
+        lines.append("")
+    lines.extend(["![产品路线门控](charts/product_route_gates.svg)", "", "## 7. 1000 kg 生产与成本预估", "", f"- 估算状态：`{_plain(economics.get('estimate_status'))}`；币种：{_plain(economics.get('currency'))}。"])
+    if economics.get("scenarios"):
+        lines.extend(["", "| 情景 | 原料需求 kg | 批次 | 人员工时 | 总成本 | 每 kg 成本 | 质量守恒 |", "|---|---:|---:|---:|---:|---:|---|"])
+        for scenario in economics["scenarios"]:
+            lines.append(
+                f"| {scenario.get('scenario')} | {float(scenario.get('raw_material_required_kg') or 0):,.2f} | {scenario.get('total_batches')} | "
+                f"{float(scenario.get('labor_hours') or 0):,.1f} | {float(scenario.get('total_cost') or 0):,.2f} | "
+                f"{float(scenario.get('cost_per_kg') or 0):,.2f} | {'通过' if (scenario.get('mass_balance') or {}).get('passes') else '未通过'} |"
+            )
+        lines.extend(["", "![保守、基准和乐观成本情景](charts/economics_scenarios.svg)", "", "### 成本敏感参数", ""])
+        for item in economics.get("key_cost_parameters", []):
+            impact = item.get("plus_10_percent_cost_per_kg_impact")
+            lines.append(f"- {item.get('parameter')} 增加 10% 时，每 kg 成本影响：{impact} {_plain(economics.get('currency'), '')}/kg。")
+    else:
+        lines.extend(["", f"- 信息不足，缺失参数：{_plain(economics.get('missing_parameters'))}。不得据此输出虚假精确成本。"])
+    lines.extend(
+        [
+            "",
+            "## 8. 风险、审判与下一步",
+            "",
+            "- 最有力的推进依据应来自同植物、同部位、目标工艺的身份与绝对含量数据，以及标准化成品的直接功效和安全证据；单成分机制不能自动替代提取物证据。",
+            "- 最脆弱的共同假设是把分析提取液、原药材或单成分研究直接外推到拟开发标准化提取物。",
+            "- 优先完成候选身份确认、目标工艺三批绝对定量、标志物回收率与质量守恒、成品安全限度及与目标功效相关的验证实验。",
+            "- 若身份无法唯一确认、规格无法稳定实现、标志物安全窗与建议摄入量冲突、物料守恒失败或法规路线不成立，应暂停或终止。",
+            "",
+            "## 9. 交互式审阅入口",
+            "",
+            "打开同目录下的 `interactive_report.html`，可搜索候选、联动评分图、筛选研究、展开证据详情、审阅含量与路线门控，并下载嵌入的结构化报告数据。",
+            "",
+            "## 10. 来源索引",
+            "",
+        ]
+    )
+    seen: set[str] = set()
+    for row in studies:
+        reference = _inline_reference(row)
+        if reference not in seen:
+            seen.add(reference)
+            lines.append(f"- {reference}｜证据角色：{_plain(row.get('evidence_level'))}｜全文状态：{_plain(row.get('full_text_status'))}")
+    return lines
+
+
+def generate_final_reports(project: str | Path, summary: dict[str, Any]) -> tuple[Path, ...]:
+    project_path = Path(project).resolve()
+    from .html_report import generate_interactive_html
+    from .visualization import generate_static_visualizations
+
+    generate_static_visualizations(project_path, summary)
+    ranking = load_ranking(project_path)
+    top = ranking[0] if ranking else {}
+    route = summary.get("route") or {}
+    judgement_path = project_path / "outputs" / "final_judgement.md"
+    judgement_lines = [
+        "# 最终审判意见",
+        "",
+        f"- 综合第一候选：{_plain(top.get('canonical_name'))}",
+        f"- 综合分：{_plain(top.get('overall_score'))} / 10；证据置信度：{float(top.get('evidence_confidence') or 0):.1%}",
+        f"- 产品路线：`{_plain(route.get('selected_route'))}`；总体建议：`{_plain(route.get('recommendation'), 'collect_more_evidence')}`",
+        "",
+        "## 最有力的支持证据",
+        "",
+        "以项目研究台账中同植物、同部位、目标基质且直接性较高的身份、绝对含量、功效和安全记录为准；详细记录及句后来源见最终详细报告和交互式报告。",
+        "",
+        "## 最脆弱的假设与可能过度解释",
+        "",
+        "最脆弱的共同假设是把原植物、分析提取液、不同工艺提取物或单成分证据直接外推到拟开发的标准化提取物。评分排序不能被解释为临床有效性或市场成功概率。",
+        "",
+        "## 最值得优先进行的实验",
+        "",
+        "优先完成候选身份确认、目标工艺三批绝对定量、标志物回收率与质量守恒、成品安全限度，以及标准化成品与目标功效的关联验证。",
+        "",
+        "## 暂停或终止条件",
+        "",
+        "身份无法唯一确认、目标规格无法稳定实现、标志物安全窗与建议摄入量冲突、物料守恒失败、直接功效证据不可重复或法规路线不成立时，应暂停或终止。",
+        "",
+        "## 最终建议",
+        "",
+        f"`{_plain(route.get('recommendation'), 'collect_more_evidence')}`",
+    ]
+    write_text(judgement_path, "\n".join(judgement_lines))
+    markdown_path = project_path / "outputs" / "final_project_report.md"
+    write_text(markdown_path, "\n".join(_detailed_markdown(project_path, summary)))
+    docx_path = generate_final_docx(project_path, summary)
+    html_path = generate_interactive_html(project_path, summary)
+    return markdown_path, docx_path, html_path

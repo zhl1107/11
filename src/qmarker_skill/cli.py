@@ -8,6 +8,7 @@ from pathlib import Path
 from .candidate_discovery import discover_candidates
 from .cost_model import run_economics
 from .deep_research import audit_research, require_valid_research
+from .html_report import generate_interactive_html
 from .input_parser import inspect_project
 from .product_route import evaluate_product_route
 from .report_generator import (
@@ -74,6 +75,8 @@ def build_parser() -> argparse.ArgumentParser:
         command.add_argument("--project", required=True, type=_project)
         if name == "all":
             command.add_argument("--skip-failed", action="store_true")
+        if name == "report":
+            command.add_argument("--html", action="store_true", help="only regenerate the self-contained interactive HTML report")
     research = sub.add_parser("research")
     research.add_argument("--project", required=True, type=_project)
     research.add_argument("--top-n", type=int)
@@ -117,7 +120,9 @@ def main(argv: list[str] | None = None) -> int:
             route = evaluate_product_route(args.project)
             specification = design_standardized_extract(args.project)
             economics = run_economics(args.project)
-            result = {"reports": [str(path) for path in generate_final_reports(args.project, {"route": route, "specification": specification, "economics": economics})]}
+            summary = {"route": route, "specification": specification, "economics": economics}
+            paths = (generate_interactive_html(args.project, summary),) if args.html else generate_final_reports(args.project, summary)
+            result = {"reports": [str(path) for path in paths]}
         elif args.command == "all":
             result = command_all(args.project, skip_failed=args.skip_failed)
         else:

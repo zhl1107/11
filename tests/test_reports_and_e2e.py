@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+import re
 import zipfile
 from pathlib import Path
 
@@ -30,7 +32,8 @@ def test_end_to_end_outputs(demo_project: Path, monkeypatch) -> None:
     expected = [
         "data_quality_report.md", "candidate_pool.csv", "candidate_ranking.xlsx", "task_queue.json",
         "product_route_report.md", "standardized_extract_specification.xlsx", "mass_balance.xlsx",
-        "cost_model.xlsx", "final_judgement.md", "final_project_report.docx",
+        "cost_model.xlsx", "final_judgement.md", "final_project_report.md", "final_project_report.docx",
+        "interactive_report.html",
     ]
     for name in expected:
         path = outputs / name
@@ -41,6 +44,38 @@ def test_end_to_end_outputs(demo_project: Path, monkeypatch) -> None:
             assert "xl/workbook.xml" in archive.namelist()
     with zipfile.ZipFile(outputs / "final_project_report.docx") as archive:
         assert "word/document.xml" in archive.namelist()
+
+    charts = outputs / "charts"
+    expected_charts = {
+        "candidate_ranking.svg",
+        "top_candidate_score_profile.svg",
+        "evidence_domain_coverage.svg",
+        "content_mass_fraction.svg",
+        "product_route_gates.svg",
+        "economics_scenarios.svg",
+    }
+    assert expected_charts <= {path.name for path in charts.iterdir()}
+    assert "Phytolexin Q" not in (charts / "content_mass_fraction.svg").read_text(encoding="utf-8")
+
+    markdown = (outputs / "final_project_report.md").read_text(encoding="utf-8")
+    assert "数据质量与证据边界" in markdown
+    assert "候选排名与逐项判断" in markdown
+    assert "研究证据与主要参考来源" in markdown
+    assert "charts/candidate_ranking.svg" in markdown
+
+    html = (outputs / "interactive_report.html").read_text(encoding="utf-8")
+    assert "<!doctype html>" in html
+    assert 'id="candidate-search"' in html
+    assert 'id="candidate-detail"' in html
+    assert 'id="evidence-search"' in html
+    assert 'id="download-btn"' in html
+    assert "https://cdn" not in html and "<script src=" not in html
+    match = re.search(r'<script id="report-data" type="application/json">(.*?)</script>', html, re.DOTALL)
+    assert match is not None
+    payload = json.loads(match.group(1))
+    assert len(payload["ranking"]) == 8
+    assert len(payload["compounds"]) == 8
+    assert payload["reporting"]["detail_level"] == "detailed"
 
 
 def test_yaml_date_can_be_written_to_json(tmp_path: Path) -> None:
