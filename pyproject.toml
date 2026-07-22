@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "qmarker-research-skill"
-version = "1.1.0"
+version = "1.2.0"
 description = "Codex skill and CLI for plant extract Q-marker research and preliminary economics"
 readme = "README.md"
 license = { text = "MIT" }

@@ -2,9 +2,6 @@ from __future__ import annotations
 
 import csv
 import json
-import os
-import subprocess
-import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -24,7 +21,8 @@ from .deep_research import APPRAISAL_FIELDS, STUDY_FIELDS, load_appraised_eviden
 from .input_parser import load_project, record_list
 from .risk_and_judgement import build_judgement, build_risk_register
 from .scoring import SCORE_FIELDS, load_ranking
-from .utils import QMarkerError, dump_json, json_default, markdown_value, slugify, write_csv, write_text
+from .utils import QMarkerError, dump_json, markdown_value, slugify, write_csv, write_text
+from .xlsx_writer import build_workbook
 
 
 CONTENT_FIELDS = [
@@ -42,48 +40,11 @@ CONTENT_FIELDS = [
     "evidence_priority",
     "conversion_note",
 ]
-
-
-def _node_runtime() -> tuple[Path, Path]:
-    node = Path(os.environ["QMARKER_NODE"]) if os.environ.get("QMARKER_NODE") else None
-    modules = Path(os.environ["QMARKER_NODE_MODULES"]) if os.environ.get("QMARKER_NODE_MODULES") else None
-    dependency_root = Path.home() / ".cache" / "codex-runtimes" / "codex-primary-runtime" / "dependencies"
-    if node is None:
-        candidates = [dependency_root / "node" / "bin" / "node.exe", dependency_root / "node" / "bin" / "node"]
-        node = next((candidate for candidate in candidates if candidate.exists()), None)
-    if modules is None:
-        candidate = dependency_root / "node" / "node_modules"
-        modules = candidate if candidate.exists() else None
-    if node is None or modules is None:
-        raise QMarkerError("XLSX 生成需要 Codex 工作区 Node 与 @oai/artifact-tool；请设置 QMARKER_NODE 和 QMARKER_NODE_MODULES。")
-    return node, modules
-
-
-def build_workbook(kind: str, payload: dict[str, Any], output: Path) -> None:
-    node, modules = _node_runtime()
-    script = Path(__file__).resolve().parents[2] / "scripts" / "build_workbooks.mjs"
-    output.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".json", delete=False) as handle:
-        json.dump(payload, handle, ensure_ascii=False, default=json_default)
-        payload_path = Path(handle.name)
-    env = os.environ.copy()
-    env["QMARKER_NODE_MODULES"] = str(modules)
-    try:
-        completed = subprocess.run(
-            [str(node), str(script), kind, str(payload_path), str(output)],
-            check=False,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            env=env,
-            timeout=180,
-        )
-    finally:
-        payload_path.unlink(missing_ok=True)
-    if completed.returncode != 0:
-        raise QMarkerError(f"XLSX 生成失败 ({kind}): {completed.stderr or completed.stdout}")
-    if not output.exists() or output.stat().st_size < 1000:
-        raise QMarkerError(f"XLSX 生成结果无效: {output}")
+COMMERCIAL_FIELDS = [
+    "commercial_id", "compound_name", "topic", "summary", "observation_type", "company_or_product",
+    "geography", "grade", "quantity_basis", "price", "currency", "unit", "source_title", "source_url",
+    "source_id", "as_of", "accessed", "limitation",
+]
 
 
 def generate_ranking_workbook(project: str | Path) -> Path:
@@ -149,12 +110,14 @@ def generate_compound_report(project: str | Path, compound_name: str) -> Path:
         or str(row.get("compound_name") or "") in {"whole_extract", "project_level"}
     ]
     risks = build_risk_register(candidate, score, content, activity, commercial)
-    judgement = build_judgement(candidate, score, content, activity)
+    judgement = build_judgement(candidate, score, content, activity, commercial, deep_studies)
     directory = project_path / "outputs" / "compounds" / f"{int(score['rank']):03d}_{slugify(compound_name)}"
     directory.mkdir(parents=True, exist_ok=True)
     identity = {**candidate, "rank": score["rank"], "overall_score": score["overall_score"], "evidence_confidence": score["evidence_confidence"]}
     dump_json(directory / "identity.json", identity)
+    dump_json(directory / "judgement.json", judgement)
     write_csv(directory / "content_evidence.csv", content, CONTENT_FIELDS)
+    write_csv(directory / "commercial_evidence.csv", commercial, COMMERCIAL_FIELDS)
     write_csv(directory / "study_evidence.csv", deep_studies, [*STUDY_FIELDS, *APPRAISAL_FIELDS])
     write_csv(directory / "risk_register.csv", risks, ["category", "level", "rationale", "mitigation"])
 
@@ -190,7 +153,7 @@ def generate_compound_report(project: str | Path, compound_name: str) -> Path:
             f"质量计算={'是' if row.get('quantitative_mass_content') else '否'}。"
         )
     if not content:
-        tech.append("- 信息不足：未提供含量证据。")
+        tech.extend(["- 信息不足：未提供含量证据。", "- information_missing:content_evidence"])
     tech.extend(["", "## 3. 科研调研", ""])
     if deep_studies:
         tech.extend([
@@ -217,6 +180,8 @@ def generate_compound_report(project: str | Path, compound_name: str) -> Path:
                 ]
             )
         tech.extend(["### 3.2 主题补充证据", ""])
+    else:
+        tech.extend(["- information_missing:technical_research", ""])
     topics = ["activity", "mechanism", "target", "pathway", "cell", "animal", "human_clinical", "safety", "process"]
     for topic in topics:
         rows = [row for row in activity if str(row.get("topic") or row.get("evidence_type")) == topic]
@@ -250,6 +215,8 @@ def generate_compound_report(project: str | Path, compound_name: str) -> Path:
         ("commercialization_difficulty", "商业化难点"),
     ]
     commercial_md = [f"# {compound_name} 商业调研报告", "", "> 市场、企业、专利和价格具有时效性；无来源记录均标记为信息不足。", ""]
+    if not commercial and not any(row.get("domain") in {"commercial", "patent"} for row in deep_studies):
+        commercial_md.extend(["- information_missing:commercial_research", ""])
     commercial_studies = [row for row in deep_studies if row.get("domain") in {"commercial", "patent", "regulatory"}]
     if commercial_studies:
         commercial_md.extend(["## 可审计商业、专利与法规记录", ""])
@@ -300,7 +267,10 @@ def generate_compound_report(project: str | Path, compound_name: str) -> Path:
         "",
         "## 最终是否建议推进",
         "",
-        f"`{judgement['final_recommendation']}`",
+        f"- score_based_recommendation: `{judgement['score_based_recommendation']}`",
+        f"- red_team_recommendation: `{judgement['red_team_recommendation']}`",
+        f"- final_decision: `{judgement['final_decision']}`",
+        f"- override_reason: {markdown_value(judgement['override_reason'])}",
     ]
     write_text(directory / "judgement.md", "\n".join(judgement_md))
     return directory
@@ -941,6 +911,55 @@ def generate_final_reports(project: str | Path, summary: dict[str, Any]) -> tupl
         f"`{_plain(route.get('recommendation'), 'collect_more_evidence')}`",
     ]
     write_text(judgement_path, "\n".join(judgement_lines))
+    if top:
+        candidates = load_candidates(project_path)
+        candidate = next(row for row in candidates if row["canonical_name"] == top["canonical_name"])
+        keys = {name_key(candidate["canonical_name"]), *[name_key(alias) for alias in candidate.get("aliases", [])]}
+        content = [row for row in load_content_evidence(project_path) if row["compound_key"] in keys]
+        activity = activity_for_candidate(candidate, load_activity_evidence(project_path))
+        commercial = _commercial_records(project_path, candidate["canonical_name"])
+        studies = [row for row in load_appraised_evidence(project_path) if name_key(row.get("compound_name")) in keys]
+        final_judgement = build_judgement(
+            candidate,
+            top,
+            content,
+            activity,
+            commercial,
+            studies,
+            route=route,
+            specification=summary.get("specification") or {},
+            economics=summary.get("economics") or {},
+        )
+        dump_json(project_path / "outputs" / "final_judgement.json", final_judgement)
+        write_text(
+            judgement_path,
+            "\n".join([
+                "# Final independent judgement",
+                "",
+                f"- Top candidate: {top['canonical_name']}",
+                f"- Score-based recommendation: `{final_judgement['score_based_recommendation']}`",
+                f"- Red-team recommendation: `{final_judgement['red_team_recommendation']}`",
+                f"- Final decision: `{final_judgement['final_decision']}`",
+                f"- Override reason: {markdown_value(final_judgement['override_reason'])}",
+                "",
+                "## Strongest support",
+                "",
+                final_judgement["strongest_support"],
+                "",
+                "## Weakest assumption and likely overinterpretation",
+                "",
+                final_judgement["weakest_assumption"],
+                final_judgement["possible_overinterpretation"],
+                "",
+                "## Priority experiment",
+                "",
+                final_judgement["priority_experiment"],
+                "",
+                "## Pause or stop conditions",
+                "",
+                final_judgement["pause_or_stop_conditions"],
+            ]),
+        )
     markdown_path = project_path / "outputs" / "final_project_report.md"
     write_text(markdown_path, "\n".join(_detailed_markdown(project_path, summary)))
     docx_path = generate_detailed_docx(project_path, summary)

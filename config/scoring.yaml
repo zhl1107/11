@@ -11,4 +11,14 @@ recommendation_thresholds:
   collect_more_evidence: 4.5
   pause: 2.5
   stop: 0.0
-
+manual_adjustment:
+  minimum: -2.0
+  maximum: 2.0
+  note: Expert adjustment is additive and never replaces the automated evidence score.
+readiness_composite:
+  safety_weight: 0.60
+  regulatory_weight: 0.40
+evidence_rules:
+  diminishing_returns: true
+  efficacy_does_not_count_for_safety: true
+  commercial_requires_traceable_source: true

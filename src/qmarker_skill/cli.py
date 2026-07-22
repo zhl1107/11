@@ -11,6 +11,13 @@ from .deep_research import audit_research, require_valid_research
 from .html_report import generate_interactive_html
 from .input_parser import inspect_project
 from .product_route import evaluate_product_route
+from .research_workflow import (
+    create_compound_research_plan,
+    create_discovery_plan,
+    import_discovery_results,
+    import_research_results,
+    next_research_task,
+)
 from .report_generator import (
     generate_compound_report,
     generate_economics_workbooks,
@@ -45,6 +52,12 @@ def _run_research(args: argparse.Namespace) -> dict:
 def command_all(project: Path, *, skip_failed: bool = False) -> dict:
     quality = inspect_project(project)
     candidates = discover_candidates(project)
+    if not candidates:
+        create_discovery_plan(project)
+        raise QMarkerError(
+            "Candidate pool is empty. Codex must execute outputs/research_tasks/discovery_plan.json, "
+            "write source-bearing discovery results, and run import-discovery before qmarker all."
+        )
     evidence = require_valid_research(project)
     ranking = score_candidates(project)
     generate_ranking_workbook(project)
@@ -70,13 +83,23 @@ def command_all(project: Path, *, skip_failed: bool = False) -> dict:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="qmarker", description="QMarker Research Skill v1")
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("inspect", "discover", "evidence", "score", "route", "economics", "report", "all"):
+    for name in ("inspect", "discover", "discovery-plan", "evidence", "score", "route", "economics", "report", "all", "next-task"):
         command = sub.add_parser(name)
         command.add_argument("--project", required=True, type=_project)
         if name == "all":
             command.add_argument("--skip-failed", action="store_true")
         if name == "report":
             command.add_argument("--html", action="store_true", help="only regenerate the self-contained interactive HTML report")
+    import_discovery = sub.add_parser("import-discovery")
+    import_discovery.add_argument("--project", required=True, type=_project)
+    import_discovery.add_argument("--file", type=Path)
+    research_plan = sub.add_parser("research-plan")
+    research_plan.add_argument("--project", required=True, type=_project)
+    research_plan.add_argument("--compound", required=True)
+    import_research = sub.add_parser("import-research")
+    import_research.add_argument("--project", required=True, type=_project)
+    import_research.add_argument("--file", required=True, type=Path)
+    import_research.add_argument("--kind", required=True, choices=("study_evidence", "commercial_evidence", "search_log"))
     research = sub.add_parser("research")
     research.add_argument("--project", required=True, type=_project)
     research.add_argument("--top-n", type=int)
@@ -98,6 +121,16 @@ def main(argv: list[str] | None = None) -> int:
             result = inspect_project(args.project)
         elif args.command == "discover":
             result = {"candidates": len(discover_candidates(args.project))}
+        elif args.command == "discovery-plan":
+            result = create_discovery_plan(args.project)
+        elif args.command == "import-discovery":
+            result = import_discovery_results(args.project, args.file)
+        elif args.command == "research-plan":
+            result = create_compound_research_plan(args.project, args.compound)
+        elif args.command == "import-research":
+            result = import_research_results(args.project, args.file, args.kind)
+        elif args.command == "next-task":
+            result = next_research_task(args.project)
         elif args.command == "evidence":
             result = audit_research(args.project)
         elif args.command == "score":

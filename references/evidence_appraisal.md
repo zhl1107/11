@@ -33,6 +33,15 @@ Use these columns in `inputs/study_evidence.csv`:
 | `applicability` | Exact boundary for use in the project. |
 | `accessed` | ISO date. |
 
+Also record these v1 audit fields when available:
+
+| Field | Meaning |
+|---|---|
+| `source_type` | Peer-reviewed study, official document, registry, patent disclosure, company claim, or database record. |
+| `finding_direction` | `positive`, `null`, `negative`, `contradictory`, `adverse`, or `not_classified`. |
+| `independent_group` | Stable author/institution/group label used to assess independent repetition. |
+| `safety_outcome` | Route-, exposure-, dose-, adverse-event-, irritation-, sensitization-, toxicity-, or margin-specific safety result. |
+
 ## Automated quality score
 
 The CLI calculates a transparent appraisal score rather than pretending to perform a full Cochrane, GRADE, or toxicological assessment:

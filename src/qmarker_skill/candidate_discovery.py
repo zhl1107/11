@@ -21,6 +21,23 @@ CANDIDATE_FIELDS = [
     "related_species_candidate",
     "needs_review",
     "observations",
+    "source_records",
+]
+
+SOURCE_LEDGER_FIELDS = [
+    "canonical_name",
+    "source_type",
+    "source_title",
+    "source_id",
+    "doi",
+    "source_url",
+    "target_plant",
+    "plant_part",
+    "extraction_method",
+    "is_direct_evidence",
+    "is_related_species",
+    "identity_confidence",
+    "needs_review",
 ]
 
 
@@ -41,10 +58,17 @@ def discover_candidates(project: str | Path) -> list[dict[str, Any]]:
     records.extend(_records(context, "literature_candidates", "literature_reported", aliases))
     records.extend(_records(context, "database_candidates", "database_reported", aliases))
     records.extend(_records(context, "related_species_candidates", "related_species_inferred", aliases))
+    records.extend(_records(context, "discovery_candidates", "literature_reported", aliases))
     candidates = merge_candidates(records)
     outputs = project_path / "outputs"
     write_csv(outputs / "candidate_pool.csv", candidates, CANDIDATE_FIELDS)
     dump_json(outputs / "candidate_pool.json", candidates)
+    source_ledger = [
+        {"canonical_name": candidate["canonical_name"], **source}
+        for candidate in candidates
+        for source in candidate.get("source_records", [])
+    ]
+    write_csv(outputs / "candidate_sources.csv", source_ledger, SOURCE_LEDGER_FIELDS)
 
     plant = context["manifest"].get("plant") or {}
     plan = [

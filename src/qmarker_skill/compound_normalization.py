@@ -66,6 +66,7 @@ def merge_candidates(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "needs_review": False,
                 "related_species_candidate": False,
                 "observations": [],
+                "source_records": [],
             },
         )
         if original_name != entry["canonical_name"] and original_name not in entry["aliases"]:
@@ -78,6 +79,27 @@ def merge_candidates(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
         source_ref = record.get("source_id") or record.get("source_ref") or record.get("source_url")
         if source_ref and str(source_ref) not in entry["source_refs"]:
             entry["source_refs"].append(str(source_ref))
+        source_record = {
+            "source_type": source_type,
+            "source_title": record.get("source_title") or record.get("citation"),
+            "source_id": record.get("source_id") or record.get("source_ref"),
+            "doi": record.get("doi"),
+            "source_url": record.get("source_url") or record.get("url"),
+            "target_plant": record.get("target_plant") or record.get("plant_species"),
+            "plant_part": record.get("plant_part"),
+            "extraction_method": record.get("extraction_method"),
+            "is_direct_evidence": as_bool(record.get("is_direct_evidence")),
+            "is_related_species": as_bool(record.get("is_related_species")) or source_type == "related_species_inferred",
+            "identity_confidence": record.get("identity_confidence") or "not_assessed",
+            "needs_review": as_bool(record.get("needs_review")),
+        }
+        fingerprint = tuple(str(source_record.get(field) or "") for field in ("source_type", "source_title", "source_id", "doi", "source_url"))
+        existing = {
+            tuple(str(item.get(field) or "") for field in ("source_type", "source_title", "source_id", "doi", "source_url"))
+            for item in entry["source_records"]
+        }
+        if fingerprint not in existing:
+            entry["source_records"].append(source_record)
         for field in ("cas", "pubchem_cid", "formula", "molecular_weight", "chemical_class"):
             incoming = record.get(field)
             if incoming not in (None, ""):
@@ -88,5 +110,10 @@ def merge_candidates(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
                     entry["observations"].append(f"conflicting_{field}")
         ambiguous = as_bool(record.get("needs_review")) or bool(re.search(r"unknown|未知|unidentified", original_name, re.I))
         entry["needs_review"] = entry["needs_review"] or ambiguous
-        entry["related_species_candidate"] = entry["related_species_candidate"] or source_type == "related_species_inferred"
+        related = source_type == "related_species_inferred" or as_bool(record.get("is_related_species"))
+        entry["related_species_candidate"] = entry["related_species_candidate"] or related
+        if related:
+            entry["needs_review"] = True
+            source_record["is_direct_evidence"] = False
+            source_record["needs_review"] = True
     return sorted(merged.values(), key=lambda row: row["canonical_name"].casefold())

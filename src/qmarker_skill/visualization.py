@@ -134,8 +134,9 @@ def _route_chart(route: dict[str, Any]) -> str:
             body += f'<text x="28" y="{offset + 15}" font-size="13" font-weight="700">{escape(label)}</text>'
             offset += 27
             current = label
-        color = "#16a34a" if value else "#dc2626"
-        status = "PASS" if value else "GAP"
+        normalized = str(value).lower()
+        color = "#16a34a" if normalized == "true" else "#dc2626" if normalized == "false" else "#d97706"
+        status = "PASS" if normalized == "true" else "FAIL" if normalized == "false" else "UNKNOWN"
         body += f'<circle cx="45" cy="{offset + 8}" r="7" fill="{color}"/>'
         body += f'<text x="62" y="{offset + 13}" font-size="12">{escape(str(key))}</text>'
         body += f'<text x="870" y="{offset + 13}" text-anchor="end" font-size="11" fill="{color}">{status}</text>'

@@ -46,9 +46,20 @@ FRACTION_FIELDS = {
     "solvent_recovery_fraction",
 }
 
+OPTIONAL_COST_DEFAULTS = {
+    "equipment_depreciation_total": 0.0,
+    "maintenance_cleaning_cost_total": 0.0,
+    "qa_qc_labor_cost_total": 0.0,
+    "batch_failure_rate": 0.0,
+    "storage_transport_cost_total": 0.0,
+    "efficacy_safety_regulatory_testing_cost_total": 0.0,
+}
+DECISION_GRADE_SOURCE_CATEGORIES = {"measured", "pilot", "supplier_quote", "local_tariff", "contract_price"}
+
 
 def _numeric_parameters(raw: dict[str, Any]) -> dict[str, float]:
     params = {key: as_float(raw.get(key), name=key) for key in REQUIRED}
+    params.update({key: float(raw.get(key, default) or 0) for key, default in OPTIONAL_COST_DEFAULTS.items()})
     for field in FRACTION_FIELDS:
         value = params[field]
         if value is None or not 0 < value <= 1:
@@ -58,6 +69,8 @@ def _numeric_parameters(raw: dict[str, Any]) -> dict[str, float]:
             raise QMarkerError(f"{field} 不能为负数")
     if params["batch_raw_capacity_kg"] <= 0 or params["target_output_kg"] <= 0:
         raise QMarkerError("目标产量和单批产能必须大于 0")
+    if not 0 <= params["batch_failure_rate"] < 1:
+        raise QMarkerError("batch_failure_rate must be between 0 and 1")
     return {key: float(value) for key, value in params.items()}
 
 
@@ -86,12 +99,13 @@ def calculate_scenario(params: dict[str, float], name: str, factors: dict[str, f
             f"{name} 情景目标规格不可实现：目标标志物 {p['target_marker_content_fraction']:.4%}，"
             f"按原料含量/回收率/总收率最多 {attainable:.4%}。"
         )
-    raw_kg = p["target_output_kg"] / p["total_extract_yield"]
+    gross_output_kg = p["target_output_kg"] / (1 - p["batch_failure_rate"])
+    raw_kg = gross_output_kg / p["total_extract_yield"]
     crude_extract_kg = raw_kg * p["crude_extract_yield"]
     after_concentration_drying_kg = crude_extract_kg * p["concentration_drying_yield"]
     marker_in_raw_kg = raw_kg * p["raw_marker_content_fraction"]
     marker_recovered_kg = marker_in_raw_kg * p["marker_recovery"]
-    marker_required_kg = p["target_output_kg"] * p["target_marker_content_fraction"]
+    marker_required_kg = gross_output_kg * p["target_marker_content_fraction"]
     batches = math.ceil(raw_kg / p["batch_raw_capacity_kg"])
     labor_hours = batches * p["batch_time_hours"] * p["personnel_count"]
     solvent_gross_l = raw_kg * p["solvent_l_per_kg_raw"]
@@ -109,12 +123,19 @@ def calculate_scenario(params: dict[str, float], name: str, factors: dict[str, f
         "testing": p["testing_cost_total"],
         "packaging": p["target_output_kg"] * p["packaging_cost_per_kg_output"],
         "environmental": raw_kg * p["environmental_cost_per_kg_raw"],
+        "equipment_depreciation": p["equipment_depreciation_total"],
+        "maintenance_and_cleaning": p["maintenance_cleaning_cost_total"],
+        "qa_qc_labor": p["qa_qc_labor_cost_total"],
+        "storage_and_transport": p["storage_transport_cost_total"],
+        "efficacy_safety_regulatory_testing": p["efficacy_safety_regulatory_testing_cost_total"],
     }
     total_cost = sum(costs.values())
     return {
         "scenario": name,
         "parameters": p,
         "raw_material_required_kg": raw_kg,
+        "gross_output_before_batch_failure_kg": gross_output_kg,
+        "expected_batch_failure_rate": p["batch_failure_rate"],
         "crude_extract_kg": crude_extract_kg,
         "after_concentration_drying_kg": after_concentration_drying_kg,
         "standardization_step_yield": standardization_step_yield,
@@ -130,11 +151,13 @@ def calculate_scenario(params: dict[str, float], name: str, factors: dict[str, f
         "attainable_marker_fraction": attainable,
         "mass_balance": {
             "raw_input_kg": raw_kg,
-            "product_output_kg": p["target_output_kg"],
-            "process_loss_kg": raw_kg - p["target_output_kg"],
+            "product_output_kg": gross_output_kg,
+            "saleable_output_kg": p["target_output_kg"],
+            "failed_or_rejected_output_kg": gross_output_kg - p["target_output_kg"],
+            "process_loss_kg": raw_kg - gross_output_kg,
             "extract_yield_check_kg": raw_kg * p["total_extract_yield"],
             "marker_surplus_kg": marker_recovered_kg - marker_required_kg,
-            "passes": abs(raw_kg * p["total_extract_yield"] - p["target_output_kg"]) < 1e-6 and marker_recovered_kg + 1e-9 >= marker_required_kg,
+            "passes": abs(raw_kg * p["total_extract_yield"] - gross_output_kg) < 1e-6 and marker_recovered_kg + 1e-9 >= marker_required_kg,
         },
         "cost_breakdown": costs,
         "total_cost": total_cost,
@@ -143,7 +166,7 @@ def calculate_scenario(params: dict[str, float], name: str, factors: dict[str, f
 
 
 def _sensitivity(params: dict[str, float], baseline: dict[str, Any]) -> list[dict[str, Any]]:
-    fields = ["raw_material_price_per_kg", "total_extract_yield", "marker_recovery", "solvent_l_per_kg_raw", "labor_rate_per_hour", "electricity_price_per_kwh"]
+    fields = ["raw_material_price_per_kg", "total_extract_yield", "marker_recovery", "solvent_l_per_kg_raw", "labor_rate_per_hour", "electricity_price_per_kwh", "batch_failure_rate"]
     results = []
     for field in fields:
         adjusted = dict(params)
@@ -157,6 +180,52 @@ def _sensitivity(params: dict[str, float], baseline: dict[str, Any]) -> list[dic
     return sorted(results, key=lambda row: abs(row["plus_10_percent_cost_per_kg_impact"]), reverse=True)
 
 
+def _parameter_ledger(raw: dict[str, Any]) -> list[dict[str, Any]]:
+    metadata = raw.get("parameter_metadata") or {}
+    ledger = []
+    for key in [*REQUIRED, *OPTIONAL_COST_DEFAULTS]:
+        meta = metadata.get(key) or {}
+        ledger.append({
+            "parameter": key,
+            "value": raw.get(key, OPTIONAL_COST_DEFAULTS.get(key)),
+            "source_category": meta.get("source_category") or "assumption",
+            "source_title": meta.get("source_title"),
+            "source_url": meta.get("source_url"),
+            "parameter_date": meta.get("date"),
+            "currency": meta.get("currency") or raw.get("currency"),
+            "region": meta.get("region") or raw.get("region"),
+        })
+    return ledger
+
+
+def _estimate_grade(raw: dict[str, Any], config: dict[str, Any], ledger: list[dict[str, Any]]) -> tuple[str, list[str]]:
+    critical = set(config.get("critical_parameters") or [])
+    by_parameter = {row["parameter"]: row for row in ledger}
+    decision_sources = [
+        name for name in critical
+        if by_parameter.get(name, {}).get("source_category") in DECISION_GRADE_SOURCE_CATEGORIES
+        and by_parameter.get(name, {}).get("parameter_date")
+    ]
+    price_fields = {"raw_material_price_per_kg", "labor_rate_per_hour", "solvent_price_per_l", "water_price_per_m3", "electricity_price_per_kwh", "steam_price_per_kg"}
+    price_traceable = all(
+        by_parameter.get(name, {}).get("currency")
+        and by_parameter.get(name, {}).get("region")
+        and by_parameter.get(name, {}).get("parameter_date")
+        and by_parameter.get(name, {}).get("source_category") in DECISION_GRADE_SOURCE_CATEGORIES
+        for name in price_fields
+    )
+    if raw.get("validated_at_scale") is True and critical and len(decision_sources) / len(critical) >= 0.8 and price_traceable:
+        return "decision_grade", []
+    gaps = []
+    if raw.get("validated_at_scale") is not True:
+        gaps.append("not_validated_at_pilot_or_production_scale")
+    if critical and len(decision_sources) / len(critical) < 0.8:
+        gaps.append("critical_parameters_mainly_assumptions_or_untraceable")
+    if not price_traceable:
+        gaps.append("price_currency_or_region_incomplete")
+    return "pre_feasibility_estimate", gaps
+
+
 def run_economics(project: str | Path) -> dict[str, Any]:
     context = load_project(project)
     project_path: Path = context["path"]
@@ -166,6 +235,7 @@ def run_economics(project: str | Path) -> dict[str, Any]:
     config = load_yaml(resolve_config(project_path, "cost_defaults.yaml"))
     raw = dict(raw)
     raw.setdefault("target_output_kg", config.get("default_target_output_kg", 1000))
+    ledger = _parameter_ledger(raw)
     missing = [key for key in REQUIRED if raw.get(key) in (None, "")]
     if missing:
         result = {
@@ -174,6 +244,8 @@ def run_economics(project: str | Path) -> dict[str, Any]:
             "missing_parameters": missing,
             "scenarios": [],
             "key_cost_parameters": [],
+            "parameter_ledger": ledger,
+            "decision_grade_gaps": ["critical_parameters_missing"],
             "limitations": [
                 "缺少关键工艺、收率或价格参数，未计算虚假精确的原料量、批次或成本。",
                 "文献或专利收率只能单独作为敏感性边界，不能自动替代项目工艺参数。",
@@ -196,13 +268,16 @@ def run_economics(project: str | Path) -> dict[str, Any]:
         {"equipment": "extraction_system", "minimum_batch_raw_capacity_kg": params["batch_raw_capacity_kg"]},
         {"equipment": "concentration_and_drying_system", "target_output_kg": params["target_output_kg"]},
     ]
+    estimate_status, grade_gaps = _estimate_grade(raw, config, ledger)
     result = {
-        "estimate_status": "pre_feasibility_estimate",
+        "estimate_status": estimate_status,
         "currency": raw.get("currency") or "CNY",
         "basis": raw.get("basis") or "user_supplied_or_project_fixture_inputs",
         "equipment_requirements": equipment,
         "scenarios": scenarios,
         "key_cost_parameters": _sensitivity(params, baseline)[:5],
+        "parameter_ledger": ledger,
+        "decision_grade_gaps": grade_gaps,
         "limitations": [
             "未包含融资、税费、厂房折旧和验证批失败损失，除非用户将其计入输入。",
             "设备清单和能耗为初步负荷，不替代工艺包或工程设计。",

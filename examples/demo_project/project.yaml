@@ -12,8 +12,7 @@ input_files:
   commercial_evidence: inputs/commercial_evidence.yaml
   omics_results: inputs/processed_metabolomics.csv
   pathway_results: inputs/processed_transcript_pathways.xlsx
-  compound_scores: inputs/compound_scores.csv
   route_evidence: inputs/route_evidence.yaml
   standardized_extract: inputs/standardized_extract.yaml
   cost_parameters: inputs/cost_parameters.yaml
-
+  search_log: inputs/search_log.csv

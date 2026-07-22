@@ -24,14 +24,19 @@ def initialize_queue(project: str | Path, *, force: bool = False) -> dict[str, A
     tasks = []
     for row in ranking:
         old = previous_by_name.get(row["canonical_name"], {})
+        status = old.get("status", "pending")
+        validation = old.get("validation") or {}
+        if status == "completed" and (validation.get("status") != "pass" or int(validation.get("validation_version", 0)) < 2):
+            status = "needs_review"
         tasks.append(
             {
                 "rank": row["rank"],
                 "compound_name": row["canonical_name"],
-                "status": old.get("status", "pending"),
+                "status": status,
                 "attempts": int(old.get("attempts", 0)),
                 "last_error": old.get("last_error"),
                 "updated_at": old.get("updated_at"),
+                "validation": old.get("validation"),
             }
         )
     queue = {"version": 1, "created_at": previous.get("created_at") or _now(), "updated_at": _now(), "tasks": tasks}
@@ -46,12 +51,17 @@ def load_queue(project: str | Path) -> dict[str, Any]:
 
 def run_queue(
     project: str | Path,
-    worker: Callable[[str], None],
+    worker: Callable[[str], Any],
     *,
     top_n: int | None = None,
     skip_failed: bool = False,
     compound: str | None = None,
+    validator: Callable[[str | Path, str, str | Path | None], dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
+    if validator is None:
+        from .report_validation import validate_compound_package
+
+        validator = validate_compound_package
     queue = initialize_queue(project)
     tasks = queue["tasks"]
     if compound:
@@ -61,7 +71,10 @@ def run_queue(
         selected[0]["status"] = "pending"
         selected[0]["last_error"] = None
     else:
-        eligible = [task for task in tasks if task["status"] == "pending" or (task["status"] == "failed" and not skip_failed)]
+        eligible = [
+            task for task in tasks
+            if task["status"] == "pending" or (task["status"] in {"failed", "needs_review"} and not skip_failed)
+        ]
         selected = eligible[:top_n] if top_n is not None else eligible
 
     for task in selected:
@@ -71,7 +84,7 @@ def run_queue(
         queue["updated_at"] = _now()
         dump_json(queue_path(project), queue)
         try:
-            worker(task["compound_name"])
+            package = worker(task["compound_name"])
         except Exception as exc:
             task["status"] = "failed"
             task["last_error"] = f"{type(exc).__name__}: {exc}"
@@ -80,10 +93,19 @@ def run_queue(
             if not skip_failed:
                 break
         else:
-            task["status"] = "completed"
-            task["last_error"] = None
+            validation = validator(project, task["compound_name"], package)
+            validation.setdefault("validation_version", 2)
+            task["validation"] = validation
+            if validation.get("status") == "pass":
+                task["status"] = "completed"
+                task["last_error"] = None
+            else:
+                task["status"] = "needs_review"
+                task["last_error"] = "report_validation_failed: " + "; ".join(validation.get("details") or [])
             task["updated_at"] = _now()
             dump_json(queue_path(project), queue)
+            if task["status"] == "needs_review" and not skip_failed:
+                break
     queue["updated_at"] = _now()
     dump_json(queue_path(project), queue)
     return queue
@@ -98,4 +120,3 @@ def skip_task(project: str | Path, compound: str) -> dict[str, Any]:
             dump_json(queue_path(project), queue)
             return queue
     raise QMarkerError(f"队列中未找到成分: {compound}")
-

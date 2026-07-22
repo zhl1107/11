@@ -1,0 +1,2 @@
+search_id,database,query,date_searched,scope,results_screened,included,exclusions,notes,status,source_url
+DEMO-S-001,synthetic_fixture_index,synthetic offline evidence fixture,2026-07-22,software_demo,8,8,none,Synthetic fixture only; no live network research was performed.,synthetic,

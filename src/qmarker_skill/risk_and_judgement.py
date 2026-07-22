@@ -4,15 +4,9 @@ from typing import Any
 
 
 RISK_CATEGORIES = [
-    "identity",
-    "content_evidence",
-    "scientific_evidence",
-    "safety",
-    "process",
-    "regulatory",
-    "market",
-    "raw_material_supply",
+    "identity", "content_evidence", "scientific_evidence", "safety", "process", "regulatory", "market", "raw_material_supply",
 ]
+DECISIONS = {"prioritize", "validate_then_proceed", "collect_more_evidence", "research_only", "pause", "stop"}
 
 
 def build_risk_register(
@@ -25,62 +19,120 @@ def build_risk_register(
     quantitative = any(row.get("quantitative_mass_content") for row in content_records)
     sourced_activity = any(row.get("source_verified_in_project") for row in activity_records)
     sourced_commercial = any(row.get("source_id") or row.get("source_url") for row in commercial_records)
+    safety_records = [row for row in activity_records if str(row.get("topic") or "").lower() == "safety" and row.get("source_verified_in_project")]
     reasons = {
-        "identity": "身份存在冲突或未知峰。" if candidate.get("needs_review") else "项目记录未显示身份冲突；仍需以标准品/谱图确认。",
-        "content_evidence": "缺少可换算的质量含量；相对峰面积未进入计算。" if not quantitative else "已有质量含量记录，但需核对基质、工艺和检测方法可比性。",
-        "scientific_evidence": "缺少带来源的活性证据。" if not sourced_activity else "已有带来源记录；仍需按人体、动物、细胞层级审查外推边界。",
-        "safety": "安全性记录不足，不能推断可食用或可外用。",
-        "process": "缺少放大、稳定性和批间一致性验证。",
-        "regulatory": "法规结论必须根据最新官方目录和具体原料身份复核。",
-        "market": "缺少可核查商业证据。" if not sourced_commercial else "已有来源记录，但价格、需求和竞争格局具有时效性。",
-        "raw_material_supply": "缺少产地、季节、规格和供应商验证。",
+        "identity": "Identity is unresolved, conflicting, or related-species-only." if candidate.get("needs_review") or candidate.get("related_species_candidate") else "No recorded identity conflict; confirmation against a reference standard or orthogonal spectrum remains required.",
+        "content_evidence": "No convertible absolute mass content; relative peak area is excluded from mass calculations." if not quantitative else "Absolute content exists, but matrix, process, method validation, and batch transferability still require review.",
+        "scientific_evidence": "No traceable activity evidence." if not sourced_activity else "Traceable evidence exists; isolated-compound findings cannot automatically establish whole-extract efficacy.",
+        "safety": "No traceable safety record; efficacy evidence is not a safety surrogate." if not safety_records else "Safety records exist but route, exposure, margin, irritation/sensitization, and adverse-event completeness require appraisal.",
+        "process": "Scale-up recovery, stability, cleaning, and batch consistency are not yet demonstrated.",
+        "regulatory": "Current official ingredient status, claim pathway, and jurisdiction-specific requirements require sourced review.",
+        "market": "No traceable commercial evidence." if not sourced_commercial else "Commercial observations are sourced but prices, demand, and competitor status are time-sensitive.",
+        "raw_material_supply": "Origin, season, authentication, contaminant profile, and supplier redundancy require validation.",
     }
     levels = {
         "identity": "high" if candidate.get("needs_review") or candidate.get("related_species_candidate") else "medium",
         "content_evidence": "high" if not quantitative else "medium",
         "scientific_evidence": "high" if not sourced_activity else "medium",
-        "safety": "high" if ranking.get("safety_and_regulatory_readiness", 0) < 5 else "medium",
-        "process": "medium",
-        "regulatory": "high",
-        "market": "high" if not sourced_commercial else "medium",
-        "raw_material_supply": "high",
+        "safety": "high" if not safety_records or ranking.get("safety_readiness", 0) < 4 else "medium",
+        "process": "medium", "regulatory": "high", "market": "high" if not sourced_commercial else "medium", "raw_material_supply": "high",
     }
     mitigations = {
-        "identity": "使用对照品、MS/MS 与保留时间完成身份确认。",
-        "content_evidence": "以同植物同部位的验证方法测定原料、过程样和成品。",
-        "scientific_evidence": "优先开展与目标功效直接相关、带阳性对照的验证实验。",
-        "safety": "完成原料史、杂质谱、剂量暴露和适用途径安全评估。",
-        "process": "开展小试/中试回收率、稳定性和批间一致性试验。",
-        "regulatory": "由法规专业人员基于最新官方文件确认原料和声称路径。",
-        "market": "验证客户需求、竞品规格、成交价和供应可得性。",
-        "raw_material_supply": "建立产地、采收期、鉴别、农残/重金属和双供应商方案。",
+        "identity": "Confirm identity with reference standard, retention behavior, and orthogonal MS/NMR evidence as appropriate.",
+        "content_evidence": "Measure authenticated target raw material, process samples, and final extract with a validated absolute assay.",
+        "scientific_evidence": "Run a controlled, decision-relevant experiment linking the target extract, marker exposure, and intended effect.",
+        "safety": "Complete route- and exposure-specific safety review, including relevant toxicity, adverse events, irritation, and sensitization.",
+        "process": "Run pilot recovery, hold-time/stability, cleaning, and at least three-batch consistency studies.",
+        "regulatory": "Verify the current official source, version, date, ingredient identity, and permitted evaluation pathway.",
+        "market": "Verify named products, customers, grade/quantity price points, and supply availability with dated sources.",
+        "raw_material_supply": "Qualify origin, harvest window, authentication, contaminants, and a second supplier.",
     }
-    return [
-        {"category": category, "level": levels[category], "rationale": reasons[category], "mitigation": mitigations[category]}
-        for category in RISK_CATEGORIES
-    ]
+    return [{"category": category, "level": levels[category], "rationale": reasons[category], "mitigation": mitigations[category]} for category in RISK_CATEGORIES]
+
+
+def _cap(current: str, maximum: str) -> str:
+    order = ["stop", "pause", "research_only", "collect_more_evidence", "validate_then_proceed", "prioritize"]
+    return order[min(order.index(current), order.index(maximum))]
 
 
 def build_judgement(
-    candidate: dict[str, Any], ranking: dict[str, Any], content_records: list[dict[str, Any]], activity_records: list[dict[str, Any]]
-) -> dict[str, str]:
+    candidate: dict[str, Any],
+    ranking: dict[str, Any],
+    content_records: list[dict[str, Any]],
+    activity_records: list[dict[str, Any]],
+    commercial_records: list[dict[str, Any]] | None = None,
+    study_records: list[dict[str, Any]] | None = None,
+    route: dict[str, Any] | None = None,
+    specification: dict[str, Any] | None = None,
+    economics: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    commercial_records = commercial_records or []
+    study_records = study_records or []
     quantitative = [row for row in content_records if row.get("quantitative_mass_content")]
     sourced = [row for row in activity_records if row.get("source_verified_in_project")]
-    strongest = "信息不足"
+    safety = [row for row in study_records if row.get("domain") == "safety" and row.get("appraisal_status") != "insufficient"]
+    adverse = [row for row in safety if str(row.get("finding_direction") or "").lower() in {"adverse", "negative"}]
+    efficacy = [row for row in study_records if row.get("domain") == "efficacy" and row.get("appraisal_status") != "insufficient"]
+    low_only = bool(efficacy) and all(row.get("evidence_level") in {"network_pharmacology", "molecular_docking", "database_prediction"} for row in efficacy)
+    traceable_commercial = [row for row in commercial_records if row.get("source_id") or row.get("source_url")]
+
+    score_based = str(ranking.get("recommendation") or "collect_more_evidence")
+    if score_based not in DECISIONS:
+        score_based = "collect_more_evidence"
+    red_team = score_based
+    reasons: list[str] = []
+    if candidate.get("needs_review"):
+        red_team = _cap(red_team, "collect_more_evidence")
+        reasons.append("compound_identity_not_confirmed")
+    if candidate.get("related_species_candidate"):
+        red_team = _cap(red_team, "research_only")
+        reasons.append("candidate_supported_only_by_related_species")
+    if not quantitative:
+        red_team = _cap(red_team, "collect_more_evidence")
+        reasons.append("critical_absolute_content_not_verified")
+    if low_only:
+        red_team = _cap(red_team, "research_only")
+        reasons.append("key_efficacy_claims_are_prediction_only")
+    if adverse:
+        red_team = _cap(red_team, "pause")
+        reasons.append("material_adverse_safety_signal")
+    if commercial_records and not traceable_commercial:
+        red_team = _cap(red_team, "collect_more_evidence")
+        reasons.append("commercial_data_not_traceable")
+    if route and route.get("selected_route") in {"research_only", "pause", "stop"}:
+        red_team = _cap(red_team, str(route.get("selected_route")))
+        reasons.append("commercial_route_not_viable")
+    elif route and route.get("selected_route") in {"regulatory_review_required", "collect_more_evidence"}:
+        red_team = _cap(red_team, "collect_more_evidence")
+        reasons.append("regulatory_or_route_review_incomplete")
+    if specification and not specification.get("markers"):
+        red_team = _cap(red_team, "collect_more_evidence")
+        reasons.append("standardization_marker_not_selectable")
+    if economics:
+        scenarios = economics.get("scenarios") or []
+        if any(not scenario.get("mass_balance", {}).get("passes") for scenario in scenarios):
+            red_team = "stop"
+            reasons.append("mass_balance_failed")
+        elif economics.get("estimate_status") == "information_insufficient":
+            red_team = _cap(red_team, "collect_more_evidence")
+            reasons.append("economics_information_insufficient")
+
+    strongest = "information_missing"
     if quantitative:
         best = max(quantitative, key=lambda row: row.get("evidence_priority", 0))
-        strongest = f"质量含量证据：{best.get('content_value')} {best.get('content_unit')}，证据层级 {best.get('evidence_level')}，来源 {best.get('source_id') or '未提供'}。"
+        strongest = f"Absolute content: {best.get('content_value')} {best.get('content_unit')} ({best.get('evidence_level')}); source {best.get('source_id') or best.get('source_url') or 'information_missing'}."
     if sourced:
-        strongest += f" 活性方面有 {len(sourced)} 条带来源记录。"
-    weakest = "成分身份与因果功效可直接外推到标准化提取物。" if candidate.get("needs_review") else "单成分证据能够代表复杂提取物的真实功效。"
-    experiment = "使用目标植物、目标部位和拟定工艺制备三批样品，完成身份、绝对含量、回收率与目标功效的关联验证。"
-    pause = "若身份不能确认、三批含量无法稳定控制、关键安全信号出现，或目标规格违反物料守恒，应暂停或终止。"
+        strongest += f" {len(sourced)} traceable activity record(s) are available."
+    weakest = "The isolated compound evidence represents the standardized multi-component extract." if not candidate.get("needs_review") else "The compound identity is correct despite unresolved or conflicting evidence."
     return {
         "strongest_support": strongest.strip(),
         "weakest_assumption": weakest,
-        "possible_overinterpretation": "网络药理学、对接、体外或近缘植物结果若被写成临床功效，将构成过度解释。",
-        "priority_experiment": experiment,
-        "pause_or_stop_conditions": pause,
-        "final_recommendation": ranking["recommendation"],
+        "possible_overinterpretation": "Network pharmacology, docking, in-vitro, related-species, or isolated-compound findings may be overstated as clinical or whole-extract efficacy.",
+        "priority_experiment": "Prepare at least three authenticated target-plant/part/process batches and jointly test identity, absolute marker content, recovery, stability, and the decision-relevant effect.",
+        "pause_or_stop_conditions": "Pause if identity, target-plant presence, safety margin, or reproducible content cannot be confirmed; stop if mass balance/specification is impossible or a material safety signal remains unresolved.",
+        "score_based_recommendation": score_based,
+        "red_team_recommendation": red_team,
+        "final_decision": red_team,
+        "override_reason": reasons or ["no_red_team_override"],
+        "final_recommendation": red_team,
     }
-

@@ -3,9 +3,14 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from .deep_research import audit_research, load_appraised_evidence
 from .input_parser import load_project
 from .utils import load_yaml, markdown_value, resolve_config, write_text
 
+
+TRUE = "true"
+FALSE = "false"
+UNKNOWN = "unknown"
 
 MATURITY_ORDER = {
     "database_prediction": 1,
@@ -16,11 +21,47 @@ MATURITY_ORDER = {
     "animal": 4,
     "human_observational": 5,
     "human_clinical": 6,
+    "observational_human": 5,
+    "controlled_human_trial": 6,
+    "randomized_controlled_trial": 7,
 }
 
 
 def _maturity_at_least(actual: str, required: str) -> bool:
     return MATURITY_ORDER.get(actual, 0) >= MATURITY_ORDER.get(required, 0)
+
+
+def _source_list(value: Any) -> list[str]:
+    if value in (None, ""):
+        return []
+    if isinstance(value, list):
+        return [str(item) for item in value if str(item).strip()]
+    return [str(value)]
+
+
+def _stated_state(evidence: dict[str, Any], key: str, inferred_sources: list[str] | None = None) -> tuple[str, list[str]]:
+    sources = _source_list((evidence.get("evidence_sources") or {}).get(key))
+    sources.extend(item for item in (inferred_sources or []) if item not in sources)
+    value = evidence.get(key)
+    if isinstance(value, bool) and sources:
+        return (TRUE if value else FALSE), sources
+    return UNKNOWN, sources
+
+
+def _route_status(checks: dict[str, str]) -> str:
+    if checks and all(value == TRUE for value in checks.values()):
+        return TRUE
+    if any(value == FALSE for value in checks.values()):
+        return FALSE
+    return UNKNOWN
+
+
+def _study_sources(studies: list[dict[str, Any]], domain: str) -> list[str]:
+    return [
+        str(row.get("url") or row.get("study_id"))
+        for row in studies
+        if row.get("domain") == domain and row.get("appraisal_status") != "insufficient" and (row.get("url") or row.get("study_id"))
+    ]
 
 
 def evaluate_product_route(project: str | Path) -> dict[str, Any]:
@@ -30,70 +71,120 @@ def evaluate_product_route(project: str | Path) -> dict[str, Any]:
     evidence = context["inputs"].get("route_evidence") or {}
     if isinstance(evidence, list):
         evidence = evidence[0] if evidence else {}
+    if "study_evidence" in context["inputs"]:
+        audit_research(project_path)
+        studies = load_appraised_evidence(project_path)
+    else:
+        studies = []
+
+    metadata = rules.get("metadata", {})
     allowed = set(rules.get("allowed_health_functions") or [])
+    config_sources = _source_list(metadata.get("official_source"))
+    config_current = bool(allowed and config_sources and metadata.get("as_of") and metadata.get("status") in {"current", "verified", "officially_verified"})
+    regulatory_config_state = TRUE if config_current else UNKNOWN
+
     health_matches = set(evidence.get("health_function_matches") or [])
     permitted_matches = sorted(allowed & health_matches)
+    health_match_sources = _source_list((evidence.get("evidence_sources") or {}).get("health_function_matches"))
+    if regulatory_config_state == UNKNOWN:
+        function_state = UNKNOWN
+    elif permitted_matches and health_match_sources:
+        function_state = TRUE
+    elif health_matches and health_match_sources:
+        function_state = FALSE
+    else:
+        function_state = UNKNOWN
+
+    efficacy_sources = _study_sources(studies, "efficacy")
+
     health_minimums = rules.get("minimums", {}).get("health_food", {})
+    maturity = str(evidence.get("evidence_maturity") or "")
+    maturity_sources = _source_list((evidence.get("evidence_sources") or {}).get("evidence_maturity")) + efficacy_sources
+    if maturity_sources and maturity:
+        health_maturity_state = TRUE if _maturity_at_least(maturity, str(health_minimums.get("evidence_maturity", "animal"))) else FALSE
+    else:
+        health_maturity_state = UNKNOWN
+    food_state, food_sources = _stated_state(evidence, "food_suitability")
+    safety_state, declared_safety_sources = _stated_state(evidence, "safety_readiness")
+    standard_state, standard_sources = _stated_state(evidence, "standardization_feasible")
+    commercial_state, declared_commercial_sources = _stated_state(evidence, "commercial_meaningful")
     health_checks = {
-        "regulatory_list_configured": bool(allowed),
-        "activity_matches_allowed_function": bool(permitted_matches),
-        "evidence_maturity": _maturity_at_least(str(evidence.get("evidence_maturity", "")), str(health_minimums.get("evidence_maturity", "animal"))),
-        "food_suitability": bool(evidence.get("food_suitability")),
-        "safety_readiness": bool(evidence.get("safety_readiness")),
-        "standardization_feasible": bool(evidence.get("standardization_feasible")),
-        "commercial_meaningful": bool(evidence.get("commercial_meaningful")),
+        "regulatory_list_configured": regulatory_config_state,
+        "activity_matches_allowed_function": function_state,
+        "evidence_maturity": health_maturity_state,
+        "food_suitability": food_state,
+        "safety_readiness": safety_state,
+        "standardization_feasible": standard_state,
+        "commercial_meaningful": commercial_state,
     }
-    health_viable = all(health_checks.values())
+    health_evidence = {
+        "regulatory_list_configured": config_sources,
+        "activity_matches_allowed_function": [*config_sources, *health_match_sources, *efficacy_sources],
+        "evidence_maturity": maturity_sources,
+        "food_suitability": food_sources,
+        "safety_readiness": declared_safety_sources,
+        "standardization_feasible": standard_sources,
+        "commercial_meaningful": declared_commercial_sources,
+    }
+    health_viable = _route_status(health_checks)
 
     cosmetic_allowed = set(rules.get("cosmetic_claims") or [])
-    cosmetic_matches = sorted(cosmetic_allowed & set(evidence.get("cosmetic_claim_matches") or []))
+    claimed_cosmetic = set(evidence.get("cosmetic_claim_matches") or [])
+    cosmetic_matches = sorted(cosmetic_allowed & claimed_cosmetic)
+    claim_sources = _source_list((evidence.get("evidence_sources") or {}).get("cosmetic_claim_matches"))
+    claim_state = TRUE if cosmetic_matches and claim_sources else FALSE if claimed_cosmetic and not cosmetic_matches and claim_sources else UNKNOWN
     cosmetic_minimums = rules.get("minimums", {}).get("cosmetic", {})
-    cosmetic_checks = {
-        "claim_match": bool(cosmetic_matches),
-        "evidence_maturity": _maturity_at_least(str(evidence.get("evidence_maturity", "")), str(cosmetic_minimums.get("evidence_maturity", "cell"))),
-        "topical_safety": bool(evidence.get("topical_safety")),
-        "standardization_feasible": bool(evidence.get("standardization_feasible")),
-        "commercial_meaningful": bool(evidence.get("commercial_meaningful")),
-    }
-    cosmetic_viable = all(cosmetic_checks.values())
-    if health_viable:
-        route = "health_food"
-        recommendation = "validate_then_proceed"
-    elif cosmetic_viable:
-        route = "cosmetic"
-        recommendation = "validate_then_proceed"
-    elif any(health_checks.values()) or any(cosmetic_checks.values()):
-        route = "research_reserve"
-        recommendation = "collect_more_evidence"
+    if maturity_sources and maturity:
+        cosmetic_maturity_state = TRUE if _maturity_at_least(maturity, str(cosmetic_minimums.get("evidence_maturity", "cell"))) else FALSE
     else:
-        route = "pause"
-        recommendation = "pause"
+        cosmetic_maturity_state = UNKNOWN
+    topical_state, topical_sources = _stated_state(evidence, "topical_safety")
+    cosmetic_checks = {
+        "claim_match": claim_state,
+        "evidence_maturity": cosmetic_maturity_state,
+        "topical_safety": topical_state,
+        "standardization_feasible": standard_state,
+        "commercial_meaningful": commercial_state,
+    }
+    cosmetic_evidence = {
+        "claim_match": claim_sources,
+        "evidence_maturity": maturity_sources,
+        "topical_safety": topical_sources,
+        "standardization_feasible": standard_sources,
+        "commercial_meaningful": declared_commercial_sources,
+    }
+    cosmetic_viable = _route_status(cosmetic_checks)
+
+    if regulatory_config_state == UNKNOWN:
+        route, recommendation = "regulatory_review_required", "collect_more_evidence"
+    elif health_viable == TRUE:
+        route, recommendation = "health_food", "validate_then_proceed"
+    elif health_viable == FALSE and cosmetic_viable == TRUE:
+        route, recommendation = "cosmetic", "validate_then_proceed"
+    elif health_viable == FALSE and cosmetic_viable == FALSE:
+        route, recommendation = "research_only", "research_only"
+    else:
+        route, recommendation = "collect_more_evidence", "collect_more_evidence"
+
     result = {
         "selected_route": route,
         "recommendation": recommendation,
-        "health_food": {"viable": health_viable, "matches": permitted_matches, "checks": health_checks},
-        "cosmetic": {"viable": cosmetic_viable, "matches": cosmetic_matches, "checks": cosmetic_checks},
-        "regulatory_config": rules.get("metadata", {}),
+        "health_food": {"viable": health_viable, "matches": permitted_matches, "checks": health_checks, "evidence_sources": health_evidence},
+        "cosmetic": {"viable": cosmetic_viable, "matches": cosmetic_matches, "checks": cosmetic_checks, "evidence_sources": cosmetic_evidence},
+        "regulatory_config": metadata,
+        "logic_version": 2,
     }
     lines = [
-        "# 产品商业化路线报告",
-        "",
-        f"- 建议路线：`{route}`",
-        f"- 建议：`{recommendation}`",
-        f"- 法规配置状态：{markdown_value(result['regulatory_config'].get('status'))}",
-        f"- 法规配置日期：{markdown_value(result['regulatory_config'].get('as_of'))}",
-        "",
-        "## 保健食品路线",
-        "",
-        f"- 是否可行：{health_viable}",
-        f"- 匹配允许功能：{markdown_value(permitted_matches)}",
+        "# Product route report", "", f"- Selected route: `{route}`", f"- Recommendation: `{recommendation}`",
+        f"- Regulatory configuration: `{regulatory_config_state}`", f"- Regulatory source: {markdown_value(config_sources)}",
+        f"- Regulatory as-of date: {markdown_value(metadata.get('as_of'))}", "",
+        "## Health food route", "", f"- Viability: `{health_viable}`", f"- Matched permitted functions: {markdown_value(permitted_matches)}",
     ]
-    lines.extend(f"- {key}: {value}" for key, value in health_checks.items())
-    if not allowed:
-        lines.append("- 重要限制：允许功能配置为空，必须从当前官方来源更新后才能作出保健食品法规匹配结论。")
-    lines.extend(["", "## 化妆品路线", "", f"- 是否可行：{cosmetic_viable}", f"- 匹配功效：{markdown_value(cosmetic_matches)}"])
-    lines.extend(f"- {key}: {value}" for key, value in cosmetic_checks.items())
-    lines.extend(["", "## 审慎结论", "", "本报告是路线初筛，不替代原料目录核查、安全评估、注册/备案策略或功效评价。"])
+    for key, state in health_checks.items():
+        lines.append(f"- {key}: `{state}`; sources: {markdown_value(health_evidence.get(key))}")
+    lines.extend(["", "## Cosmetic route", "", f"- Viability: `{cosmetic_viable}`", f"- Matched claims: {markdown_value(cosmetic_matches)}"])
+    for key, state in cosmetic_checks.items():
+        lines.append(f"- {key}: `{state}`; sources: {markdown_value(cosmetic_evidence.get(key))}")
+    lines.extend(["", "## Interpretation", "", "`unknown` means the check has not been completed or lacks a traceable source; it is not equivalent to `false`."])
     write_text(project_path / "outputs" / "product_route_report.md", "\n".join(lines))
     return result
-

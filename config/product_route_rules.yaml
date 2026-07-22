@@ -2,6 +2,8 @@ metadata:
   jurisdiction: China
   as_of: null
   official_source: null
+  source_version: null
+  retrieved_at: null
   status: requires_update_from_official_source
 allowed_health_functions: []
 cosmetic_claims:
@@ -23,4 +25,7 @@ minimums:
     evidence_maturity: cell
     requires_topical_safety: true
     requires_standardization: true
-
+tri_state_values:
+  - true
+  - false
+  - unknown

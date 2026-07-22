@@ -7,7 +7,7 @@ from .activity_research import activity_for_candidate, load_activity_evidence
 from .candidate_discovery import load_candidates
 from .compound_normalization import name_key, split_aliases
 from .content_evidence import load_content_evidence, summarize_content
-from .deep_research import audit_research
+from .deep_research import audit_research, load_appraised_evidence
 from .input_parser import load_aliases, load_project, map_columns, record_list
 from .utils import QMarkerError, dump_json, load_yaml, resolve_config, write_csv
 
@@ -51,19 +51,138 @@ def recommendation_for(score: float, thresholds: dict[str, Any]) -> str:
     return "stop"
 
 
-def _auto_scores(candidate: dict[str, Any], content: dict[str, Any], activities: list[dict[str, Any]]) -> dict[str, float]:
-    direct_sources = len([item for item in candidate.get("source_types", []) if item != "related_species_inferred"])
-    quantitative = content.get("quantitative_record_count", 0)
-    sourced_activities = len([row for row in activities if row.get("source_verified_in_project")])
-    high_activity = len([row for row in activities if row.get("evidence_type") in {"human_clinical", "human_observational", "animal"}])
-    return {
-        "plant_and_extract_evidence": min(10.0, direct_sources * 2.5),
-        "content_and_marker_value": min(10.0, quantitative * 3.0),
-        "scientific_value": min(10.0, sourced_activities * 1.5 + high_activity * 1.5),
-        "commercial_potential": 0.0,
-        "development_feasibility": 2.0 if quantitative else 0.0,
-        "safety_and_regulatory_readiness": min(10.0, high_activity * 1.5),
+def _clamp(value: float, low: float = 0.0, high: float = 10.0) -> float:
+    return max(low, min(high, value))
+
+
+def _sourced(row: dict[str, Any]) -> bool:
+    return bool(row.get("url") or row.get("source_url") or row.get("source_id") or row.get("doi"))
+
+
+def _study_score(rows: list[dict[str, Any]], domain: str) -> tuple[float, dict[str, Any]]:
+    eligible = [row for row in rows if row.get("domain") == domain and row.get("appraisal_status") != "insufficient" and _sourced(row)]
+    if not eligible:
+        return 0.0, {"records": 0, "mean_quality": 0.0, "directions": {}}
+    qualities = sorted((float(row.get("quality_score") or 0) for row in eligible), reverse=True)
+    designs = {str(row.get("evidence_level") or "unspecified") for row in eligible}
+    sources = {str(row.get("url") or row.get("source_id") or row.get("citation")) for row in eligible}
+    directions: dict[str, int] = {}
+    for row in eligible:
+        direction = str(row.get("finding_direction") or "").strip().lower()
+        if not direction:
+            result = str(row.get("result") or "").lower()
+            if any(token in result for token in ("no significant", "null", "not different", "无显著", "未见差异")):
+                direction = "null"
+            elif any(token in result for token in ("adverse", "tox", "harm", "致敏", "不良")):
+                direction = "adverse"
+            else:
+                direction = "not_classified"
+        directions[direction] = directions.get(direction, 0) + 1
+    best = qualities[0]
+    corroboration = min(1.5, sum(qualities[1:4]) * 0.65)
+    design_breadth = min(1.0, max(0, len(designs) - 1) * 0.35)
+    independence = min(0.8, max(0, len(sources) - 1) * 0.2)
+    contradiction_penalty = min(2.0, directions.get("null", 0) * 0.35 + directions.get("negative", 0) * 0.45 + directions.get("adverse", 0) * 0.65)
+    score = _clamp(best * 7.0 + corroboration + design_breadth + independence - contradiction_penalty)
+    return score, {"records": len(eligible), "mean_quality": round(sum(qualities) / len(qualities), 3), "directions": directions}
+
+
+def _activity_scientific_score(activities: list[dict[str, Any]]) -> float:
+    weights = {
+        "human_clinical": 0.85, "human_observational": 0.68, "animal": 0.48, "cell": 0.32,
+        "biochemical": 0.22, "network_pharmacology": 0.10, "molecular_docking": 0.08, "database_prediction": 0.08,
     }
+    efficacy = [row for row in activities if _sourced(row) and str(row.get("topic") or "") != "safety"]
+    if not efficacy:
+        return 0.0
+    levels = sorted((weights.get(str(row.get("evidence_type")), 0.05) for row in efficacy), reverse=True)
+    diversity = len({str(row.get("evidence_type")) for row in efficacy})
+    return _clamp(levels[0] * 7 + sum(levels[1:3]) * 1.1 + min(0.8, max(0, diversity - 1) * 0.3))
+
+
+def _legacy_safety_score(activities: list[dict[str, Any]]) -> tuple[float, int]:
+    safety = [row for row in activities if str(row.get("topic") or "").lower() == "safety" and _sourced(row)]
+    if not safety:
+        return 0.0, 0
+    weights = {"human_clinical": 0.8, "human_observational": 0.65, "animal": 0.48, "cell": 0.22, "biochemical": 0.15}
+    best = max(weights.get(str(row.get("evidence_type")), 0.08) for row in safety)
+    return _clamp(best * 6.5), len(safety)
+
+
+def _candidate_studies(candidate: dict[str, Any], studies: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    keys = {name_key(candidate["canonical_name"]), *[name_key(alias) for alias in candidate.get("aliases", [])]}
+    return [row for row in studies if name_key(row.get("compound_name")) in keys]
+
+
+def _commercial_rows(context: dict[str, Any], candidate: dict[str, Any]) -> list[dict[str, Any]]:
+    rows = record_list(context["inputs"].get("commercial_evidence"))
+    keys = {name_key(candidate["canonical_name"]), *[name_key(alias) for alias in candidate.get("aliases", [])]}
+    return [row for row in rows if name_key(row.get("compound_name")) in keys and _sourced(row)]
+
+
+def _auto_scores(
+    candidate: dict[str, Any],
+    content: dict[str, Any],
+    activities: list[dict[str, Any]],
+    studies: list[dict[str, Any]],
+    commercial: list[dict[str, Any]],
+    regulatory_config: dict[str, Any],
+) -> tuple[dict[str, float], dict[str, Any]]:
+    sources = candidate.get("source_records") or []
+    direct = [row for row in sources if row.get("is_direct_evidence") and not row.get("is_related_species")]
+    direct_types = {str(row.get("source_type")) for row in direct}
+    if not sources:
+        direct_types = {item for item in candidate.get("source_types", []) if item in {"experiment_detected", "user_provided"}}
+    plant_score = _clamp((4.0 if "experiment_detected" in direct_types else 0.0) + (2.0 if "literature_reported" in direct_types else 0.0) + (1.2 if "database_reported" in direct_types else 0.0) + (1.0 if "user_provided" in direct_types else 0.0))
+
+    quantitative = [row for row in content.get("records", []) if row.get("quantitative_mass_content")]
+    current = [row for row in quantitative if row.get("evidence_level") == "current_project_measured"]
+    matrices = {str(row.get("matrix") or "") for row in quantitative}
+    content_score = _clamp((4.5 if current else 2.5 if quantitative else 0.0) + (1.5 if len(matrices) >= 2 else 0.0) + (1.0 if any(row.get("analytical_method") for row in quantitative) else 0.0))
+
+    scientific_score, scientific_meta = _study_score(studies, "efficacy")
+    if scientific_score == 0:
+        scientific_score = _activity_scientific_score(activities)
+
+    safety_score, safety_meta = _study_score(studies, "safety")
+    if safety_score == 0:
+        safety_score, safety_count = _legacy_safety_score(activities)
+        safety_meta["records"] = safety_count
+
+    regulatory_score, regulatory_meta = _study_score(studies, "regulatory")
+    metadata = regulatory_config.get("metadata", regulatory_config) if isinstance(regulatory_config, dict) else {}
+    official_current = bool(metadata.get("official_source") and metadata.get("as_of") and metadata.get("status") in {"current", "verified", "officially_verified"})
+    if official_current:
+        regulatory_score = max(regulatory_score, 5.5)
+
+    commercial_studies = [row for row in studies if row.get("domain") in {"commercial", "patent"} and _sourced(row) and row.get("appraisal_status") != "insufficient"]
+    topics = {str(row.get("topic") or row.get("observation_type") or "documented_observation") for row in commercial}
+    if commercial_studies:
+        topics.update(str(row.get("domain")) for row in commercial_studies)
+    traceable_records = len(commercial) + len(commercial_studies)
+    commercial_score = 0.0 if not traceable_records else _clamp(1.5 + min(4.5, len(topics) * 0.75) + min(1.5, max(0, traceable_records - 1) * 0.25))
+
+    process_score, process_meta = _study_score(studies, "content_and_process")
+    development_score = _clamp((2.5 if quantitative else 0.0) + (1.5 if any(row.get("analytical_method") for row in quantitative) else 0.0) + process_score * 0.45)
+    safety_regulatory = _clamp(safety_score * 0.6 + regulatory_score * 0.4)
+    scores = {
+        "plant_and_extract_evidence": plant_score,
+        "content_and_marker_value": content_score,
+        "scientific_value": scientific_score,
+        "commercial_potential": commercial_score,
+        "development_feasibility": development_score,
+        "safety_and_regulatory_readiness": safety_regulatory,
+    }
+    diagnostics = {
+        "safety_readiness": round(safety_score, 3),
+        "regulatory_readiness": round(regulatory_score, 3),
+        "scientific_evidence": scientific_meta,
+        "safety_evidence": safety_meta,
+        "regulatory_evidence": regulatory_meta,
+        "process_evidence": process_meta,
+        "commercial_traceable_records": traceable_records,
+    }
+    return scores, diagnostics
 
 
 def score_candidates(project: str | Path) -> list[dict[str, Any]]:
@@ -79,23 +198,43 @@ def score_candidates(project: str | Path) -> list[dict[str, Any]]:
     weights = _validated_weights(config)
     caps = load_yaml(resolve_config(project_path, "evidence_levels.yaml")).get("source_type_caps", {})
     research_audit = audit_research(project_path)
+    appraised = load_appraised_evidence(project_path) if research_audit.get("configured") else []
+    route_config = load_yaml(resolve_config(project_path, "product_route_rules.yaml"))
     depth_config = load_yaml(resolve_config(project_path, "research_depth.yaml"))
     ranking: list[dict[str, Any]] = []
     for candidate in candidates:
         supplied = score_by_key.get(name_key(candidate["canonical_name"]))
         candidate_activities = activity_for_candidate(candidate, activities)
-        scores = _auto_scores(candidate, content_summary[candidate["canonical_name"]], candidate_activities)
+        candidate_studies = _candidate_studies(candidate, appraised)
+        commercial = _commercial_rows(context, candidate)
+        scores, diagnostics = _auto_scores(
+            candidate,
+            content_summary[candidate["canonical_name"]],
+            candidate_activities,
+            candidate_studies,
+            commercial,
+            route_config,
+        )
         missing = []
+        manual_adjustments = {field: 0.0 for field in SCORE_FIELDS}
+        manual_overall = 0.0
         if supplied:
             for field in SCORE_FIELDS:
-                if supplied.get(field) in (None, ""):
-                    missing.append(field)
-                else:
-                    scores[field] = float(supplied[field])
+                adjustment = supplied.get(f"{field}_adjustment")
+                if adjustment not in (None, ""):
+                    manual_adjustments[field] = max(-2.0, min(2.0, float(adjustment)))
+                    scores[field] = _clamp(scores[field] + manual_adjustments[field])
+            if supplied.get("manual_expert_adjustment") not in (None, ""):
+                manual_overall = max(-2.0, min(2.0, float(supplied["manual_expert_adjustment"])))
             if supplied.get("missing_information") not in (None, ""):
                 missing.extend(split_aliases(supplied["missing_information"]))
-        else:
-            missing.extend([field for field in SCORE_FIELDS if scores[field] == 0])
+        missing.extend([field for field in SCORE_FIELDS if scores[field] == 0])
+        if diagnostics["safety_evidence"]["records"] == 0:
+            missing.append("safety_evidence")
+        if diagnostics["regulatory_evidence"]["records"] == 0 and diagnostics["regulatory_readiness"] == 0:
+            missing.append("regulatory_evidence")
+        if diagnostics["commercial_traceable_records"] == 0:
+            missing.append("traceable_commercial_evidence")
 
         confidence_cap = 1.0
         if candidate.get("related_species_candidate"):
@@ -109,9 +248,9 @@ def score_candidates(project: str | Path) -> list[dict[str, Any]]:
             confidence_cap = min(confidence_cap, float(cap["evidence_confidence"]))
             missing.append("unambiguous_identity")
         evidence_presence = sum(1 for value in scores.values() if value > 0) / len(SCORE_FIELDS)
-        source_confidence = min(1.0, (len(candidate.get("source_refs", [])) + len([row for row in candidate_activities if row.get("source_verified_in_project")])) / 4)
-        supplied_confidence = float(supplied.get("evidence_confidence")) if supplied and supplied.get("evidence_confidence") not in (None, "") else None
-        confidence = supplied_confidence if supplied_confidence is not None else round(0.6 * evidence_presence + 0.4 * source_confidence, 3)
+        traceable = len(candidate.get("source_refs", [])) + len(candidate_studies) + len(commercial) + len([row for row in candidate_activities if row.get("source_verified_in_project")])
+        source_confidence = min(1.0, traceable / 8)
+        confidence = round(0.65 * evidence_presence + 0.35 * source_confidence, 3)
         compound_audit = next(
             (value for key, value in research_audit.get("compounds", {}).items() if name_key(key) == name_key(candidate["canonical_name"])),
             None,
@@ -127,8 +266,13 @@ def score_candidates(project: str | Path) -> list[dict[str, Any]]:
             if int(compound_audit.get("compound_specific_records", 0)) < minimum_compound:
                 missing.append("deep_research:minimum_compound_records")
         confidence = round(min(confidence, confidence_cap), 3)
-        overall = calculate_weighted_score(scores, weights)
-        recommendation = recommendation_for(overall, config["recommendation_thresholds"])
+        automated_overall = calculate_weighted_score(scores, weights)
+        final_score = round(_clamp(automated_overall + manual_overall), 3)
+        recommendation = recommendation_for(final_score, config["recommendation_thresholds"])
+        if recommendation == "prioritize" and (confidence < 0.70 or diagnostics["safety_readiness"] < 4 or diagnostics["regulatory_readiness"] < 4):
+            recommendation = "validate_then_proceed" if confidence >= 0.45 else "collect_more_evidence"
+        elif recommendation == "validate_then_proceed" and confidence < 0.40:
+            recommendation = "collect_more_evidence"
         if research_audit.get("configured") and compound_audit is not None:
             validate_gate = depth_config.get("recommendation_gates", {}).get("validate_then_proceed", {})
             has_safety = bool(compound_audit.get("domain_counts", {}).get("safety"))
@@ -150,7 +294,11 @@ def score_candidates(project: str | Path) -> list[dict[str, Any]]:
             {
                 "canonical_name": candidate["canonical_name"],
                 **{field: round(scores[field], 3) for field in SCORE_FIELDS},
-                "overall_score": overall,
+                "automated_evidence_score": automated_overall,
+                "manual_expert_adjustment": manual_overall,
+                "manual_subscore_adjustments": manual_adjustments,
+                "final_score": final_score,
+                "overall_score": final_score,
                 "evidence_confidence": confidence,
                 "missing_information": sorted(set(missing)),
                 "recommendation": recommendation,
@@ -158,6 +306,7 @@ def score_candidates(project: str | Path) -> list[dict[str, Any]]:
                 "deep_research_records": int(compound_audit.get("compound_specific_records", 0)) if compound_audit else None,
                 "needs_review": candidate.get("needs_review", False),
                 "related_species_candidate": candidate.get("related_species_candidate", False),
+                **diagnostics,
             }
         )
     ranking.sort(key=lambda row: (-row["overall_score"], -row["evidence_confidence"], row["canonical_name"].casefold()))
@@ -165,7 +314,7 @@ def score_candidates(project: str | Path) -> list[dict[str, Any]]:
         row["rank"] = index
     outputs = project_path / "outputs"
     dump_json(outputs / "candidate_ranking.json", ranking)
-    fields = ["rank", "canonical_name", *SCORE_FIELDS, "overall_score", "evidence_confidence", "recommendation", "deep_research_coverage", "deep_research_records", "missing_information", "needs_review", "related_species_candidate"]
+    fields = ["rank", "canonical_name", *SCORE_FIELDS, "safety_readiness", "regulatory_readiness", "automated_evidence_score", "manual_expert_adjustment", "final_score", "overall_score", "evidence_confidence", "recommendation", "deep_research_coverage", "deep_research_records", "missing_information", "needs_review", "related_species_candidate"]
     write_csv(outputs / "candidate_ranking.csv", ranking, fields)
     return ranking
 

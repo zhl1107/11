@@ -22,7 +22,7 @@ DIRECTNESS_FACTOR = {"direct": 1.0, "partially_direct": 0.72, "indirect": 0.42}
 ACCESS_FACTOR = {"full_text": 1.0, "official_full_text": 1.0, "abstract_only": 0.78, "landing_page_only": 0.55}
 BIAS_FACTOR = {"low": 1.0, "some_concerns": 0.82, "high": 0.55, "not_applicable": 0.9}
 
-STUDY_FIELDS = [
+REQUIRED_STUDY_FIELDS = [
     "study_id",
     "citation",
     "year",
@@ -50,6 +50,13 @@ STUDY_FIELDS = [
     "applicability",
     "accessed",
 ]
+STUDY_FIELDS = [
+    *REQUIRED_STUDY_FIELDS,
+    "source_type",
+    "finding_direction",
+    "independent_group",
+    "safety_outcome",
+]
 APPRAISAL_FIELDS = ["quality_score", "appraisal_status", "appraisal_warnings"]
 SEARCH_FIELDS = [
     "search_id",
@@ -61,6 +68,8 @@ SEARCH_FIELDS = [
     "included",
     "exclusions",
     "notes",
+    "status",
+    "source_url",
 ]
 PRIMARY_LEVELS = {
     "randomized_controlled_trial",
@@ -80,7 +89,7 @@ def _is_present(value: Any) -> bool:
 
 def _appraise(row: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
     warnings: list[str] = []
-    missing = [field for field in STUDY_FIELDS if not _is_present(row.get(field))]
+    missing = [field for field in REQUIRED_STUDY_FIELDS if not _is_present(row.get(field))]
     if missing:
         warnings.append("missing:" + ",".join(missing))
     domain = str(row.get("domain") or "")
@@ -98,9 +107,12 @@ def _appraise(row: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
     url = str(row.get("url") or "")
     if url and not (url.startswith("https://") or url.startswith("http://") or url.startswith("doi:")):
         warnings.append("url_not_direct")
+    lowered_url = url.lower()
+    if any(pattern in lowered_url for pattern in ("google.com/search", "scholar.google.", "bing.com/search", "search.yahoo.com", "pubmed.ncbi.nlm.nih.gov/?term=")):
+        warnings.append("search_result_url_not_evidence")
     level = str(row.get("evidence_level") or "unspecified")
     level_weight = float(config.get("evidence_level_weight", {}).get(level, config.get("evidence_level_weight", {}).get("unspecified", 0.05)))
-    completeness = (len(STUDY_FIELDS) - len(missing)) / len(STUDY_FIELDS)
+    completeness = (len(REQUIRED_STUDY_FIELDS) - len(missing)) / len(REQUIRED_STUDY_FIELDS)
     score = level_weight
     score *= DIRECTNESS_FACTOR.get(directness, 0.25)
     score *= ACCESS_FACTOR.get(access, 0.35)
@@ -127,6 +139,7 @@ def _coverage_for(rows: list[dict[str, Any]], required_domains: list[str]) -> di
     usable = [row for row in rows if row["appraisal_status"] != "insufficient"]
     counts = Counter(str(row["domain"]) for row in usable)
     covered = [domain for domain in required_domains if counts.get(domain, 0)]
+    directions = Counter(str(row.get("finding_direction") or "not_classified") for row in usable)
     return {
         "included_records": len(rows),
         "usable_records": len(usable),
@@ -140,6 +153,7 @@ def _coverage_for(rows: list[dict[str, Any]], required_domains: list[str]) -> di
         "missing_domains": [domain for domain in required_domains if domain not in covered],
         "coverage": round(len(covered) / len(required_domains), 3) if required_domains else 0.0,
         "mean_quality": round(sum(float(row["quality_score"]) for row in usable) / len(usable), 3) if usable else 0.0,
+        "finding_directions": dict(directions),
     }
 
 
@@ -152,12 +166,23 @@ def audit_research(project: str | Path) -> dict[str, Any]:
     raw_studies = _load_declared_rows(context, "study_evidence")
     studies = [_appraise(dict(row), config) for row in raw_studies]
     search_rows = _load_declared_rows(context, "search_log")
+    search_errors = []
+    for index, row in enumerate(search_rows, start=1):
+        missing_search = [field for field in ("search_id", "database", "query", "date_searched", "scope") if not _is_present(row.get(field))]
+        if missing_search:
+            search_errors.append(f"search_{index}:missing:" + ",".join(missing_search))
 
     duplicate_ids = sorted(study_id for study_id, count in Counter(str(row.get("study_id") or "") for row in studies).items() if study_id and count > 1)
     errors = []
     if duplicate_ids:
         errors.append("duplicate_study_ids:" + ",".join(duplicate_ids))
-    errors.extend(f"{row.get('study_id') or 'unknown'}:{warning}" for row in studies for warning in row["appraisal_warnings"] if warning.startswith("invalid_") or warning.startswith("missing:"))
+    errors.extend(
+        f"{row.get('study_id') or 'unknown'}:{warning}"
+        for row in studies
+        for warning in row["appraisal_warnings"]
+        if warning.startswith("invalid_") or warning.startswith("missing:") or warning == "search_result_url_not_evidence"
+    )
+    errors.extend(search_errors)
 
     project_coverage = _coverage_for(studies, required_domains)
     compound_names = sorted(

@@ -98,6 +98,20 @@ def test_deep_research_missing_field_is_detected(demo_project: Path) -> None:
     assert any("missing:result" in item for item in result["errors"])
 
 
+def test_search_result_page_is_not_accepted_as_study_evidence(demo_project: Path) -> None:
+    _write_deep_inputs(demo_project)
+    path = demo_project / "inputs" / "study_evidence.csv"
+    with path.open("r", encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    rows[0]["url"] = "https://www.google.com/search?q=synthetic"
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=STUDY_FIELDS)
+        writer.writeheader()
+        writer.writerows(rows)
+    result = audit_research(demo_project)
+    assert any("search_result_url_not_evidence" in error for error in result["errors"])
+
+
 def test_recommendation_is_capped_when_compound_research_is_absent(demo_project: Path) -> None:
     _write_deep_inputs(demo_project)
     discover_candidates(demo_project)

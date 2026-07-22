@@ -18,9 +18,13 @@ Search at least the following source groups and preserve each query in `inputs/s
 
 Use explicit species names and synonyms. Search both the whole extract and each Top candidate. Log negative searches and unresolved access barriers. Do not cite a search-result page as the substantive source.
 
+Codex may first write a temporary CSV/JSON/YAML extraction file, then use `qmarker import-research --kind search_log` so the project manifest and deduplication remain deterministic.
+
 ## 3. Screen and extract study-level evidence
 
 Create `inputs/study_evidence.csv`. One row must represent one study, official document, patent family, or commercial observation. Capture the fields defined in `references/evidence_appraisal.md`. A narrative summary without study design, matrix, result, limitation, and URL does not qualify as a deep-research record.
+
+Use `qmarker import-research --kind study_evidence` and `--kind commercial_evidence` for Codex writeback. Record `finding_direction` so positive, null, negative, contradictory, and adverse results remain visible.
 
 For human studies, capture randomization, blinding, comparator, sample size, formulation, species authentication, marker standardization, dose, duration, endpoint, effect estimate, uncertainty, attrition, adverse events, and funding when available. For analytical/process studies, capture sample count, origin, matrix, preparation, analytical method, validation, yield/recovery, and the exact boundary of transferability.
 
@@ -54,3 +58,5 @@ Place the main reference immediately after the sentence or table row it supports
 ## 8. Minimum deep-research deliverables
 
 Produce `search_log.csv`, `study_evidence.csv`, `evidence_coverage.json`, `evidence_coverage.md`, per-compound evidence tables, a contradiction/uncertainty section, and a source-linked final report. If a domain was not researched, label it `not_researched`; if researched but no eligible evidence was found, label it `searched_no_eligible_evidence`.
+
+A compound task is complete only when its package `validation.json` is `pass`; `needs_review` must be repaired and resumed before moving on.

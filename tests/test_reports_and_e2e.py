@@ -16,7 +16,7 @@ def test_single_compound_report_completeness(demo_project: Path) -> None:
     discover_candidates(demo_project)
     score_candidates(demo_project)
     directory = generate_compound_report(demo_project, "Veridic acid")
-    expected = {"identity.json", "content_evidence.csv", "technical_report.md", "commercial_report.md", "risk_register.csv", "judgement.md"}
+    expected = {"identity.json", "content_evidence.csv", "study_evidence.csv", "commercial_evidence.csv", "technical_report.md", "commercial_report.md", "risk_register.csv", "judgement.md", "judgement.json"}
     assert expected <= {path.name for path in directory.iterdir()}
     technical = (directory / "technical_report.md").read_text(encoding="utf-8")
     judgement = (directory / "judgement.md").read_text(encoding="utf-8")
@@ -80,6 +80,16 @@ def test_end_to_end_outputs(demo_project: Path, monkeypatch) -> None:
     assert len(payload["ranking"]) == 8
     assert len(payload["compounds"]) == 8
     assert payload["reporting"]["detail_level"] == "detailed"
+
+
+def test_core_excel_generation_does_not_require_node(demo_project: Path, monkeypatch) -> None:
+    monkeypatch.delenv("QMARKER_NODE", raising=False)
+    monkeypatch.delenv("QMARKER_NODE_MODULES", raising=False)
+    result = command_all(demo_project)
+    assert result["completed_tasks"] == 8
+    for name in ("candidate_ranking.xlsx", "standardized_extract_specification.xlsx", "mass_balance.xlsx", "cost_model.xlsx"):
+        with zipfile.ZipFile(demo_project / "outputs" / name) as archive:
+            assert "xl/workbook.xml" in archive.namelist()
 
 
 def test_yaml_date_can_be_written_to_json(tmp_path: Path) -> None:
