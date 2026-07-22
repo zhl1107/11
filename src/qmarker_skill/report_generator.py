@@ -723,6 +723,186 @@ def _detailed_markdown(project_path: Path, summary: dict[str, Any]) -> list[str]
     return lines
 
 
+def _docx_labeled_paragraph(doc: Document, label: str, value: Any) -> None:
+    paragraph = doc.add_paragraph()
+    paragraph.paragraph_format.space_after = Pt(4)
+    _set_font(paragraph.add_run(label), bold=True)
+    _set_font(paragraph.add_run(_plain(value)))
+
+
+def generate_detailed_docx(project: str | Path, summary: dict[str, Any]) -> Path:
+    project_path = Path(project).resolve()
+    context = load_project(project_path)
+    ranking = load_ranking(project_path)
+    studies = load_appraised_evidence(project_path)
+    content = load_content_evidence(project_path)
+    from .deep_research import audit_research
+
+    audit = audit_research(project_path)
+    route = summary.get("route") or {}
+    specification = summary.get("specification") or {}
+    economics = summary.get("economics") or {}
+    plant = context["manifest"].get("plant") or {}
+    doc = Document()
+    _configure_document(doc)
+
+    title = doc.add_paragraph()
+    title.paragraph_format.space_before = Pt(14)
+    title.paragraph_format.space_after = Pt(5)
+    _set_font(title.add_run("QMarker Research 详细项目报告"), size=23, bold=True, color="17324D")
+    subtitle = doc.add_paragraph()
+    subtitle.paragraph_format.space_after = Pt(14)
+    _set_font(subtitle.add_run(str(context["manifest"].get("project_name") or "Unnamed project")), size=14, color="4B6075")
+    notice = doc.add_paragraph()
+    notice.paragraph_format.space_after = Pt(12)
+    _set_font(
+        notice.add_run("本报告只使用项目中带来源的结构化证据。未提供的信息保持为空；评分与图表不提高证据等级。"),
+        size=9.5,
+        color="805500",
+    )
+
+    doc.add_heading("1. 项目范围与执行结论", level=1)
+    _docx_labeled_paragraph(doc, "植物：", plant.get("name"))
+    _docx_labeled_paragraph(doc, "使用部位：", plant.get("part"))
+    _docx_labeled_paragraph(doc, "提取方式：", plant.get("extraction_method"))
+    top = ranking[0] if ranking else {}
+    _docx_labeled_paragraph(doc, "综合第一候选：", top.get("canonical_name"))
+    _docx_labeled_paragraph(doc, "当前路线与建议：", f"{_plain(route.get('selected_route'))}；{_plain(route.get('recommendation'))}")
+
+    doc.add_heading("2. 数据质量与证据边界", level=1)
+    project_audit = audit.get("project") or {}
+    _docx_labeled_paragraph(doc, "深度调研状态：", audit.get("status"))
+    _docx_labeled_paragraph(doc, "检索与证据记录：", f"检索 {audit.get('searches_logged', 0)}；纳入 {project_audit.get('included_records', 0)}；可用 {project_audit.get('usable_records', 0)}")
+    _docx_labeled_paragraph(doc, "证据域覆盖：", f"{float(project_audit.get('coverage') or 0):.1%}")
+    _docx_labeled_paragraph(doc, "缺失证据域：", project_audit.get("missing_domains"))
+    doc.add_paragraph("自动证据质量分用于完整性、直接性、全文状态和偏倚风险初筛，不等同于正式 GRADE、Cochrane RoB、毒理或法规评价。")
+
+    doc.add_heading("3. 候选排名与逐项判断", level=1)
+    table = doc.add_table(rows=1, cols=6)
+    table.style = "Table Grid"
+    headers = ["排名", "候选", "综合分", "置信度", "建议", "主要缺口"]
+    for index, text_value in enumerate(headers):
+        table.rows[0].cells[index].text = text_value
+        for run in table.rows[0].cells[index].paragraphs[0].runs:
+            _set_font(run, size=9, bold=True)
+    for row in ranking:
+        cells = table.add_row().cells
+        values = [
+            row.get("rank"),
+            row.get("canonical_name"),
+            f"{float(row.get('overall_score') or 0):.3f}",
+            f"{float(row.get('evidence_confidence') or 0):.1%}",
+            row.get("recommendation"),
+            _plain(row.get("missing_information")),
+        ]
+        for index, value in enumerate(values):
+            cells[index].text = str(value)
+            for run in cells[index].paragraphs[0].runs:
+                _set_font(run, size=8.2)
+    _set_table_geometry(table, [600, 1900, 900, 950, 1700, 3310])
+    for row in ranking[:10]:
+        doc.add_heading(f"Top {row.get('rank')}｜{row.get('canonical_name')}", level=2)
+        _docx_labeled_paragraph(doc, "综合判断：", f"{float(row.get('overall_score') or 0):.3f} / 10；{row.get('recommendation')}；证据置信度 {float(row.get('evidence_confidence') or 0):.1%}")
+        _docx_labeled_paragraph(
+            doc,
+            "六维子项：",
+            f"植物/提取物 {row.get('plant_and_extract_evidence')}；含量/标志物 {row.get('content_and_marker_value')}；科研 {row.get('scientific_value')}；商业 {row.get('commercial_potential')}；开发 {row.get('development_feasibility')}；安全/法规 {row.get('safety_and_regulatory_readiness')}",
+        )
+        _docx_labeled_paragraph(doc, "主要信息缺口：", row.get("missing_information"))
+
+    doc.add_heading("4. 研究证据与句后来源", level=1)
+    doc.add_paragraph("下列记录逐项保留研究设计、材料、暴露、结果、可支持结论、审阅判断、局限及适用边界。结果与可支持结论后直接列出主要来源。")
+    if studies:
+        domains = ["identity_and_quality", "content_and_process", "efficacy", "safety", "regulatory", "commercial", "patent"]
+        for domain in domains:
+            rows = [row for row in studies if row.get("domain") == domain]
+            if not rows:
+                continue
+            doc.add_heading(domain, level=2)
+            for row in sorted(rows, key=lambda item: float(item.get("quality_score") or 0), reverse=True):
+                doc.add_heading(f"{_plain(row.get('study_id'))}｜{_plain(row.get('citation'))}", level=3)
+                source = str(row.get("url") or "项目中未提供可点击链接")
+                _docx_labeled_paragraph(doc, "研究设计与对象：", f"{_plain(row.get('study_design'))}；{_plain(row.get('population_model'))}；样本量 {_plain(row.get('sample_size'))}")
+                _docx_labeled_paragraph(doc, "材料与基质：", f"物种 {_plain(row.get('plant_species'))}；部位 {_plain(row.get('plant_part'))}；基质 {_plain(row.get('matrix'))}")
+                _docx_labeled_paragraph(doc, "暴露、对照与终点：", f"{_plain(row.get('dose_exposure'))}；持续 {_plain(row.get('duration'))}；对照 {_plain(row.get('comparator'))}；终点 {_plain(row.get('endpoint'))}")
+                _docx_labeled_paragraph(doc, "主要结果：", f"{_plain(row.get('result'))} 主要来源：{source}")
+                _docx_labeled_paragraph(doc, "统计信息：", row.get("statistical_result"))
+                _docx_labeled_paragraph(doc, "可支持的窄结论：", f"{_plain(row.get('supports'))} 主要来源：{source}")
+                _docx_labeled_paragraph(doc, "审阅判断：", f"证据角色 {_plain(row.get('evidence_level'))}；直接性 {_plain(row.get('directness'))}；偏倚风险 {_plain(row.get('risk_of_bias'))}；质量分 {float(row.get('quality_score') or 0):.3f}")
+                _docx_labeled_paragraph(doc, "局限与适用边界：", f"{_plain(row.get('limitation'))}；{_plain(row.get('applicability'))}")
+    else:
+        doc.add_paragraph("信息不足：项目中没有研究级证据台账，不能将候选评分解释为完成了深度调研。")
+
+    doc.add_heading("5. 含量与质量标志物", level=1)
+    quantitative = [row for row in content if row.get("quantitative_mass_content")]
+    relative = [row for row in content if not row.get("quantitative_mass_content")]
+    _docx_labeled_paragraph(doc, "记录边界：", f"绝对质量含量 {len(quantitative)} 条；相对信号或其他不可换算记录 {len(relative)} 条。相对峰面积不进入物料或规格计算。")
+    if content:
+        table = doc.add_table(rows=1, cols=6)
+        table.style = "Table Grid"
+        headers = ["成分", "含量", "基质", "方法", "质量计算", "来源"]
+        for index, text_value in enumerate(headers):
+            table.rows[0].cells[index].text = text_value
+        for row in content[:40]:
+            cells = table.add_row().cells
+            values = [row.get("compound_name"), f"{row.get('content_value')} {row.get('content_unit')}", row.get("matrix"), row.get("analytical_method"), "是" if row.get("quantitative_mass_content") else "否", row.get("source_id")]
+            for index, value in enumerate(values):
+                cells[index].text = _plain(value)
+                for run in cells[index].paragraphs[0].runs:
+                    _set_font(run, size=7.8)
+        _set_table_geometry(table, [1500, 1100, 1300, 1800, 900, 2760])
+    _docx_labeled_paragraph(doc, "标准化产品：", f"{_plain(specification.get('product_name'))}；状态 {_plain(specification.get('status'))}")
+    for marker in specification.get("markers", []):
+        _docx_labeled_paragraph(doc, f"{_plain(marker.get('role'))}：", f"{_plain(marker.get('compound_name'))}；范围 {_plain(marker.get('recommended_min_fraction'))}–{_plain(marker.get('recommended_max_fraction'))}；检测 {_plain(marker.get('analytical_method'))}")
+
+    doc.add_heading("6. 商业化路线门控", level=1)
+    _docx_labeled_paragraph(doc, "建议路线：", f"{_plain(route.get('selected_route'))}；{_plain(route.get('recommendation'))}")
+    for title_text, key in (("保健食品", "health_food"), ("化妆品", "cosmetic")):
+        group = route.get(key) or {}
+        doc.add_heading(title_text, level=2)
+        _docx_labeled_paragraph(doc, "整体门控：", "通过" if group.get("viable") else "存在缺口")
+        _docx_labeled_paragraph(doc, "匹配方向：", group.get("matches"))
+        for check, passed in (group.get("checks") or {}).items():
+            _docx_labeled_paragraph(doc, f"{'●' if passed else '○'} {check}：", "通过" if passed else "缺口")
+
+    doc.add_heading("7. 生产与成本情景", level=1)
+    _docx_labeled_paragraph(doc, "估算状态：", economics.get("estimate_status"))
+    if economics.get("scenarios"):
+        table = doc.add_table(rows=1, cols=7)
+        table.style = "Table Grid"
+        headers = ["情景", "原料 kg", "批次", "工时", "总成本", "每 kg", "守恒"]
+        for index, text_value in enumerate(headers):
+            table.rows[0].cells[index].text = text_value
+        for row in economics["scenarios"]:
+            cells = table.add_row().cells
+            values = [row.get("scenario"), f"{float(row.get('raw_material_required_kg') or 0):,.2f}", row.get("total_batches"), f"{float(row.get('labor_hours') or 0):,.1f}", f"{float(row.get('total_cost') or 0):,.2f}", f"{float(row.get('cost_per_kg') or 0):,.2f}", "通过" if (row.get("mass_balance") or {}).get("passes") else "未通过"]
+            for index, value in enumerate(values):
+                cells[index].text = str(value)
+                for run in cells[index].paragraphs[0].runs:
+                    _set_font(run, size=8)
+        _set_table_geometry(table, [1200, 1450, 750, 1000, 1600, 1500, 1860])
+        doc.add_heading("关键敏感参数", level=2)
+        for item in economics.get("key_cost_parameters", []):
+            _docx_labeled_paragraph(doc, f"{item.get('parameter')}：", f"参数增加 10% 时，每 kg 成本影响 {item.get('plus_10_percent_cost_per_kg_impact')} {_plain(economics.get('currency'), '')}/kg")
+    else:
+        _docx_labeled_paragraph(doc, "缺失参数：", economics.get("missing_parameters"))
+        doc.add_paragraph("关键数据不足，因此未输出虚假精确的总成本或单位成本。")
+
+    doc.add_heading("8. 风险、审判与下一步", level=1)
+    doc.add_paragraph("最脆弱的共同假设是把原植物、分析提取液、不同工艺提取物或单成分证据直接外推到拟开发的标准化提取物。评分排序不能解释为临床有效性或市场成功概率。")
+    doc.add_paragraph("优先完成候选身份确认、目标工艺三批绝对定量、标志物回收率与质量守恒、成品安全限度，以及标准化成品与目标功效的关联验证。")
+    doc.add_paragraph("身份无法唯一确认、目标规格无法稳定实现、标志物安全窗与建议摄入量冲突、物料守恒失败、直接功效证据不可重复或法规路线不成立时，应暂停或终止。")
+
+    doc.add_heading("9. 可视化与交互审阅", level=1)
+    doc.add_paragraph("同目录的 final_project_report.md 引用 outputs/charts 下六幅可审阅 SVG 图；interactive_report.html 提供候选搜索、评分联动、研究筛选、证据展开、路线与成本查看及嵌入数据下载。")
+    doc.add_heading("10. 当前限制", level=1)
+    doc.add_paragraph("本报告是证据约束下的预可行性输出，不替代法规、临床、安全、毒理、专利自由实施、工程设计或投资定案。v1 不处理 FASTQ、mzML、厂商原始质谱或原始测序数据。")
+
+    output = project_path / "outputs" / "final_project_report.docx"
+    doc.save(output)
+    return output
+
+
 def generate_final_reports(project: str | Path, summary: dict[str, Any]) -> tuple[Path, ...]:
     project_path = Path(project).resolve()
     from .html_report import generate_interactive_html
@@ -763,6 +943,6 @@ def generate_final_reports(project: str | Path, summary: dict[str, Any]) -> tupl
     write_text(judgement_path, "\n".join(judgement_lines))
     markdown_path = project_path / "outputs" / "final_project_report.md"
     write_text(markdown_path, "\n".join(_detailed_markdown(project_path, summary)))
-    docx_path = generate_final_docx(project_path, summary)
+    docx_path = generate_detailed_docx(project_path, summary)
     html_path = generate_interactive_html(project_path, summary)
     return markdown_path, docx_path, html_path
