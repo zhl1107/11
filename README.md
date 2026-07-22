@@ -1,8 +1,98 @@
 # QMarker Research Skill v1
 
-QMarker Research is a Codex Skill plus a deterministic Python CLI. Codex performs online research and writes source-bearing evidence; Python validates, normalizes, scores, gates, calculates, and packages the result. The CLI never pretends that it has searched the web.
+一个供 Codex 使用的植物与植物提取物质量标志物（Q-Marker）深度调研 Skill。
 
-## Install
+它面向植物提取物研发人员、天然产物研究人员、质量研究人员和产品开发团队。用户只需提供植物名称、使用部位、提取方式，以及手头已有的成分、组学、工艺或成本资料，Codex 就可以按照一套可审计的工作流完成候选成分发现、证据调研、评分排序、商业路线判断、标准化提取物设计和初步生产成本测算。
+
+这个 Skill 的目标不是替代药理、毒理、法规或工程专家，而是把项目早期分散且耗时的资料检索、证据整理和预可行性分析变成一套可复核、可继续迭代的研究底稿。
+
+## 它能做什么
+
+QMarker Research Skill 可以从很少的项目信息开始，逐步完成：
+
+1. **建立候选成分池**：整合用户提供或实验检出的成分，并检索目标植物、目标部位、相近提取方式、药典或标准、数据库和文献中可能遗漏的成分。
+2. **规范化成分身份**：整理名称、别名、CAS、PubChem、分子式和化学类别，合并重复成分，对无法唯一确认的身份标记为 `needs_review`。
+3. **整理含量证据**：区分原植物、目标部位、提取物和项目实测含量，保留检测方法、提取方法、单位、来源及可信度。
+4. **开展科研调研**：逐项研究活性、机制、靶点、细胞、动物、人体或临床、安全性、提取检测工艺和研究空白。
+5. **开展商业调研**：整理应用场景、产品形式、竞品、替代成分、企业、专利、供应链、可追溯价格和商业化难点。
+6. **证据驱动评分与排序**：区分自动证据评分、人工专家调整、最终得分和证据置信度，不用功效研究数量替代安全性或法规准备度。
+7. **连续完成 Top 1 至 Top N 调研**：按排名建立队列，逐个生成成分档案；报告未通过完整性和引用检查时进入 `needs_review`，不会被错误标记为完成。
+8. **判断产品路线**：使用 `true / false / unknown` 三态门控评估中国保健食品、化妆品或科研储备路线；法规尚未核查时不会自动回退到化妆品。
+9. **设计标准化提取物**：分别选择主功效标志物、辅助质量标志物、身份鉴别标志物和必要的安全控制指标，而不是简单复制综合排名。
+10. **测算 1000 kg 初步生产成本**：计算原料需求、批次数、设备、人工、溶剂、能源和其他成本，提供保守、基准和乐观三种情景，并检查物料守恒及目标规格可实现性。
+11. **生成完整项目报告**：输出可审阅的 Markdown、CSV、JSON、XLSX、DOCX，以及可选的交互式 HTML 和 SVG 图表。
+
+## 它如何工作
+
+本项目把“研究判断”和“确定性计算”明确分开：
+
+- **Codex 负责真实调研**：制定检索计划，联网搜索并打开原始来源，阅读论文、数据库、官方法规、专利、企业和价格资料，再把逐条证据写入结构化文件。
+- **Python 负责确定性处理**：完成输入检查、列名映射、名称规范化、去重、证据审计、评分、排序、路线门控、任务队列、物料衡算、成本计算和报告打包。
+
+命令行程序本身不会假装已经联网检索。搜索结果摘要不能直接作为正式证据；没有找到或无法验证的信息会被保留为 `information_missing`、`not_researched` 或 `searched_no_eligible_evidence`。
+
+## 适合怎样调用
+
+在 Codex 中可以直接提出类似请求：
+
+> 使用 QMarker Research Skill 分析某植物根部的 70% 乙醇提取物。请自动发现候选成分，补充遗漏成分，筛选相关活性和疾病方向，按照排名深入分析 Top 5，并评估保健食品、化妆品、标准化提取物设计和 1000 kg 初步生产成本。所有关键结论请在正文中紧跟主要参考来源，不要编造缺失数据。
+
+如果资料不完整，Skill 会先检查现有输入并列出信息缺口，然后在可以诚实推进的范围内继续工作，不要求用户预先手工填写全部中间证据表。
+
+## 支持的输入
+
+最低只需要：
+
+- 植物或植物提取物名称；
+- 使用部位；
+- 提取方式。
+
+还可以提供：
+
+- 明确的化合物清单；
+- 成分含量表；
+- 处理后的代谢组结果；
+- 处理后的转录组、通路或富集结果；
+- 提取工艺参数；
+- 原料、设备、人工、能源、检测、包装和环保成本资料。
+
+支持 CSV、Excel、JSON、YAML 和 Markdown。v1 不处理 FASTQ、mzML、原始质谱文件或厂商仪器原始数据；遇到这类文件时会要求先提供处理后的结果表。
+
+最小项目配置示例：
+
+```yaml
+project_name: 某植物根部提取物研究
+plant:
+  name: 植物接受名
+  synonyms: [植物同义名]
+  part: root
+  extraction_method: 70% ethanol
+input_files: {}
+```
+
+## 主要输出
+
+运行后会在项目的 `outputs/` 目录中生成研究底稿和报告，主要包括：
+
+- `data_quality_report.md`：输入质量、缺失信息和可用性检查；
+- `candidate_sources.csv`：候选成分与每条来源的对应关系；
+- `candidate_pool.csv`：标准化、去重后的候选成分池；
+- `candidate_ranking.xlsx`：证据评分、置信度、推荐和排名；
+- `study_evidence.csv`、`commercial_evidence.csv`、`search_log.csv`：逐研究、逐商业观察和检索记录；
+- `task_queue.json`：Top N 连续调研状态和恢复信息；
+- `compounds/`：每个成分的身份、含量、科研、商业、风险、审判和验证文件；
+- `product_route_report.md`：保健食品、化妆品或其他路线的三态判断；
+- `standardized_extract_specification.xlsx`：标志物组合和标准化提取物建议；
+- `mass_balance.xlsx`、`cost_model.xlsx`、`economics.json`：物料衡算、三情景成本和估算等级；
+- `final_judgement.md/json`：独立 red-team 审判和最终建议；
+- `final_project_report.md/docx`：完整项目报告；
+- `interactive_report.html` 和 SVG 图表：可选的可视化审阅入口。
+
+科研和商业报告中的关键陈述应在对应句子或段落后直接标注主要来源，而不是只在文末堆放参考文献，便于科研人员逐条审阅。
+
+## 安装
+
+### Windows PowerShell
 
 ```powershell
 cd qmarker-research-skill
@@ -12,85 +102,68 @@ $target = Join-Path $env:USERPROFILE ".codex\skills\qmarker-research-skill"
 New-Item -ItemType Junction -Path $target -Target (Resolve-Path ".")
 ```
 
-On macOS/Linux, use `.venv/bin/python` and symlink the folder into `${CODEX_HOME:-$HOME/.codex}/skills/qmarker-research-skill`. Refresh Codex Skill discovery afterward.
+### macOS / Linux
 
-Core CSV, JSON, Markdown, XLSX, and DOCX outputs require only the Python dependencies declared in `pyproject.toml`. XLSX files use `openpyxl`; Node and `@oai/artifact-tool` are not required.
+使用 `.venv/bin/python` 安装，并把项目目录软链接到：
 
-## Minimal project
-
-```yaml
-project_name: Example root extract
-plant:
-  name: Accepted botanical name
-  synonyms: [Botanical synonym]
-  part: root
-  extraction_method: 70% ethanol
-input_files: {}
+```text
+${CODEX_HOME:-$HOME/.codex}/skills/qmarker-research-skill
 ```
 
-All input mappings are optional. Codex creates and imports the intermediate discovery and research ledgers during the workflow; the user does not need to populate them manually. Supported inputs are CSV, XLSX, JSON, YAML, and Markdown. FASTQ, mzML, vendor raw MS files, and similar raw data require processed result tables.
+完成后刷新 Codex 的 Skill 发现。核心 CSV、JSON、Markdown、XLSX 和 DOCX 输出只依赖 `pyproject.toml` 声明的 Python 包；Excel 使用 `openpyxl` 生成，不依赖 Node 或 Codex 内部运行时。
 
-## Real workflow
-
-```bash
-qmarker inspect --project <project>
-qmarker discovery-plan --project <project>
-# Codex browses, opens sources, and writes candidate-source rows.
-qmarker import-discovery --project <project> --file <codex-results>
-qmarker discover --project <project>
-qmarker score --project <project>
-qmarker next-task --project <project>
-qmarker research-plan --project <project> --compound "candidate"
-# Codex browses and writes study, commercial, and search records.
-qmarker import-research --project <project> --kind study_evidence --file <file>
-qmarker import-research --project <project> --kind commercial_evidence --file <file>
-qmarker import-research --project <project> --kind search_log --file <file>
-qmarker evidence --project <project>
-qmarker score --project <project>
-qmarker research --project <project> --compound "candidate"
-qmarker route --project <project>
-qmarker economics --project <project>
-qmarker report --project <project>
-```
-
-Repeat `next-task` through the requested Top N. `research` packages evidence and validates the compound dossier; it does not browse. Invalid packages are `needs_review`, not `completed`.
-
-## Synthetic offline demo
+## 运行演示项目
 
 ```bash
 qmarker all --project examples/demo_project
 ```
 
-The demo contains eight fictional candidates and synthetic evidence, prices, processes, and organizations. It proves deterministic behavior only; it is not a live research test and no demo value may be reused in a real project.
+演示项目包含 8 个虚构候选成分，以及合成的证据、价格、工艺和组织信息。它只用于验证离线确定性工作流，不代表已经完成真实联网研究，也不能把演示数据复用为真实项目证据。
 
-## Important outputs
+## 核心命令
 
-- `candidate_sources.csv`, `candidate_pool.csv`, `candidate_ranking.xlsx`
-- `study_evidence.csv`, `search_log.csv`, `evidence_coverage.json/md`
-- `task_queue.json` and per-compound `validation.json`
-- per-compound identity, content, study, technical, commercial, risk, and independent judgement files
-- `product_route_report.md`, `standardized_extract_specification.xlsx`
-- `mass_balance.xlsx`, `cost_model.xlsx`, `economics.json`
-- `final_judgement.json/md`, `final_project_report.md/docx`
-- optional `interactive_report.html` and SVG review figures
+```bash
+qmarker inspect --project <项目目录>
+qmarker discovery-plan --project <项目目录>
+qmarker import-discovery --project <项目目录> --file <候选检索结果>
+qmarker discover --project <项目目录>
+qmarker research-plan --project <项目目录> --compound "成分名称"
+qmarker import-research --project <项目目录> --kind study_evidence --file <证据文件>
+qmarker evidence --project <项目目录>
+qmarker score --project <项目目录>
+qmarker next-task --project <项目目录>
+qmarker research --project <项目目录> --top-n 5
+qmarker resume --project <项目目录>
+qmarker route --project <项目目录>
+qmarker economics --project <项目目录>
+qmarker report --project <项目目录>
+qmarker all --project <项目目录>
+```
 
-## Decision behavior
+真实项目不是简单执行一次 `qmarker all` 就自动完成联网调研。Codex 会按照 `SKILL.md` 依次执行候选发现计划、打开来源、写回证据、运行审计、研究 Top N、验证成分报告，最后再生成完整项目报告。
 
-- Scores expose `automated_evidence_score`, `manual_expert_adjustment`, `final_score`, and `evidence_confidence` separately.
-- Efficacy evidence cannot increase safety readiness. Commercial potential requires traceable commercial observations.
-- Route checks are `true`, `false`, or `unknown`. Missing official regulatory configuration produces `regulatory_review_required`.
-- Marker roles use efficacy, QC, analytical, identity, and safety-control suitability; overall rank is not the selector.
-- Red-team judgement can overturn a score because of identity, related-species-only evidence, safety, route, content, standardization, mass balance, cost, prediction-only evidence, or untraceable commercial data.
-- Economics are `decision_grade`, `pre_feasibility_estimate`, or `information_insufficient`. Critical missing parameters suppress precise unit cost.
+## 关键证据与决策原则
 
-## Current v1 limits
+- 当前项目实测证据优先于外部文献；同植物、同部位和相近工艺优先于其他部位或近缘植物。
+- 相对峰面积不能当作真实质量含量，原植物含量不能直接当作提取物含量。
+- 近缘植物成分只能作为待验证候选，不能当作目标植物直接证据。
+- 分子对接、网络药理学和数据库预测只能作为低等级支持。
+- 功效研究不能提高安全准备度；安全评分只使用食用历史、毒性、遗传毒性、不良事件、刺激致敏、暴露剂量和安全边界等证据。
+- 法规状态不明时输出 `regulatory_review_required`，不会把“尚未核查”误判为“不适合保健食品”。
+- 综合得分与证据置信度分开；资料少不会直接等于“没有价值”，但会限制推荐等级。
+- red-team 审判可以因身份不明、安全风险、法规不成立、含量不可验证、标准化失败、物料守恒失败或商业数据不可追溯而推翻高评分。
+- 成本结果分为 `decision_grade`、`pre_feasibility_estimate` 和 `information_insufficient`；关键参数缺失时不输出虚假精确的单位成本。
 
-- No independent agent framework, web frontend, cloud database, paid-database login, raw-omics pipeline, formal FTO opinion, factory engineering package, or investment-grade financial model.
-- Regulatory, commercial, patent, supplier, and price facts remain current only to the recorded source and access date.
-- Automated evidence appraisal is a transparent triage aid, not GRADE, Cochrane RoB, a toxicology opinion, or legal advice.
-- A `decision_grade` cost label requires predominantly measured/pilot/quotation/local-price critical inputs; ordinary user assumptions remain pre-feasibility.
+## 当前 v1 的边界
 
-## Development
+- 不包含独立 Agent 框架、Web 前端、云数据库或付费数据库自动登录。
+- 不处理原始组学和仪器数据，不替代正式的生物信息学或分析化学数据处理流程。
+- 不提供正式 FTO 法律意见、注册申报结论、毒理学专家意见、完整工厂工程设计或投资级财务模型。
+- 法规、企业、专利、价格和市场事实只对记录的来源及检索日期负责，需要在项目更新时重新核查。
+- 自动证据评价是透明的早期筛选工具，不等同于 GRADE、Cochrane 风险偏倚评价或正式系统综述。
+- `decision_grade` 成本结论要求关键参数主要来自实测、中试、供应商报价和真实当地价格；普通用户假设仍属于预可行性估算。
+
+## 开发与测试
 
 ```bash
 python -m pip install -e ".[test]"
@@ -98,4 +171,4 @@ pytest
 qmarker --help
 ```
 
-Released under the [MIT License](LICENSE).
+项目采用 [MIT License](LICENSE) 开源。
