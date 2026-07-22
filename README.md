@@ -96,3 +96,7 @@ qmarker research --project <project> --compound "compound name"
 ```
 
 The queue persists in `outputs/task_queue.json`. Completed entries are not repeated unless a specific compound is requested.
+
+## License
+
+Released under the [MIT License](LICENSE).
