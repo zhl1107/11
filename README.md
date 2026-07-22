@@ -1,6 +1,6 @@
 # QMarker Research Skill v1
 
-QMarker Research is a Codex-compatible skill plus a deterministic Python CLI for plant-extract quality-marker screening, evidence organization, candidate ranking, sequential compound dossiers, product-route triage, standardized-extract design, and preliminary production economics.
+QMarker Research is a Codex-compatible skill plus a deterministic Python CLI for plant-extract quality-marker screening, evidence organization, candidate ranking, sequential compound dossiers, product-route triage, standardized-extract design, preliminary production economics, reusable SVG visualizations, and self-contained interactive HTML reports.
 
 The software does **not** fabricate literature, regulations, companies, patents, prices, market facts, or safety conclusions. Real-world claims enter through source-bearing project inputs; missing evidence remains visibly missing. The bundled demo is entirely synthetic.
 
@@ -68,15 +68,20 @@ All mappings are optional. A plant-only project is valid and produces a candidat
 qmarker inspect --project examples/demo_project
 qmarker evidence --project examples/demo_project
 qmarker all --project examples/demo_project
+qmarker report --project examples/demo_project --html
 ```
 
 The generated files are placed under `examples/demo_project/outputs/`.
+
+The full pipeline writes a detailed `final_project_report.md`, DOCX, six reusable SVG charts under `outputs/charts/`, and `interactive_report.html`. The HTML works offline and supports candidate search/filtering, linked score and detail views, evidence filtering, expandable study records, route and economics review, source searching, print layout, and embedded-data download.
 
 ## Evidence rules
 
 - Deep research uses a study-level evidence ledger with design, sample/model, dose or exposure, endpoints, result, statistics, directness, risk of bias, full-text status, limitations, and a direct source URL.
 - `qmarker evidence` audits project coverage against `config/research_depth.yaml` and writes `study_evidence.csv`, `search_log.csv`, and `evidence_coverage.md/json`.
 - Claims in generated research reports carry their main reference immediately after the statement; patents and company pages are labeled as applicant/manufacturer evidence rather than independent validation.
+- Final reports expose study design, material and matrix, exposure, endpoint, result, supported conclusion, directness, bias risk, limitations, applicability, and missing information instead of reducing research to an unsourced summary.
+- Interactive and static charts are generated from structured outputs; relative peak area is excluded from quantitative content figures.
 - Relative peak area is non-quantitative and never enters marker mass balance.
 - Plant, plant-part, extract, and project-measured content are separate matrices.
 - Related-species evidence is capped and marked as validation-only.

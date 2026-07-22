@@ -7,7 +7,11 @@ import yaml
 
 from qmarker_skill.candidate_discovery import discover_candidates
 from qmarker_skill.deep_research import SEARCH_FIELDS, STUDY_FIELDS, audit_research
+from qmarker_skill.html_report import generate_interactive_html
+from qmarker_skill.product_route import evaluate_product_route
 from qmarker_skill.scoring import score_candidates
+from qmarker_skill.standardized_extract import design_standardized_extract
+from qmarker_skill.cost_model import run_economics
 
 
 def _configure_deep_inputs(project: Path) -> None:
@@ -104,3 +108,20 @@ def test_recommendation_is_capped_when_compound_research_is_absent(demo_project:
     assert unresearched["deep_research_coverage"] == 0.0
     assert unresearched["recommendation"] != "prioritize"
     assert "deep_research:minimum_compound_records" in unresearched["missing_information"]
+
+
+def test_interactive_report_embeds_claim_level_sources(demo_project: Path) -> None:
+    _write_deep_inputs(demo_project)
+    discover_candidates(demo_project)
+    score_candidates(demo_project)
+    summary = {
+        "route": evaluate_product_route(demo_project),
+        "specification": design_standardized_extract(demo_project),
+        "economics": run_economics(demo_project),
+    }
+    output = generate_interactive_html(demo_project, summary)
+    html = output.read_text(encoding="utf-8")
+    assert "https://example.org/study/1" in html
+    assert "可支持的窄结论" in html
+    assert "局限" in html
+    assert "source registry" not in html.lower()

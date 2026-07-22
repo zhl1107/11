@@ -1,4 +1,4 @@
 interface:
   display_name: "QMarker Research"
-  short_description: "Deep-research plant extract Q-markers"
-  default_prompt: "Use $qmarker-research-skill to run an auditable, study-level deep research workflow for plant extract Q-markers and commercialization."
+  short_description: "Source-linked QMarker research and interactive reports"
+  default_prompt: "Use $qmarker-research-skill to run an auditable, study-level plant-extract QMarker workflow and deliver detailed source-linked Markdown, DOCX, reusable charts, and an interactive offline HTML report."
