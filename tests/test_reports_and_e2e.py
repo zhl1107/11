@@ -44,6 +44,10 @@ def test_end_to_end_outputs(demo_project: Path, monkeypatch) -> None:
             assert "xl/workbook.xml" in archive.namelist()
     with zipfile.ZipFile(outputs / "final_project_report.docx") as archive:
         assert "word/document.xml" in archive.namelist()
+        document_xml = archive.read("word/document.xml").decode("utf-8")
+        assert "研究证据与句后来源" in document_xml
+        assert "商业化路线门控" in document_xml
+        assert "可视化与交互审阅" in document_xml
 
     charts = outputs / "charts"
     expected_charts = {
