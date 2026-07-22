@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.playwright-cli/
+.tmp*/
+output/
+*.egg-info/
+examples/demo_project/outputs/
+qa/

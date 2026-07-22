@@ -1,0 +1,11 @@
+成分,含量,单位,基质,部位,提取方法,检测方法,数据来源,证据等级
+Veridic acid,12,mg/g,raw_plant,leaf,none,validated_HPLC,DEMO-LAB-CONTENT-001,current_project_measured
+Veridic acid,45,mg/g,extract,leaf,70% ethanol reflux,validated_HPLC,DEMO-LAB-CONTENT-002,current_project_measured
+Luminolide,0.8,%,extract,leaf,70% ethanol reflux,LC-UV,DEMO-LAB-CONTENT-003,current_project_measured
+Sylvanone,2.5,g/kg,raw_plant,leaf,none,LC-MS,DEMO-LAB-CONTENT-004,current_project_measured
+Verdol glycoside,500,mg/kg,raw_plant,leaf,none,LC-MS,DEMO-LAB-CONTENT-005,current_project_measured
+Phytolexin Q,8.2,relative_peak_area,extract,leaf,70% ethanol reflux,untargeted_LC-MS,DEMO-OMICS-001,current_project_measured
+Resinol B,900,ug/g,raw_plant,leaf,none,HPLC,DEMO-LIT-CONTENT-001,same_plant_same_part_other_extraction
+Kinasein,0.4,mg/g,raw_plant,leaf,none,LC-MS,DEMO-RELATED-CONTENT-001,related_species
+Unknown peak RT 5.43,4.1,peak_area%,extract,leaf,70% ethanol reflux,untargeted_LC-MS,DEMO-OMICS-002,current_project_measured
+

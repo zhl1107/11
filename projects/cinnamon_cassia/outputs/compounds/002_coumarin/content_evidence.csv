@@ -1,0 +1,5 @@
+﻿compound_name,content_value,content_unit,mass_fraction,quantitative_mass_content,matrix,plant_part,extraction_method,analytical_method,source_id,evidence_level,evidence_priority,conversion_note
+Coumarin,0.01,mg/g,1e-05,True,raw_plant,cassia bark,analytical extraction only,RP-HPLC,https://doi.org/10.1021/jf048116s,related_species,1,converted_to_mass_fraction
+Coumarin,12.18,mg/g,0.01218,True,raw_plant,cassia bark,analytical extraction only,RP-HPLC,https://doi.org/10.1021/jf048116s,related_species,1,converted_to_mass_fraction
+Coumarin,3000,mg/kg,0.003,True,raw_plant,Cassia cinnamon spice,food monitoring,HPLC_or_monitoring_method_not_stated,https://www.bfr.bund.de/cm/349/faq-on-coumarin-in-cinnamon-and-other-foods.pdf,related_species,1,converted_to_mass_fraction
+Coumarin,10000,mg/kg,0.01,True,raw_plant,Cassia cinnamon spice,food monitoring,HPLC_or_monitoring_method_not_stated,https://www.bfr.bund.de/cm/349/faq-on-coumarin-in-cinnamon-and-other-foods.pdf,related_species,1,converted_to_mass_fraction

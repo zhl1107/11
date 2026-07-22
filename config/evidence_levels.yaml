@@ -1,0 +1,23 @@
+content_priority:
+  current_project_measured: 5
+  same_plant_same_part_similar_extraction: 4
+  same_plant_same_part_other_extraction: 3
+  same_plant_other_part: 2
+  related_species: 1
+activity_maturity:
+  human_clinical: 6
+  human_observational: 5
+  animal: 4
+  cell: 3
+  biochemical: 2
+  network_pharmacology: 1
+  molecular_docking: 1
+  database_prediction: 1
+source_type_caps:
+  related_species_inferred:
+    plant_and_extract_evidence: 3.0
+    evidence_confidence: 0.40
+  needs_review:
+    plant_and_extract_evidence: 2.0
+    evidence_confidence: 0.25
+

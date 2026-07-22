@@ -1,0 +1,27 @@
+{
+  "canonical_name": "Protocatechualdehyde",
+  "aliases": [
+    "3",
+    "4-Dihydroxybenzaldehyde",
+    "原儿茶醛"
+  ],
+  "source_types": [
+    "literature_reported",
+    "database_reported"
+  ],
+  "source_refs": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6225467/",
+    "https://pubchem.ncbi.nlm.nih.gov/compound/8768"
+  ],
+  "cas": "139-85-5",
+  "pubchem_cid": 8768,
+  "formula": "C7H6O3",
+  "molecular_weight": 138.12,
+  "chemical_class": "phenolic aldehyde",
+  "needs_review": false,
+  "related_species_candidate": false,
+  "observations": [],
+  "rank": 7,
+  "overall_score": 4.67,
+  "evidence_confidence": 0.6
+}

@@ -1,0 +1,47 @@
+version: 1
+required_domains:
+  - identity_and_quality
+  - content_and_process
+  - efficacy
+  - safety
+  - regulatory
+  - commercial
+  - patent
+minimum_included_records:
+  project: 12
+  top_compound: 4
+minimum_primary_records:
+  project: 5
+minimum_direct_records:
+  top_compound: 2
+quality_thresholds:
+  ready: 0.70
+  usable_with_caution: 0.45
+recommendation_gates:
+  prioritize:
+    minimum_coverage: 0.80
+    minimum_direct_human_records: 1
+    require_safety: true
+    require_regulatory: true
+  validate_then_proceed:
+    minimum_coverage: 0.55
+    require_safety: true
+evidence_level_weight:
+  systematic_review: 1.00
+  meta_analysis: 1.00
+  randomized_controlled_trial: 0.90
+  controlled_human_trial: 0.82
+  observational_human: 0.68
+  official_risk_assessment: 0.90
+  official_regulation: 0.95
+  analytical_primary: 0.78
+  process_primary: 0.72
+  animal: 0.48
+  cell: 0.32
+  patent: 0.30
+  trial_registry: 0.25
+  company_claim: 0.18
+  network_pharmacology: 0.10
+  molecular_docking: 0.08
+  database_prediction: 0.08
+  unspecified: 0.05

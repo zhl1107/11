@@ -1,0 +1,703 @@
+records:
+  - study_id: QM-HE-2005
+    citation: Authentication and quantitative analysis on the chemical profile of Cassia Bark by HPLC
+    year: 2005
+    url: https://scholars.hkbu.edu.hk/en/publications/authentication-and-quantitative-analysis-on-the-chemical-profile--3/
+    domain: identity_and_quality
+    compound_name: Cinnamaldehyde
+    plant_species: Cinnamomum cassia Presl. plus seven related species
+    plant_part: dried stem bark and debarked cortex
+    matrix: raw bark methanolic analytical extract
+    evidence_level: analytical_primary
+    study_design: multi-sample comparative RP-HPLC fingerprint and quantification
+    population_model: 44 field and market bark samples
+    sample_size: 44 samples
+    dose_exposure: analytical extraction; not a consumption study
+    duration: not_applicable
+    comparator: seven related Cinnamomum species and reference compounds
+    endpoint: four quantified constituents and five-peak fingerprint
+    result: C. cassia bark cinnamaldehyde was 13.01–56.93 mg/g; debarked cortex reached 93.83 mg/g, while several related-species adulterants were below 2.00 mg/g.
+    statistical_result: ranges reported; inferential statistics not reported on the landing-page abstract
+    supports: Cinnamaldehyde plus a multipeak fingerprint can support bark identity and batch-quality control.
+    directness: direct
+    risk_of_bias: some_concerns
+    full_text_status: abstract_only
+    limitation: The mixed sample set and analytical methanol extraction cannot define a manufactured water- or ethanol-extract specification.
+    applicability: Direct for candidate selection and raw-bark identity; indirect for extract yield or efficacy.
+    accessed: 2026-07-21
+  - study_id: QM-MA-2018
+    citation: Chemical Fingerprinting and Quantification of Chinese Cinnamomi Cortex by UHPLC coupled with chemometrics
+    year: 2018
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC6225467/
+    domain: identity_and_quality
+    compound_name: whole_extract
+    plant_species: Cinnamomum cassia Presl.
+    plant_part: dried bark
+    matrix: raw medicinal material analytical extracts
+    evidence_level: analytical_primary
+    study_design: validated UPLC-DAD fingerprint, LC-MS identification and chemometrics
+    population_model: genuine producing-region and herbal-market samples
+    sample_size: 42 samples
+    dose_exposure: analytical extraction; not a consumption study
+    duration: not_applicable
+    comparator: reference standards and samples from multiple origins
+    endpoint: 12 fingerprint peaks, 7 identified peaks and 11 quantified analytes
+    result: A 12-peak fingerprint with 11-analyte quantification separated source-related chemical profiles; method bias for analytes was reported below 5%.
+    statistical_result: method validation included precision, accuracy, LOD, LOQ and recovery; chemometric clustering reported
+    supports: A multicomponent panel is more defensible than a single cinnamaldehyde assay for identity and consistency.
+    directness: direct
+    risk_of_bias: low
+    full_text_status: full_text
+    limitation: The study evaluates raw Cinnamomi Cortex analytical extracts, not a selected industrial extract process or biological efficacy.
+    applicability: Direct for analytical panel design and raw-material variability.
+    accessed: 2026-07-21
+  - study_id: PROCESS-LI-2024-CA
+    citation: Evaluation of different drying methods on the quality of Cinnamomum cassia barks
+    year: 2024
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC11305288/
+    domain: content_and_process
+    compound_name: Cinnamaldehyde
+    plant_species: Cinnamomum cassia Presl.
+    plant_part: bark from a 30-year-old tree
+    matrix: dried bark methanolic analytical extract
+    evidence_level: process_primary
+    study_design: fourteen-method drying comparison with triplicate HPLC analysis and AHP
+    population_model: bark subjected to sun, shade, nine oven temperatures, microwave and freeze drying
+    sample_size: 14 drying conditions; triplicate HPLC
+    dose_exposure: drying treatment followed by two 25 mL methanol sonications per 0.5 g powder
+    duration: process-dependent; 45°C oven shortened drying by 225 h versus shade drying
+    comparator: traditional shade drying and other drying conditions
+    endpoint: essential oil, four Q-markers, ash, appearance and drying efficiency
+    result: Total four-marker content ranged 11.19–30.23 mg/g; 45°C oven drying gave 25.73 mg/g cinnamaldehyde and 30.23 mg/g total markers.
+    statistical_result: significant between-method differences reported; 45°C AHP score 9.00 and drying rate 48.35%
+    supports: Primary drying temperature is a critical process parameter for retaining cinnamaldehyde and the proposed marker panel.
+    directness: direct
+    risk_of_bias: some_concerns
+    full_text_status: full_text
+    limitation: Material came from a narrow biological source and AHP weights include subjective choices; methanol assay values are not dry-extract yields.
+    applicability: Direct for drying-process development, not sufficient for procurement specifications across origins.
+    accessed: 2026-07-21
+  - study_id: PROCESS-LI-2024-COU
+    citation: Evaluation of different drying methods on the quality of Cinnamomum cassia barks
+    year: 2024
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC11305288/
+    domain: content_and_process
+    compound_name: Coumarin
+    plant_species: Cinnamomum cassia Presl.
+    plant_part: bark from a 30-year-old tree
+    matrix: dried bark methanolic analytical extract
+    evidence_level: process_primary
+    study_design: fourteen-method drying comparison with HPLC
+    population_model: bark exposed to fourteen drying conditions
+    sample_size: 14 conditions; triplicate HPLC
+    dose_exposure: process exposure, not human dose
+    duration: process-dependent
+    comparator: shade, sun, oven, microwave and freeze drying
+    endpoint: coumarin content
+    result: Shade drying had the highest reported coumarin content at 0.06 mg/g and 45°C oven drying had 0.05 mg/g in this material.
+    statistical_result: between-method differences reported
+    supports: Coumarin must be measured after process definition; a literature average cannot be transferred to the finished extract.
+    directness: direct
+    risk_of_bias: some_concerns
+    full_text_status: full_text
+    limitation: One biological source cannot characterize supply-chain extremes.
+    applicability: Direct for process sensitivity; insufficient for a finished-product safety limit.
+    accessed: 2026-07-21
+  - study_id: QUALITY-FRONTIERS-2024
+    citation: Exploring genetic diversity and population structure in Cinnamomum cassia
+    year: 2024
+    url: https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2024.1374648/full
+    domain: content_and_process
+    compound_name: whole_extract
+    plant_species: Cinnamomum cassia
+    plant_part: multiple tree parts including bark
+    matrix: plant materials and volatile-oil measurements
+    evidence_level: analytical_primary
+    study_design: germplasm diversity, HPLC chemical profiling and population analysis
+    population_model: C. cassia germplasm accessions and tree-part samples
+    sample_size: reported in full text; not transcribed in current ledger
+    dose_exposure: not_applicable
+    duration: not_applicable
+    comparator: accessions, parts and bark-thickness classes
+    endpoint: volatile oil and four component measurements with genetic structure
+    result: Chemical quality varied among germplasm, tree parts and bark characteristics, including within nominal batches.
+    statistical_result: multivariate and population analyses reported in full text
+    supports: Supplier, provenance and botanical-part controls are necessary upstream critical material attributes.
+    directness: direct
+    risk_of_bias: some_concerns
+    full_text_status: full_text
+    limitation: Germplasm associations do not by themselves predict industrial extraction recovery.
+    applicability: Direct for raw-material sampling plans and supplier qualification.
+    accessed: 2026-07-21
+  - study_id: CONTENT-SINGH-2019
+    citation: Identification of low coumarin Cinnamomum cassia genotypes from South India
+    year: 2019
+    url: https://updatepublishing.com/journal/index.php/josac/article/view/5743
+    domain: content_and_process
+    compound_name: Coumarin
+    plant_species: Cinnamomum cassia
+    plant_part: dry bark
+    matrix: authenticated bark samples
+    evidence_level: analytical_primary
+    study_design: small provenance comparison with chemical analysis
+    population_model: three Indian C. cassia trees
+    sample_size: 3 trees
+    dose_exposure: not_applicable
+    duration: not_applicable
+    comparator: three genotypes
+    endpoint: coumarin and cinnamaldehyde
+    result: All three tested trees had coumarin below 100 mg/kg dry bark with comparatively high cinnamaldehyde.
+    statistical_result: descriptive comparison
+    supports: Low-coumarin C. cassia raw material may be selectable, but it is not representative of global cassia supply.
+    directness: direct
+    risk_of_bias: high
+    full_text_status: full_text
+    limitation: Three trees from one region create severe sampling and external-validity limitations.
+    applicability: Hypothesis-generating for genotype/supplier selection only.
+    accessed: 2026-07-21
+  - study_id: CONTENT-WANG-2013
+    citation: Cassia Cinnamon as a Source of Coumarin in Cinnamon-Flavored Food and Food Supplements in the United States
+    year: 2013
+    url: https://pubs.acs.org/doi/10.1021/jf4005862
+    domain: safety
+    compound_name: Coumarin
+    plant_species: C. cassia, C. loureiroi, C. burmannii and C. verum
+    plant_part: bark-derived food materials
+    matrix: authenticated bark, foods and supplements
+    evidence_level: analytical_primary
+    study_design: validated UPLC-UV/MS survey
+    population_model: commercial cinnamon products and authenticated reference barks
+    sample_size: reported in article; not transcribed in current ledger
+    dose_exposure: product-dependent dietary exposure
+    duration: not_applicable
+    comparator: authenticated Cinnamomum species
+    endpoint: coumarin identity and concentration
+    result: C. verum contained only trace coumarin, whereas cassia-group species and products could contain substantial amounts.
+    statistical_result: quantitative analytical results reported in article
+    supports: Species authentication and finished-product coumarin testing are safety-critical for cassia products.
+    directness: partially_direct
+    risk_of_bias: some_concerns
+    full_text_status: abstract_only
+    limitation: US retail products and multiple cassia species do not define the target Chinese bark lot.
+    applicability: Direct for the need to control coumarin; indirect for a project-specific limit.
+    accessed: 2026-07-21
+  - study_id: CLIN-COCHRANE-2012
+    citation: Cinnamon for diabetes mellitus
+    year: 2012
+    url: https://pubmed.ncbi.nlm.nih.gov/22972104/
+    domain: efficacy
+    compound_name: whole_extract
+    plant_species: predominantly Cinnamomum cassia; formulations heterogeneous
+    plant_part: bark-derived monopreparations
+    matrix: cinnamon powders and extracts
+    evidence_level: systematic_review
+    study_design: systematic review of randomized controlled trials
+    population_model: people with type 1 or type 2 diabetes
+    sample_size: 10 trials; 577 participants
+    dose_exposure: mean 2 g/day oral cinnamon
+    duration: 4–16 weeks
+    comparator: placebo or control
+    endpoint: fasting glucose, HbA1c, insulin, postprandial glucose and clinical outcomes
+    result: Fasting-glucose evidence was inconclusive and no significant HbA1c, insulin or postprandial-glucose advantage was found; morbidity, mortality, quality of life and cost were not reported.
+    statistical_result: all but two trials had high or unclear overall bias domains; pooled estimates did not establish benefit
+    supports: Older controlled evidence does not justify a definitive glycemic claim for an unspecified cassia preparation.
+    directness: partially_direct
+    risk_of_bias: high
+    full_text_status: abstract_only
+    limitation: Search ended in 2012 and products were chemically heterogeneous, but the review exposes persistent standardization and bias problems.
+    applicability: High-level contradiction evidence for the whole-cinnamon route; not compound causality.
+    accessed: 2026-07-21
+  - study_id: CLIN-META-2024
+    citation: Effects of cinnamon supplementation on metabolic biomarkers in individuals with type 2 diabetes
+    year: 2024
+    url: https://pubmed.ncbi.nlm.nih.gov/38917435/
+    domain: efficacy
+    compound_name: whole_extract
+    plant_species: mixed or incompletely reported cinnamon interventions
+    plant_part: bark-derived products
+    matrix: powders, capsules and extracts across trials
+    evidence_level: meta_analysis
+    study_design: systematic review and random-effects meta-analysis with GRADE
+    population_model: adults and older adults with type 2 diabetes
+    sample_size: 28 RCTs; 3054 participants
+    dose_exposure: heterogeneous; subgrouped at ≤2 g/day and >2 g/day
+    duration: 30–120 days
+    comparator: placebo or control
+    endpoint: fasting and postprandial glucose, HbA1c, HOMA-IR, lipids and BMI
+    result: Pooled fasting glucose was lower by 15.26 mg/dL and HbA1c by a reported WMD of 0.56, but most glycemic and lipid outcomes had very high heterogeneity.
+    statistical_result: fasting glucose WMD -15.26 mg/dL (95% CI -22.23 to -8.30; I² 88%); HbA1c WMD -0.56 (95% CI -0.99 to -0.13; I² 94%)
+    supports: Cinnamon preparations may influence glycemic biomarkers, but the pooled magnitude is not transferable to a defined C. cassia extract without resolving heterogeneity.
+    directness: partially_direct
+    risk_of_bias: some_concerns
+    full_text_status: abstract_only
+    limitation: Species, chemistry, product form and dose are heterogeneous; high I² materially weakens a product-specific prediction.
+    applicability: Supports clinical rationale and trial design, not a finished-product claim or cinnamaldehyde causality.
+    accessed: 2026-07-21
+  - study_id: CLIN-ZELICHA-2024
+    citation: Effect of cinnamon spice on continuously monitored glycemic response in adults with prediabetes
+    year: 2024
+    url: https://pubmed.ncbi.nlm.nih.gov/38290699/
+    domain: efficacy
+    compound_name: whole_extract
+    plant_species: species and marker exposure not established in this project ledger
+    plant_part: bark spice
+    matrix: cinnamon spice capsules
+    evidence_level: randomized_controlled_trial
+    study_design: randomized double-blind placebo-controlled crossover trial
+    population_model: adults with obesity and prediabetes
+    sample_size: 18 participants; 694 follow-up days
+    dose_exposure: 4 g/day
+    duration: two 4-week interventions separated by 2-week washout
+    comparator: placebo
+    endpoint: continuous 24-hour glucose and oral-glucose-tolerance outcomes
+    result: The cinnamon phase had lower 24-hour glucose and lower glucose peaks than placebo; gastrointestinal symptoms did not differ.
+    statistical_result: 66,624 glucose observations; mixed-model 24-hour glucose p<0.001; peak difference p=0.027
+    supports: A short-term whole-spice signal exists in a small prediabetes crossover study.
+    directness: indirect
+    risk_of_bias: some_concerns
+    full_text_status: abstract_only
+    limitation: Small sample, short duration, undefined marker exposure and no basis for assigning effect to cinnamaldehyde.
+    applicability: Trial-design signal only for the whole product.
+    accessed: 2026-07-21
+  - study_id: CLIN-CRAWFORD-2013
+    citation: The Effects of Cinnamomum Cassia on Blood Glucose Values are Greater than those of Dietary Changes Alone
+    year: 2013
+    url: https://pubmed.ncbi.nlm.nih.gov/23882151/
+    domain: efficacy
+    compound_name: whole_extract
+    plant_species: Cinnamomum cassia
+    plant_part: bark-derived capsule material
+    matrix: 1000 mg cinnamon or placebo pills
+    evidence_level: controlled_human_trial
+    study_design: small controlled intervention following a diet-control phase
+    population_model: adults with type 2 diabetes
+    sample_size: 18 participants
+    dose_exposure: 1000 mg/day
+    duration: 9-week experimental phase after 3-week control phase
+    comparator: placebo plus dietary education
+    endpoint: blood glucose
+    result: The cinnamon group was reported to decrease blood glucose by about 30 mg/dL.
+    statistical_result: very small sample; abstract reports p=3.915×10^-10 without sufficient design detail for confidence
+    supports: A cassia-specific positive signal exists but requires cautious interpretation and replication with a standardized product.
+    directness: partially_direct
+    risk_of_bias: high
+    full_text_status: abstract_only
+    limitation: Extremely small sample and insufficiently described allocation, outcome handling and chemistry make the effect estimate fragile.
+    applicability: Hypothesis support only; not a pivotal efficacy basis.
+    accessed: 2026-07-21
+  - study_id: CLIN-RACHID-2022
+    citation: Effect of Aqueous Cinnamon Extract on Postprandial Glycemia in Type 2 Diabetes
+    year: 2022
+    url: https://pubmed.ncbi.nlm.nih.gov/35458138/
+    domain: efficacy
+    compound_name: whole_extract
+    plant_species: Cinnamomum burmannii
+    plant_part: bark cinnamon
+    matrix: freshly prepared aqueous extract
+    evidence_level: randomized_controlled_trial
+    study_design: randomized acute oral-glucose-tolerance controlled trial
+    population_model: adults with type 2 diabetes
+    sample_size: 36 participants; 18 per group
+    dose_exposure: 6 g cinnamon per 100 mL water once
+    duration: 120 minutes
+    comparator: OGTT without cinnamon extract
+    endpoint: glucose incremental AUC, maximum glucose and glucose variation
+    result: No significant difference was found for incremental AUC, maximum glucose or glucose variation.
+    statistical_result: iAUC p=0.834; maximum glucose p=0.527; variation p=0.873
+    supports: A chemically different cinnamon species and acute aqueous preparation produced a null postprandial result.
+    directness: indirect
+    risk_of_bias: some_concerns
+    full_text_status: full_text
+    limitation: Other species, acute design and small sample; cannot refute a chronic standardized C. cassia product but demonstrates formulation dependence.
+    applicability: Contradiction and process/formulation evidence.
+    accessed: 2026-07-21
+  - study_id: DEV-NCT02942056
+    citation: The Effect of Cinnamon Cassia on Diabetes Control and Cardiometabolic Risk Factors
+    year: 2019
+    url: https://clinicaltrials.gov/study/NCT02942056
+    domain: commercial
+    compound_name: whole_extract
+    plant_species: Cinnamomum cassia
+    plant_part: bark
+    matrix: proposed standardized tablets
+    evidence_level: trial_registry
+    study_design: withdrawn randomized-trial registry record
+    population_model: planned adults with type 2 diabetes
+    sample_size: planned; no participants enrolled for evaluable efficacy
+    dose_exposure: planned 2.25 g/day
+    duration: planned 6 months
+    comparator: planned placebo
+    endpoint: glycemic and cardiometabolic outcomes
+    result: The study was withdrawn because appropriate funding or standardized manufacturing for cinnamon tablets could not be obtained.
+    statistical_result: no efficacy result
+    supports: Standardized manufacturing is a demonstrated development bottleneck, not a theoretical paperwork issue.
+    directness: direct
+    risk_of_bias: not_applicable
+    full_text_status: official_full_text
+    limitation: A withdrawn trial cannot support efficacy and the operational context may not generalize.
+    applicability: Direct development-feasibility warning.
+    accessed: 2026-07-21
+  - study_id: ACT-GUNAWARDENA-2015
+    citation: Anti-inflammatory activity of cinnamon extracts—identification of E-cinnamaldehyde and o-methoxycinnamaldehyde
+    year: 2015
+    url: https://pubmed.ncbi.nlm.nih.gov/25629927/
+    domain: efficacy
+    compound_name: Cinnamaldehyde
+    plant_species: Cinnamomum cassia extract and isolated constituents
+    plant_part: bark
+    matrix: extracts and isolated compounds in stimulated macrophages
+    evidence_level: cell
+    study_design: comparative in-vitro activity-guided analysis
+    population_model: activated macrophage models
+    sample_size: experimental replicates reported in article; not transcribed
+    dose_exposure: concentration series reported in article
+    duration: in-vitro exposure
+    comparator: vehicle and tested cinnamon constituents
+    endpoint: inflammatory mediator readouts including NO and TNF-alpha
+    result: E-cinnamaldehyde and o-methoxycinnamaldehyde were among the most potent constituents in the tested macrophage system.
+    statistical_result: concentration-response results reported in article
+    supports: Cinnamaldehyde is a plausible preclinical activity-linked marker for anti-inflammatory assay development.
+    directness: partially_direct
+    risk_of_bias: some_concerns
+    full_text_status: abstract_only
+    limitation: Cell activity does not establish human efficacy, oral exposure, topical tolerability or whole-extract contribution.
+    applicability: Supports bioassay selection, not a consumer claim.
+    accessed: 2026-07-21
+  - study_id: ACT-ANDERSON-2004
+    citation: Isolation and characterization of polyphenol type-A polymers from cinnamon with insulin-like biological activity
+    year: 2004
+    url: https://pubmed.ncbi.nlm.nih.gov/14709014/
+    domain: efficacy
+    compound_name: Type-A procyanidin oligomers
+    plant_species: cinnamon species not sufficiently resolved for direct C. cassia attribution in the abstract
+    plant_part: bark-derived water-soluble fraction
+    matrix: isolated water-soluble polyphenol polymers
+    evidence_level: cell
+    study_design: bioactivity-guided isolation with NMR and mass-spectrometric characterization
+    population_model: in-vitro insulin-dependent glucose-metabolism system
+    sample_size: isolated two trimers and one tetramer; biological replicates not transcribed
+    dose_exposure: concentration-dependent in-vitro testing
+    duration: in-vitro exposure
+    comparator: control and separated cinnamon fractions
+    endpoint: insulin-dependent glucose metabolism and antioxidant activity
+    result: Water-soluble polymers increased insulin-dependent in-vitro glucose metabolism roughly 20-fold; MS/NMR supported doubly linked type-A procyanidin trimers and a tetramer.
+    statistical_result: magnitude reported in abstract; human effect estimate not applicable
+    supports: Type-A procyanidin oligomers are a plausible activity-linked group marker for a water-soluble cinnamon extract.
+    directness: indirect
+    risk_of_bias: some_concerns
+    full_text_status: abstract_only
+    limitation: Species attribution is incomplete and an in-vitro insulin-like assay does not establish clinical efficacy, dose, bioavailability or safety.
+    applicability: Supports analytical and bioassay development for a polyphenol-rich route.
+    accessed: 2026-07-21
+  - study_id: ACT-LIAO-2012
+    citation: Anti-Inflammatory Activities of Cinnamomum cassia Constituents In Vitro and In Vivo
+    year: 2012
+    url: https://pubmed.ncbi.nlm.nih.gov/22536283/
+    domain: efficacy
+    compound_name: Cinnamaldehyde
+    plant_species: Cinnamomum cassia
+    plant_part: bark-derived constituents
+    matrix: isolated cinnamaldehyde
+    evidence_level: animal
+    study_design: cell assays plus carrageenan-induced mouse paw-oedema model
+    population_model: RAW264.7 cells and mice
+    sample_size: reported in article; not transcribed
+    dose_exposure: reported in article; not transcribed
+    duration: acute
+    comparator: model and vehicle controls
+    endpoint: NO, TNF-alpha, PGE2, iNOS/COX-2/NF-kappaB-related readouts and paw oedema
+    result: Cinnamaldehyde reduced inflammatory readouts in cells and the acute mouse inflammation model.
+    statistical_result: statistically significant readouts reported in article
+    supports: Mechanistic and animal plausibility exists for cinnamaldehyde-linked anti-inflammatory activity.
+    directness: partially_direct
+    risk_of_bias: some_concerns
+    full_text_status: abstract_only
+    limitation: Acute models and incomplete exposure translation provide no direct human efficacy threshold.
+    applicability: Preclinical proof-of-concept and assay-selection support.
+    accessed: 2026-07-21
+  - study_id: ADME-KUMAR-2025
+    citation: Bioaccessibility, metabolic clearance and xenobiotic receptor interactions of cinnamaldehyde
+    year: 2025
+    url: https://pubmed.ncbi.nlm.nih.gov/39845339/
+    domain: safety
+    compound_name: Cinnamaldehyde
+    plant_species: cinnamaldehyde and cinnamon oil
+    plant_part: not_applicable
+    matrix: simulated digestive fluids, human liver microsomes/S9 and reporter cells
+    evidence_level: cell
+    study_design: in-vitro bioaccessibility, metabolism and enzyme/receptor interaction study
+    population_model: simulated GI fluids, human liver fractions and hepatic/intestinal cell systems
+    sample_size: experimental systems; not human participants
+    dose_exposure: concentration-response in vitro
+    duration: in-vitro incubation
+    comparator: cinnamaldehyde, cinnamic acid and cinnamon oil
+    endpoint: bioaccessibility, metabolic clearance, PXR/AhR and CYP activity
+    result: Cinnamaldehyde was rapidly oxidized to cinnamic acid in human liver fractions; cinnamon oil/cinnamic acid activated some reporter systems, and cinnamaldehyde inhibited CYP2C9 and CYP1A2 activity in vitro.
+    statistical_result: concentration-response findings reported; clinical interaction magnitude unknown
+    supports: Oxidative conversion and potential interaction signals should be considered in stability, exposure and interaction testing.
+    directness: partially_direct
+    risk_of_bias: some_concerns
+    full_text_status: abstract_only
+    limitation: In-vitro systems do not establish human pharmacokinetics or clinical drug interactions at product doses.
+    applicability: Supports targeted ADME and interaction experiments.
+    accessed: 2026-07-21
+  - study_id: SAFETY-NTP-TR514
+    citation: NTP Toxicology and Carcinogenesis Studies of trans-Cinnamaldehyde in Rats and Mice
+    year: 2004
+    url: https://ntp.niehs.nih.gov/publications/reports/tr/tr514
+    domain: safety
+    compound_name: Cinnamaldehyde
+    plant_species: not_applicable
+    plant_part: not_applicable
+    matrix: isolated trans-cinnamaldehyde in feed
+    evidence_level: official_risk_assessment
+    study_design: two-year rodent feed toxicology and carcinogenicity studies
+    population_model: F344/N rats and B6C3F1 mice
+    sample_size: official report groups; see full report
+    dose_exposure: dietary exposure levels defined in TR-514
+    duration: 2 years
+    comparator: concurrent control feed groups
+    endpoint: survival, pathology and neoplastic/non-neoplastic lesions
+    result: NTP reported no evidence of carcinogenic activity under the tested conditions, with non-neoplastic findings evaluated in the report.
+    statistical_result: full dose-group pathology analyses in official report
+    supports: Long-term isolated-compound hazard characterization is available.
+    directness: partially_direct
+    risk_of_bias: low
+    full_text_status: official_full_text
+    limitation: Rodent isolated-compound feed studies do not replace target-extract or human-use safety assessment.
+    applicability: Safety dossier component for cinnamaldehyde, not a complete extract NOAEL decision.
+    accessed: 2026-07-21
+  - study_id: SAFETY-BFR-COUMARIN
+    citation: BfR FAQ on coumarin in cinnamon and other foods
+    year: 2024
+    url: https://www.bfr.bund.de/cm/349/faq-on-coumarin-in-cinnamon-and-other-foods.pdf
+    domain: safety
+    compound_name: Coumarin
+    plant_species: cassia cinnamon and other food sources
+    plant_part: bark-derived foods and supplements
+    matrix: dietary exposure risk assessment
+    evidence_level: official_risk_assessment
+    study_design: official risk communication based on toxicological assessment and monitoring
+    population_model: general consumers including susceptible individuals
+    sample_size: not_applicable
+    dose_exposure: tolerable daily intake 0.1 mg/kg body weight/day
+    duration: chronic daily exposure
+    comparator: TDI and food-monitoring concentrations
+    endpoint: potential liver injury and TDI exceedance
+    result: BfR retains a TDI of 0.1 mg/kg/day and warns that cassia cinnamon can cause exceedance depending on concentration and intake.
+    statistical_result: risk threshold, not a clinical effect estimate
+    supports: Finished-product coumarin limits must be derived backwards from daily dose and target population.
+    directness: direct
+    risk_of_bias: low
+    full_text_status: official_full_text
+    limitation: EU/German risk context does not substitute for China-specific regulatory review; TDI allocation must include background diet.
+    applicability: Direct safety design input, with jurisdiction caveat.
+    accessed: 2026-07-21
+  - study_id: SAFETY-SCCS-ALLERGENS
+    citation: SCCS fragrance allergen opinion tables
+    year: 2012
+    url: https://ec.europa.eu/health/scientific_committees/opinions_layman/perfume-allergies/en/figtableboxes/table-13-5.htm
+    domain: safety
+    compound_name: whole_extract
+    plant_species: not_applicable
+    plant_part: not_applicable
+    matrix: cosmetic fragrance exposure
+    evidence_level: official_risk_assessment
+    study_design: official scientific opinion on established contact allergens
+    population_model: cosmetic users and sensitized consumers
+    sample_size: not_applicable
+    dose_exposure: finished-product dermal exposure dependent
+    duration: repeated topical use
+    comparator: established fragrance allergens
+    endpoint: human contact allergy
+    result: Cinnamal, cinnamyl alcohol and coumarin are listed among established human fragrance contact allergens.
+    statistical_result: hazard classification/opinion; not a product-specific effect estimate
+    supports: A topical route requires exposure-led sensitization assessment and allergen-compliant formulation/label review.
+    directness: direct
+    risk_of_bias: low
+    full_text_status: official_full_text
+    limitation: Hazard identification does not give a safe concentration for the target cosmetic formula.
+    applicability: Direct cosmetic safety gate.
+    accessed: 2026-07-21
+  - study_id: REG-CN-HEALTH-2023
+    citation: 允许保健食品声称的保健功能目录 非营养素补充剂（2023年版）
+    year: 2023
+    url: https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/tssps/art/2023/art_491d5c9de75e425c8cd0203027af1d93.html
+    domain: regulatory
+    compound_name: project_level
+    plant_species: not_applicable
+    plant_part: not_applicable
+    matrix: China health-food regulatory function catalogue
+    evidence_level: official_regulation
+    study_design: official joint announcement and technical evaluation documents
+    population_model: China health-food registration context
+    sample_size: not_applicable
+    dose_exposure: product-specific
+    duration: current document must be rechecked at filing
+    comparator: allowed non-nutrient health functions
+    endpoint: permitted function-name and evaluation-method framework
+    result: The 2023 catalogue includes “有助于维持血糖健康水平”; the accompanying evaluation method defines evidence expectations.
+    statistical_result: not_applicable
+    supports: The glycemic-health direction has a regulatory function-name entry, but this is not product authorization.
+    directness: direct
+    risk_of_bias: not_applicable
+    full_text_status: official_full_text
+    limitation: Function matching is necessary but insufficient; formula, dose, safety, marker control and required tests remain product-specific.
+    applicability: Direct for route triage in China.
+    accessed: 2026-07-21
+  - study_id: REG-CN-FOOD-2002
+    citation: 既是食品又是药品的物品名单
+    year: 2002
+    url: https://www.nhc.gov.cn/wjw/gfxwj/200203/5e9768a72af64db89acb45fe30a810af.shtml
+    domain: regulatory
+    compound_name: project_level
+    plant_species: 肉桂; exact extract identity and process not specified by the list
+    plant_part: traditional material
+    matrix: China food-material list
+    evidence_level: official_regulation
+    study_design: official historical material-list notice
+    population_model: ordinary food and health-food raw-material context
+    sample_size: not_applicable
+    dose_exposure: product-specific
+    duration: historical notice; current applicability must be confirmed
+    comparator: listed materials
+    endpoint: inclusion of 肉桂
+    result: 肉桂 appears in the official list of materials traditionally used as both food and medicine.
+    statistical_result: not_applicable
+    supports: A food-use entry point exists for the traditional material.
+    directness: partially_direct
+    risk_of_bias: not_applicable
+    full_text_status: official_full_text
+    limitation: The list does not automatically cover every concentrated extract, daily dose, intended claim or manufacturing process.
+    applicability: Route input only; regulatory counsel must map the final extract.
+    accessed: 2026-07-21
+  - study_id: REG-CN-COSMETIC-2025
+    citation: NMPA Announcement No. 61 of 2025 on IECIC administration
+    year: 2025
+    url: https://english.nmpa.gov.cn/2025-07/21/c_1118071.htm
+    domain: regulatory
+    compound_name: project_level
+    plant_species: not_applicable
+    plant_part: not_applicable
+    matrix: China cosmetic ingredient inventory governance
+    evidence_level: official_regulation
+    study_design: official regulatory announcement
+    population_model: China cosmetic ingredient route
+    sample_size: not_applicable
+    dose_exposure: product-specific
+    duration: dynamic inventory management
+    comparator: existing versus new cosmetic ingredients
+    endpoint: current inventory-management approach
+    result: NMPA moved the existing cosmetic ingredient inventory to dynamic management; exact ingredient entry and historical-use level must be checked for the chosen INCI/process.
+    statistical_result: not_applicable
+    supports: Cosmetic route review must use the current dynamic inventory rather than a hard-coded static list.
+    directness: direct
+    risk_of_bias: not_applicable
+    full_text_status: official_full_text
+    limitation: This project has not yet verified the exact current cinnamon extract entry and intended function in the live inventory.
+    applicability: Regulatory gap and required next check.
+    accessed: 2026-07-21
+  - study_id: PAT-US8304000
+    citation: US8304000B2 Process for preparing water extract of cinnamon
+    year: 2012
+    url: https://patents.google.com/patent/US8304000B2/en
+    domain: patent
+    compound_name: whole_extract
+    plant_species: Example uses Cinnamomum cassia; claims cover several Cinnamomum species
+    plant_part: bark
+    matrix: boiled water extract, oil-removed concentrate and spray-dried powder
+    evidence_level: patent
+    study_design: patent process disclosure with 1,200 kg example
+    population_model: applicant-disclosed industrial batch
+    sample_size: one detailed 1,200 kg example plus process comparisons
+    dose_exposure: three water extractions at 8:1, 6:1 and 4:1; each boiled 1 h
+    duration: 24 h concentration; 16–24 h cold oil separation; spray drying
+    comparator: with and without cold oil removal and tubular centrifugation
+    endpoint: dry yield, solubility, cinnamaldehyde, coumarin and polyphenolic polymers
+    result: From 1,200 kg bark, 100–120 kg powder was disclosed without tubular centrifugation and 50–110 kg with it; process comparison reported coumarin 0.66%, 0.60% and 0.29%, and polyphenolic polymers 3.52%, 5.20% and 4.20%.
+    statistical_result: applicant examples; no independent statistical validation
+    supports: A scalable water-extract route can trade yield against oil/coumarin removal and water solubility.
+    directness: direct
+    risk_of_bias: high
+    full_text_status: full_text
+    limitation: Patent examples are applicant disclosures; legal status, reproducibility, current freedom to operate, economics and clinical performance are not established.
+    applicability: Engineering prior-art benchmark only. For 1,000 kg powder it implies a yield-only raw-bark envelope of roughly 10,000–24,000 kg from the disclosed 4.2–10% example range, before project validation.
+    accessed: 2026-07-21
+  - study_id: PAT-US9861610
+    citation: US9861610B2 Selective extraction of cinnamon polyphenols and procyanidin oligomers
+    year: 2018
+    url: https://patents.google.com/patent/US9861610B2/en
+    domain: patent
+    compound_name: Type-A procyanidin oligomers
+    plant_species: C. cassia and other Cinnamomum species
+    plant_part: dried bark
+    matrix: water-soluble decoumarinated polyphenol-rich powder
+    evidence_level: patent
+    study_design: patent process and composition disclosure
+    population_model: applicant process examples and rat bioactivity examples
+    sample_size: patent examples
+    dose_exposure: multi-step extraction, purification and concentration
+    duration: process-specific
+    comparator: conventional aqueous extracts and different polyphenol/procyanidin grades
+    endpoint: total polyphenols, type-A/B procyanidins, coumarin reduction, stability and preclinical activity
+    result: The patent claims/selects high-polyphenol, procyanidin-enriched water-soluble compositions while reducing coumarin.
+    statistical_result: applicant disclosures; no independent clinical validation
+    supports: The competitive marker concept may center on polyphenols/procyanidins plus a coumarin ceiling rather than cinnamaldehyde.
+    directness: partially_direct
+    risk_of_bias: high
+    full_text_status: full_text
+    limitation: Broad multi-species patent claims and applicant evidence do not prove a C. cassia batch specification, market demand or freedom to operate.
+    applicability: Patent-landscape and product-concept benchmark.
+    accessed: 2026-07-21
+  - study_id: COMM-PROCYNCI-2026
+    citation: procynCi decoumarinated cinnamon extract product page
+    year: 2026
+    url: https://www.akay-group.com/procynci-usa-patented-cinnamon-extract-supplement-improved-efficacy
+    domain: commercial
+    compound_name: Type-A procyanidin oligomers
+    plant_species: Cassia cinnamon claimed by manufacturer
+    plant_part: bark extract
+    matrix: branded decoumarinated extract powder
+    evidence_level: company_claim
+    study_design: manufacturer product/specification page
+    population_model: B2B nutraceutical ingredient positioning
+    sample_size: not_applicable
+    dose_exposure: product-dependent
+    duration: page accessed 2026-07-21
+    comparator: manufacturer-described conventional cinnamon water extracts
+    endpoint: claimed coumarin, total polyphenol and procyanidin specification
+    result: Manufacturer claims coumarin NMT 250 ppm, polyphenols above 40% and procyanidins above 6%.
+    statistical_result: no independent batch distribution or market data supplied
+    supports: A named commercial comparator exists for a low-coumarin, polyphenol-rich positioning.
+    directness: partially_direct
+    risk_of_bias: high
+    full_text_status: landing_page_only
+    limitation: Manufacturer claims are not independent evidence; COAs, test methods, sales, pricing and China status were not verified.
+    applicability: Comparator specification and diligence-question source only.
+    accessed: 2026-07-21
+  - study_id: COMM-CINSULIN-2026
+    citation: CinSulin water-soluble cinnamon extract product listing
+    year: 2026
+    url: https://alchepharma.com/products/cinnamon-ft-cinnulin-pf
+    domain: commercial
+    compound_name: Type-A procyanidin oligomers
+    plant_species: listing states Cinnamomum burmannii
+    plant_part: bark
+    matrix: 500 mg capsule containing water-soluble extract
+    evidence_level: company_claim
+    study_design: retail product listing
+    population_model: dietary-supplement market comparator
+    sample_size: not_applicable
+    dose_exposure: 500 mg extract per listed capsule
+    duration: page accessed 2026-07-21
+    comparator: not_applicable
+    endpoint: product form and claimed type-A polymer standardization
+    result: The listing identifies a 500 mg water-soluble bark extract standardized to 2% type-A polymers.
+    statistical_result: no independent verification
+    supports: Type-A polymers are used as a commercial standardization marker in at least one named cinnamon product.
+    directness: indirect
+    risk_of_bias: high
+    full_text_status: landing_page_only
+    limitation: Different species and a retailer page; no sales, price normalization, COA or independent quality verification.
+    applicability: Substitute/competitor format only, not evidence for C. cassia efficacy.
+    accessed: 2026-07-21

@@ -1,0 +1,106 @@
+accessed: 2026-07-21
+records:
+  - id: BOTANY-ISO-001
+    title: Traditional Chinese medicine — Cinnamomum cassia bark
+    url: https://www.iso.org/standard/90826.html
+    source_type: official_standard_page
+    use: Defines the material as dried bark of Cinnamomum cassia Presl.; draft/status must be checked before specification use.
+  - id: CHEM-HE-2005
+    title: Authentication and quantitative analysis on the chemical profile of cassia bark by HPLC
+    url: https://doi.org/10.1021/jf048116s
+    source_type: primary_research
+    matrix: dried stem bark including a 44-sample set and related species
+    method: RP-HPLC fingerprint and quantification
+    limitation: Mixed sample set; values cannot be copied directly into a manufactured-extract specification.
+  - id: CHEM-LI-2018
+    title: Chemical Fingerprinting and Quantification of Chinese Cinnamomi Cortex by UHPLC coupled with chemometrics
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC6225467/
+    source_type: primary_research
+    matrix: 42 bark samples from producing regions and markets
+    method: UPLC-DAD and HPLC-ESI-MS/MS
+    limitation: Analytical marker evidence, not efficacy proof.
+  - id: CHEM-WANG-2023
+    title: Identification of Differential Compositions of Aqueous Extracts of Cinnamomi Ramulus and Cinnamomi Cortex
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC10004064/
+    source_type: primary_research
+    matrix: aqueous extracts of twig and bark
+    method: UPLC-Orbitrap-MS/MS plus quantitative HPLC
+    limitation: Aqueous extraction only; not interchangeable with ethanol extract or essential oil.
+  - id: ACT-GUNAWARDENA-2015
+    title: Anti-inflammatory activity of cinnamon extracts—identification of E-cinnamaldehyde and o-methoxy cinnamaldehyde
+    url: https://pubmed.ncbi.nlm.nih.gov/25629927/
+    source_type: primary_research
+    evidence_level: cell
+    limitation: Preclinical macrophage assays; no human efficacy inference.
+  - id: ACT-LIAO-2012
+    title: Anti-Inflammatory Activities of Cinnamomum cassia Constituents In Vitro and In Vivo
+    url: https://pubmed.ncbi.nlm.nih.gov/22536283/
+    source_type: primary_research
+    evidence_level: cell_and_animal
+    limitation: Acute inflammation models; no clinical validation.
+  - id: CLINICAL-COCHRANE-2012
+    title: Cinnamon for diabetes mellitus
+    url: https://pubmed.ncbi.nlm.nih.gov/22972104/
+    source_type: systematic_review
+    evidence_level: human_clinical_synthesis
+    limitation: Search through January 2012; formulations heterogeneous.
+  - id: CLINICAL-ZELICHA-2024
+    title: Effect of cinnamon spice on continuously monitored glycemic response in adults with prediabetes
+    url: https://pubmed.ncbi.nlm.nih.gov/38290699/
+    source_type: primary_research
+    evidence_level: human_clinical
+    limitation: Small crossover trial; marker exposure and C. cassia-specific identity not established in this project.
+  - id: CLINICAL-KHAN-2003-EOC-2025
+    title: Cinnamon improves glucose and lipids of people with type 2 diabetes
+    url: https://pubmed.ncbi.nlm.nih.gov/14633804/
+    source_type: primary_research_with_expression_of_concern
+    evidence_level: human_clinical
+    limitation: PubMed records a 2025 Expression of Concern; do not use as decisive support.
+  - id: SAFETY-BFR-COUMARIN
+    title: FAQ on coumarin in cinnamon and other foods
+    url: https://www.bfr.bund.de/cm/349/faq-on-coumarin-in-cinnamon-and-other-foods.pdf
+    source_type: official_risk_assessment
+    limitation: EU/German risk context; China product assessment still required.
+  - id: SAFETY-SCCS-FRAGRANCE
+    title: SCCS fragrance allergen opinion—established contact allergens
+    url: https://ec.europa.eu/health/scientific_committees/opinions_layman/perfume-allergies/en/figtableboxes/table-7-1.htm
+    source_type: official_scientific_opinion
+    limitation: Cosmetic exposure context; finished-product exposure assessment needed.
+  - id: SAFETY-SCCS-SPECIAL-CONCERN
+    title: SCCS fragrance allergen opinion—established allergens of special concern
+    url: https://ec.europa.eu/health/scientific_committees/opinions_layman/perfume-allergies/en/figtableboxes/table-13-5.htm
+    source_type: official_scientific_opinion
+    limitation: Lists cinnamal, cinnamyl alcohol and coumarin as contact allergens; product-specific exposure and labelling assessment remains necessary.
+  - id: SAFETY-NTP-TR514
+    title: Toxicology and Carcinogenesis Studies of trans-Cinnamaldehyde in Rats and Mice
+    url: https://ntp.niehs.nih.gov/publications/reports/tr/tr514
+    source_type: official_toxicology_report
+    evidence_level: animal_long_term
+    limitation: Single-compound feed studies do not replace safety assessment of a chemically complex target extract.
+  - id: CN-HEALTH-FUNCTIONS-2023
+    title: 允许保健食品声称的保健功能目录 非营养素补充剂（2023年版）
+    url: https://www.samr.gov.cn/cms_files/filemanager/1647978232/attach/20239/18ab87cb32744e16bb2cbd6953ae272d.pdf
+    source_type: official_regulation
+    limitation: Function-name match is necessary but not sufficient for registration or substantiation.
+  - id: CN-FOOD-MATERIAL-2002
+    title: 卫生部关于进一步规范保健食品原料管理的通知
+    url: https://zwfw.nhc.gov.cn/kzx/zcfg/xspylsp_237/200202/t20020228_1316.html
+    source_type: official_historical_regulation
+    limitation: Historical list includes 肉桂; current product route and exact identity still require case-specific review.
+  - id: CN-COSMETIC-INVENTORY-2025
+    title: NMPA Announcement No. 61 of 2025 on the Inventory of Existing Cosmetic Ingredients
+    url: https://english.nmpa.gov.cn/2025-07/21/c_1118071.htm
+    source_type: official_regulation
+    limitation: Inventory is dynamically updated; the exact cinnamon ingredient entry and intended use were not verified in this project.
+  - id: CHEM-ESSENTIAL-OIL-2017
+    title: Cinnamomum cassia bark essential-oil composition study
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC5432840/
+    source_type: primary_research
+    matrix: steam-distilled bark essential oil
+    limitation: Essential-oil composition is process dependent and is not interchangeable with aqueous or ethanol extract content.
+  - id: CHEM-ESSENTIAL-OIL-2026
+    title: Cinnamomum tissue and essential-oil study (PubMed 41853597)
+    url: https://pubmed.ncbi.nlm.nih.gov/41853597/
+    source_type: primary_research
+    matrix: hydrodistilled essential oil
+    limitation: The 937 mg/g value is per gram of oil and must not be used as a raw-bark or nonvolatile-extract specification.

@@ -1,0 +1,19 @@
+project_name: Verdantia ficta leaf extract QMarker demo
+demo_notice: All names, evidence, identifiers, values, prices, and organizations in this project are synthetic test fixtures.
+plant:
+  name: Verdantia ficta
+  part: leaf
+  extraction_method: 70% ethanol reflux, synthetic demo process
+input_files:
+  compounds: inputs/compounds.csv
+  literature_candidates: inputs/literature_candidates.yaml
+  content_evidence: inputs/content_evidence.csv
+  activity_evidence: inputs/activity_evidence.json
+  commercial_evidence: inputs/commercial_evidence.yaml
+  omics_results: inputs/processed_metabolomics.csv
+  pathway_results: inputs/processed_transcript_pathways.xlsx
+  compound_scores: inputs/compound_scores.csv
+  route_evidence: inputs/route_evidence.yaml
+  standardized_extract: inputs/standardized_extract.yaml
+  cost_parameters: inputs/cost_parameters.yaml
+

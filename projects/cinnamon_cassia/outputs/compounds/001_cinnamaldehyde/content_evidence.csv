@@ -1,0 +1,7 @@
+﻿compound_name,content_value,content_unit,mass_fraction,quantitative_mass_content,matrix,plant_part,extraction_method,analytical_method,source_id,evidence_level,evidence_priority,conversion_note
+Cinnamaldehyde,13.01,mg/g,0.01301,True,raw_plant,dried stem bark,analytical extraction only,RP-HPLC,https://doi.org/10.1021/jf048116s,same_plant_same_part_other_extraction,3,converted_to_mass_fraction
+Cinnamaldehyde,56.93,mg/g,0.05693,True,raw_plant,dried stem bark,analytical extraction only,RP-HPLC,https://doi.org/10.1021/jf048116s,same_plant_same_part_other_extraction,3,converted_to_mass_fraction
+Cinnamaldehyde,93.83,mg/g,0.09383,True,raw_plant,debarked cortex,analytical extraction only,RP-HPLC,https://doi.org/10.1021/jf048116s,same_plant_same_part_other_extraction,3,converted_to_mass_fraction
+Cinnamaldehyde,34,mg/g,0.034,True,raw_plant,dried bark,dichloromethane analytical extraction,HPLC,https://pubmed.ncbi.nlm.nih.gov/25629927/,same_plant_same_part_other_extraction,3,converted_to_mass_fraction
+Cinnamaldehyde,42.37,%,0.42369999999999997,True,essential_oil,stem bark,steam distillation,GC-MS,https://pmc.ncbi.nlm.nih.gov/articles/PMC5432840/,same_plant_same_part_other_extraction,3,converted_to_mass_fraction
+Cinnamaldehyde,937,mg/g,0.937,True,essential_oil,bark,hydrodistillation,GC-MS,https://pubmed.ncbi.nlm.nih.gov/41853597/,same_plant_same_part_other_extraction,3,converted_to_mass_fraction

@@ -1,0 +1,92 @@
+from __future__ import annotations
+
+import re
+import unicodedata
+from typing import Any
+
+from .utils import as_bool
+
+
+SOURCE_TYPES = {
+    "experiment_detected",
+    "user_provided",
+    "literature_reported",
+    "database_reported",
+    "related_species_inferred",
+}
+
+
+def name_key(name: Any) -> str:
+    text = unicodedata.normalize("NFKC", str(name or "")).strip().casefold()
+    text = re.sub(r"\b(compound|peak|成分)\b", "", text)
+    return re.sub(r"[^a-z0-9\u4e00-\u9fff]+", "", text)
+
+
+def split_aliases(value: Any) -> list[str]:
+    if value in (None, ""):
+        return []
+    if isinstance(value, list):
+        return [str(item).strip() for item in value if str(item).strip()]
+    return [item.strip() for item in re.split(r"[;,；，|]", str(value)) if item.strip()]
+
+
+def merge_candidates(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    alias_to_key: dict[str, str] = {}
+    for record in records:
+        canonical = str(record.get("canonical_name") or record.get("compound_name") or record.get("name") or "").strip()
+        if not canonical:
+            continue
+        key = name_key(canonical)
+        alias_to_key.setdefault(key, key)
+        for alias in split_aliases(record.get("alias")):
+            alias_to_key.setdefault(name_key(alias), key)
+
+    merged: dict[str, dict[str, Any]] = {}
+    for record in records:
+        original_name = str(record.get("compound_name") or record.get("name") or "").strip()
+        if not original_name:
+            continue
+        canonical_name = str(record.get("canonical_name") or original_name).strip()
+        key = alias_to_key.get(name_key(original_name), name_key(canonical_name))
+        source_type = str(record.get("source_type") or "user_provided").strip()
+        if source_type not in SOURCE_TYPES:
+            source_type = "user_provided"
+        entry = merged.setdefault(
+            key,
+            {
+                "canonical_name": canonical_name,
+                "aliases": [],
+                "source_types": [],
+                "source_refs": [],
+                "cas": None,
+                "pubchem_cid": None,
+                "formula": None,
+                "molecular_weight": None,
+                "chemical_class": None,
+                "needs_review": False,
+                "related_species_candidate": False,
+                "observations": [],
+            },
+        )
+        if original_name != entry["canonical_name"] and original_name not in entry["aliases"]:
+            entry["aliases"].append(original_name)
+        for alias in split_aliases(record.get("alias")):
+            if alias != entry["canonical_name"] and alias not in entry["aliases"]:
+                entry["aliases"].append(alias)
+        if source_type not in entry["source_types"]:
+            entry["source_types"].append(source_type)
+        source_ref = record.get("source_id") or record.get("source_ref") or record.get("source_url")
+        if source_ref and str(source_ref) not in entry["source_refs"]:
+            entry["source_refs"].append(str(source_ref))
+        for field in ("cas", "pubchem_cid", "formula", "molecular_weight", "chemical_class"):
+            incoming = record.get(field)
+            if incoming not in (None, ""):
+                if entry[field] in (None, ""):
+                    entry[field] = incoming
+                elif str(entry[field]) != str(incoming):
+                    entry["needs_review"] = True
+                    entry["observations"].append(f"conflicting_{field}")
+        ambiguous = as_bool(record.get("needs_review")) or bool(re.search(r"unknown|未知|unidentified", original_name, re.I))
+        entry["needs_review"] = entry["needs_review"] or ambiguous
+        entry["related_species_candidate"] = entry["related_species_candidate"] or source_type == "related_species_inferred"
+    return sorted(merged.values(), key=lambda row: row["canonical_name"].casefold())

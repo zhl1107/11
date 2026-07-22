@@ -1,0 +1,49 @@
+product_name: 低香豆素水溶性肉桂多酚标准化提取物（研究草案）
+target_extract_yield: null
+markers:
+  - compound_name: Type-A procyanidin oligomers
+    role: primary_candidate_efficacy_group_marker_for_water_extract
+    recommended_min_fraction: null
+    recommended_max_fraction: null
+    analytical_method: validated_HPLC_or_LC-MS_group_profile_plus_orthogonal_total_polyphenol_assay
+    selection_basis: 水溶性多酚路线已有体外活性结构线索、专利工艺和商业对标；但物种归属、方法可比性和人体因果仍不足，暂不设虚假规格数值
+  - compound_name: Cinnamaldehyde
+    role: primary_identity_and_volatile_process_marker
+    recommended_min_fraction: null
+    recommended_max_fraction: null
+    analytical_method: validated_HPLC-DAD_with_reference_standard
+    selection_basis: 同植物同部位含量和指纹证据最强；对血糖健康水提路线更适合监控去挥发油程度和批间身份，不能由整肉桂人体研究推成临床功效标志物
+  - compound_name: Coumarin
+    role: safety_control_marker
+    recommended_min_fraction: null
+    recommended_max_fraction: null
+    analytical_method: validated_HPLC-DAD_or_LC-MS
+    selection_basis: Cassia类肉桂长期口服的关键暴露风险；应按目标人群和日摄入量反推成品限度
+  - compound_name: Cinnamic acid
+    role: supporting_identity_and_degradation_marker
+    recommended_min_fraction: null
+    recommended_max_fraction: null
+    analytical_method: validated_HPLC-DAD
+    selection_basis: 可与桂皮醛和肉桂醇组合用于药材部位/真实性及氧化稳定性监测
+  - compound_name: Cinnamyl alcohol
+    role: supporting_identity_and_allergen_marker
+    recommended_min_fraction: null
+    recommended_max_fraction: null
+    analytical_method: validated_HPLC-DAD_or_GC-MS
+    selection_basis: 指纹与部位判别价值；外用路线同时需作为致敏相关成分关注
+basic_quality_controls:
+  - botanical_identity_and_macroscopic_microscopic_authentication
+  - chromatographic_fingerprint
+  - cinnamaldehyde_assay
+  - total_polyphenols_method_defined_assay
+  - type_A_procyanidin_oligomer_profile
+  - coumarin_exposure_based_limit
+  - cinnamaldehyde_cinnamic_acid_cinnamyl_alcohol_ratio_review
+  - moisture
+  - total_ash_and_acid_insoluble_ash
+  - residual_solvents_when_applicable
+  - microbial_limits
+  - heavy_metals
+  - pesticide_residues
+  - aflatoxins_and_storage_contaminants
+  - stability_and_batch_consistency

@@ -1,0 +1,29 @@
+{
+  "canonical_name": "Cinnamaldehyde",
+  "aliases": [
+    "trans-Cinnamaldehyde",
+    "(E)-Cinnamaldehyde",
+    "cinnamic aldehyde",
+    "桂皮醛",
+    "肉桂醛"
+  ],
+  "source_types": [
+    "literature_reported",
+    "database_reported"
+  ],
+  "source_refs": [
+    "https://doi.org/10.1021/jf048116s",
+    "https://pubchem.ncbi.nlm.nih.gov/compound/637511"
+  ],
+  "cas": "104-55-2",
+  "pubchem_cid": 637511,
+  "formula": "C9H8O",
+  "molecular_weight": 132.16,
+  "chemical_class": "phenylpropanoid aldehyde",
+  "needs_review": false,
+  "related_species_candidate": false,
+  "observations": [],
+  "rank": 1,
+  "overall_score": 7.3,
+  "evidence_confidence": 0.86
+}

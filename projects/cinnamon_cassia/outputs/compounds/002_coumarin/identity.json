@@ -1,0 +1,25 @@
+{
+  "canonical_name": "Coumarin",
+  "aliases": [
+    "香豆素"
+  ],
+  "source_types": [
+    "literature_reported",
+    "database_reported"
+  ],
+  "source_refs": [
+    "https://doi.org/10.1021/jf048116s",
+    "https://pubchem.ncbi.nlm.nih.gov/compound/323"
+  ],
+  "cas": "91-64-5",
+  "pubchem_cid": 323,
+  "formula": "C9H6O2",
+  "molecular_weight": 146.14,
+  "chemical_class": "benzopyrone",
+  "needs_review": false,
+  "related_species_candidate": false,
+  "observations": [],
+  "rank": 2,
+  "overall_score": 6.11,
+  "evidence_confidence": 0.84
+}

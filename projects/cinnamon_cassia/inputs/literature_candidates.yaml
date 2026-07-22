@@ -1,0 +1,55 @@
+compounds:
+  - compound_name: Cinnamaldehyde
+    canonical_name: Cinnamaldehyde
+    alias: trans-Cinnamaldehyde; (E)-Cinnamaldehyde; cinnamic aldehyde; 桂皮醛; 肉桂醛
+    source_type: literature_reported
+    source_id: https://doi.org/10.1021/jf048116s
+    chemical_class: phenylpropanoid aldehyde
+  - compound_name: Coumarin
+    canonical_name: Coumarin
+    alias: 香豆素
+    source_type: literature_reported
+    source_id: https://doi.org/10.1021/jf048116s
+    chemical_class: benzopyrone
+  - compound_name: Cinnamic acid
+    canonical_name: Cinnamic acid
+    alias: trans-Cinnamic acid; 肉桂酸
+    source_type: literature_reported
+    source_id: https://doi.org/10.1021/jf048116s
+    chemical_class: phenylpropanoid acid
+  - compound_name: Cinnamyl alcohol
+    canonical_name: Cinnamyl alcohol
+    alias: cinnamic alcohol; 肉桂醇
+    source_type: literature_reported
+    source_id: https://doi.org/10.1021/jf048116s
+    chemical_class: phenylpropanoid alcohol
+  - compound_name: 2-Methoxycinnamaldehyde
+    canonical_name: 2-Methoxycinnamaldehyde
+    alias: o-Methoxycinnamaldehyde; (E)-2-Methoxycinnamaldehyde; 2-甲氧基肉桂醛
+    source_type: literature_reported
+    source_id: https://pmc.ncbi.nlm.nih.gov/articles/PMC6225467/
+    chemical_class: methoxylated phenylpropanoid aldehyde
+  - compound_name: 2-Methoxycinnamic acid
+    canonical_name: 2-Methoxycinnamic acid
+    alias: trans-2-Methoxycinnamic acid; 2-甲氧基肉桂酸
+    source_type: literature_reported
+    source_id: https://pmc.ncbi.nlm.nih.gov/articles/PMC6225467/
+    chemical_class: methoxylated phenylpropanoid acid
+  - compound_name: Epicatechin
+    canonical_name: Epicatechin
+    alias: L-Epicatechin; 表儿茶素
+    source_type: literature_reported
+    source_id: https://pmc.ncbi.nlm.nih.gov/articles/PMC6225467/
+    chemical_class: flavan-3-ol
+  - compound_name: Protocatechualdehyde
+    canonical_name: Protocatechualdehyde
+    alias: 3,4-Dihydroxybenzaldehyde; 原儿茶醛
+    source_type: literature_reported
+    source_id: https://pmc.ncbi.nlm.nih.gov/articles/PMC6225467/
+    chemical_class: phenolic aldehyde
+  - compound_name: Type-A procyanidin oligomers
+    canonical_name: Type-A procyanidin oligomers
+    alias: cinnamon polyphenolic polymers; A-type procyanidins; 肉桂A型原花青素低聚体
+    source_type: literature_reported
+    source_id: https://pubmed.ncbi.nlm.nih.gov/14709014/
+    chemical_class: oligomeric flavan-3-ols (group marker, not one molecular entity)

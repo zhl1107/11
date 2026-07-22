@@ -1,0 +1,89 @@
+{
+  "evidence": [
+    {
+      "compound_name": "Cinnamaldehyde",
+      "topic": "activity",
+      "evidence_type": "cell",
+      "health_direction": "anti-inflammatory",
+      "summary": "C. cassia extracts were active in stimulated macrophages; E-cinnamaldehyde and o-methoxycinnamaldehyde were the most potent isolated constituents. This is preclinical evidence, not a clinical claim.",
+      "source_id": "https://pubmed.ncbi.nlm.nih.gov/25629927/"
+    },
+    {
+      "compound_name": "Cinnamaldehyde",
+      "topic": "mechanism",
+      "evidence_type": "cell",
+      "health_direction": "anti-inflammatory",
+      "summary": "In LPS-stimulated RAW264.7 cells, cinnamaldehyde reduced NO, TNF-alpha and PGE2 and affected iNOS, COX-2 and NF-kappaB-related readouts.",
+      "source_id": "https://pubmed.ncbi.nlm.nih.gov/22536283/"
+    },
+    {
+      "compound_name": "Cinnamaldehyde",
+      "topic": "animal",
+      "evidence_type": "animal",
+      "health_direction": "anti-inflammatory",
+      "summary": "Cinnamaldehyde reduced inflammatory readouts in a carrageenan-induced mouse paw oedema model. Translation to human efficacy is unproven.",
+      "source_id": "https://pubmed.ncbi.nlm.nih.gov/22536283/"
+    },
+    {
+      "compound_name": "Cinnamaldehyde",
+      "topic": "human_clinical",
+      "evidence_type": "human_clinical",
+      "health_direction": "blood_glucose",
+      "summary": "Whole-cinnamon evidence is mixed and does not establish cinnamaldehyde causality. A 2012 Cochrane review of 10 trials (577 participants; predominantly C. cassia) found insufficient evidence and no significant HbA1c benefit; later small trials have reported both positive and null glucose outcomes.",
+      "source_id": "https://pubmed.ncbi.nlm.nih.gov/22972104/"
+    },
+    {
+      "compound_name": "Cinnamaldehyde",
+      "topic": "human_clinical",
+      "evidence_type": "human_clinical",
+      "health_direction": "blood_glucose",
+      "summary": "A 2024 randomized crossover study in 18 adults with obesity-related prediabetes reported lower 24-hour glucose during 4 g/day cinnamon, but species and marker exposure require product-level confirmation and the sample was small.",
+      "source_id": "https://pubmed.ncbi.nlm.nih.gov/38290699/"
+    },
+    {
+      "compound_name": "Cinnamaldehyde",
+      "topic": "safety",
+      "evidence_type": "official_risk_assessment",
+      "summary": "European Commission/SCCS materials classify cinnamal as an established human contact allergen and a recognised cause of contact urticaria; topical development therefore requires exposure-led sensitisation assessment.",
+      "source_id": "https://ec.europa.eu/health/scientific_committees/opinions_layman/perfume-allergies/en/figtableboxes/table-7-1.htm"
+    },
+    {
+      "compound_name": "Cinnamaldehyde",
+      "topic": "safety",
+      "evidence_type": "animal_long_term",
+      "summary": "The US National Toxicology Program conducted two-year feed studies of trans-cinnamaldehyde in rats and mice; this supports hazard characterisation but does not replace safety assessment of a cinnamon extract and its impurities.",
+      "source_id": "https://ntp.niehs.nih.gov/publications/reports/tr/tr514"
+    },
+    {
+      "compound_name": "Coumarin",
+      "topic": "safety",
+      "evidence_type": "official_risk_assessment",
+      "summary": "BfR states that coumarin can cause liver damage in susceptible people and gives a tolerable daily intake of 0.1 mg/kg body weight/day. Cassia supplements can exceed this depending on species, dose and processing.",
+      "source_id": "https://www.bfr.bund.de/cm/349/faq-on-coumarin-in-cinnamon-and-other-foods.pdf"
+    },
+    {
+      "compound_name": "Cinnamyl alcohol",
+      "topic": "safety",
+      "evidence_type": "official_risk_assessment",
+      "summary": "SCCS materials list cinnamyl alcohol as an established fragrance contact allergen; it should be treated as a safety and labelling concern rather than an efficacy marker.",
+      "source_id": "https://ec.europa.eu/health/scientific_committees/opinions_layman/perfume-allergies/en/figtableboxes/table-13-5.htm"
+    },
+    {
+      "compound_name": "2-Methoxycinnamaldehyde",
+      "topic": "activity",
+      "evidence_type": "cell",
+      "health_direction": "anti-inflammatory",
+      "summary": "o-Methoxycinnamaldehyde inhibited NO and TNF-alpha production in activated macrophage models and was among the most potent constituents tested; no human evidence was identified for the isolated compound.",
+      "source_id": "https://pubmed.ncbi.nlm.nih.gov/25629927/"
+    },
+    {
+      "compound_name": "Cinnamic acid",
+      "topic": "activity",
+      "evidence_type": "cell",
+      "health_direction": "anti-inflammatory",
+      "summary": "Cinnamic acid was included in comparative C. cassia constituent testing, but the abstract-level evidence highlights cinnamaldehyde rather than cinnamic acid as the dominant active constituent; independent efficacy remains under-supported.",
+      "source_id": "https://pubmed.ncbi.nlm.nih.gov/22536283/"
+    }
+  ]
+}
+

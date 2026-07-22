@@ -1,0 +1,32 @@
+records:
+  - compound_name: Cinnamaldehyde
+    topic: applications
+    summary: PubChem records cinnamaldehyde as a flavour/fragrance-related substance; for this project that supports analytical and supply relevance, not a health claim.
+    source_id: https://pubchem.ncbi.nlm.nih.gov/compound/637511
+    as_of: 2026-07-21
+  - compound_name: Cinnamaldehyde
+    topic: product_forms
+    summary: Primary studies quantify cinnamaldehyde in raw bark and bark essential oil. Water and alcohol extracts must be treated as different products with different recoveries and safety profiles.
+    source_id: https://doi.org/10.1021/jf048116s
+    as_of: 2026-07-21
+  - compound_name: Cinnamaldehyde
+    topic: commercialization_difficulty
+    summary: No current project data establish extract yield, cinnamaldehyde recovery, storage stability, customer specification, transaction price or sensory acceptance; commercial conclusions remain pre-feasibility only.
+    source_id: PROJECT-GAP-2026-07-21
+    as_of: 2026-07-21
+  - compound_name: Coumarin
+    topic: applications
+    summary: In a standardized Cassia bark extract, coumarin is more defensible as a negative/safety control marker than as an efficacy marker.
+    source_id: https://www.bfr.bund.de/cm/349/faq-on-coumarin-in-cinnamon-and-other-foods.pdf
+    as_of: 2026-07-21
+  - compound_name: Coumarin
+    topic: commercialization_difficulty
+    summary: Cassia cinnamon can contain coumarin at levels relevant to chronic exposure; a food or supplement route needs a dose-based finished-product limit and batch testing.
+    source_id: https://www.bfr.bund.de/cm/349/faq-on-coumarin-in-cinnamon-and-other-foods.pdf
+    as_of: 2026-07-21
+  - compound_name: Cinnamyl alcohol
+    topic: commercialization_difficulty
+    summary: Fragrance-allergen status creates formulation, exposure, label and consumer-sensitisation constraints for topical products.
+    source_id: https://ec.europa.eu/health/scientific_committees/opinions_layman/perfume-allergies/en/figtableboxes/table-13-5.htm
+    as_of: 2026-07-21
+

@@ -1,0 +1,35 @@
+{
+  "estimate_status": "information_insufficient",
+  "target_output_kg": 1000.0,
+  "missing_parameters": [
+    "raw_marker_content_fraction",
+    "raw_material_price_per_kg",
+    "crude_extract_yield",
+    "concentration_drying_yield",
+    "total_extract_yield",
+    "marker_recovery",
+    "target_marker_content_fraction",
+    "batch_raw_capacity_kg",
+    "batch_time_hours",
+    "personnel_count",
+    "labor_rate_per_hour",
+    "solvent_l_per_kg_raw",
+    "solvent_price_per_l",
+    "solvent_recovery_fraction",
+    "water_m3_per_kg_raw",
+    "water_price_per_m3",
+    "electricity_kwh_per_kg_raw",
+    "electricity_price_per_kwh",
+    "steam_kg_per_kg_raw",
+    "steam_price_per_kg",
+    "testing_cost_total",
+    "packaging_cost_per_kg_output",
+    "environmental_cost_per_kg_raw"
+  ],
+  "scenarios": [],
+  "key_cost_parameters": [],
+  "limitations": [
+    "缺少关键工艺、收率或价格参数，未计算虚假精确的原料量、批次或成本。",
+    "文献或专利收率只能单独作为敏感性边界，不能自动替代项目工艺参数。"
+  ]
+}

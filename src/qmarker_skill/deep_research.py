@@ -1,0 +1,240 @@
+from __future__ import annotations
+
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+from .compound_normalization import name_key
+from .input_parser import load_project, record_list
+from .utils import QMarkerError, dump_json, load_yaml, resolve_config, write_csv, write_text
+
+
+DOMAINS = {
+    "identity_and_quality",
+    "content_and_process",
+    "efficacy",
+    "safety",
+    "regulatory",
+    "commercial",
+    "patent",
+}
+DIRECTNESS_FACTOR = {"direct": 1.0, "partially_direct": 0.72, "indirect": 0.42}
+ACCESS_FACTOR = {"full_text": 1.0, "official_full_text": 1.0, "abstract_only": 0.78, "landing_page_only": 0.55}
+BIAS_FACTOR = {"low": 1.0, "some_concerns": 0.82, "high": 0.55, "not_applicable": 0.9}
+
+STUDY_FIELDS = [
+    "study_id",
+    "citation",
+    "year",
+    "url",
+    "domain",
+    "compound_name",
+    "plant_species",
+    "plant_part",
+    "matrix",
+    "evidence_level",
+    "study_design",
+    "population_model",
+    "sample_size",
+    "dose_exposure",
+    "duration",
+    "comparator",
+    "endpoint",
+    "result",
+    "statistical_result",
+    "supports",
+    "directness",
+    "risk_of_bias",
+    "full_text_status",
+    "limitation",
+    "applicability",
+    "accessed",
+]
+APPRAISAL_FIELDS = ["quality_score", "appraisal_status", "appraisal_warnings"]
+SEARCH_FIELDS = [
+    "search_id",
+    "database",
+    "query",
+    "date_searched",
+    "scope",
+    "results_screened",
+    "included",
+    "exclusions",
+    "notes",
+]
+PRIMARY_LEVELS = {
+    "randomized_controlled_trial",
+    "controlled_human_trial",
+    "observational_human",
+    "analytical_primary",
+    "process_primary",
+    "animal",
+    "cell",
+}
+HUMAN_LEVELS = {"randomized_controlled_trial", "controlled_human_trial", "observational_human"}
+
+
+def _is_present(value: Any) -> bool:
+    return value is not None and str(value).strip() != ""
+
+
+def _appraise(row: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
+    warnings: list[str] = []
+    missing = [field for field in STUDY_FIELDS if not _is_present(row.get(field))]
+    if missing:
+        warnings.append("missing:" + ",".join(missing))
+    domain = str(row.get("domain") or "")
+    if domain not in DOMAINS:
+        warnings.append(f"invalid_domain:{domain or 'missing'}")
+    directness = str(row.get("directness") or "")
+    if directness not in DIRECTNESS_FACTOR:
+        warnings.append(f"invalid_directness:{directness or 'missing'}")
+    access = str(row.get("full_text_status") or "")
+    if access not in ACCESS_FACTOR:
+        warnings.append(f"invalid_full_text_status:{access or 'missing'}")
+    bias = str(row.get("risk_of_bias") or "")
+    if bias not in BIAS_FACTOR:
+        warnings.append(f"invalid_risk_of_bias:{bias or 'missing'}")
+    url = str(row.get("url") or "")
+    if url and not (url.startswith("https://") or url.startswith("http://") or url.startswith("doi:")):
+        warnings.append("url_not_direct")
+    level = str(row.get("evidence_level") or "unspecified")
+    level_weight = float(config.get("evidence_level_weight", {}).get(level, config.get("evidence_level_weight", {}).get("unspecified", 0.05)))
+    completeness = (len(STUDY_FIELDS) - len(missing)) / len(STUDY_FIELDS)
+    score = level_weight
+    score *= DIRECTNESS_FACTOR.get(directness, 0.25)
+    score *= ACCESS_FACTOR.get(access, 0.35)
+    score *= BIAS_FACTOR.get(bias, 0.5)
+    score *= completeness
+    score = round(score, 3)
+    thresholds = config.get("quality_thresholds", {})
+    if missing or any(item.startswith("invalid_") for item in warnings):
+        status = "insufficient"
+    elif score >= float(thresholds.get("ready", 0.7)):
+        status = "ready"
+    elif score >= float(thresholds.get("usable_with_caution", 0.45)):
+        status = "usable_with_caution"
+    else:
+        status = "low_support_only"
+    return {**row, "quality_score": score, "appraisal_status": status, "appraisal_warnings": warnings}
+
+
+def _load_declared_rows(context: dict[str, Any], key: str) -> list[dict[str, Any]]:
+    return record_list(context["inputs"].get(key))
+
+
+def _coverage_for(rows: list[dict[str, Any]], required_domains: list[str]) -> dict[str, Any]:
+    usable = [row for row in rows if row["appraisal_status"] != "insufficient"]
+    counts = Counter(str(row["domain"]) for row in usable)
+    covered = [domain for domain in required_domains if counts.get(domain, 0)]
+    return {
+        "included_records": len(rows),
+        "usable_records": len(usable),
+        "primary_records": sum(1 for row in usable if row.get("evidence_level") in PRIMARY_LEVELS),
+        "direct_records": sum(1 for row in usable if row.get("directness") == "direct"),
+        "direct_human_records": sum(
+            1 for row in usable if row.get("directness") == "direct" and row.get("evidence_level") in HUMAN_LEVELS
+        ),
+        "domain_counts": {domain: counts.get(domain, 0) for domain in required_domains},
+        "covered_domains": covered,
+        "missing_domains": [domain for domain in required_domains if domain not in covered],
+        "coverage": round(len(covered) / len(required_domains), 3) if required_domains else 0.0,
+        "mean_quality": round(sum(float(row["quality_score"]) for row in usable) / len(usable), 3) if usable else 0.0,
+    }
+
+
+def audit_research(project: str | Path) -> dict[str, Any]:
+    context = load_project(project)
+    project_path: Path = context["path"]
+    configured = "study_evidence" in context["inputs"] or "search_log" in context["inputs"]
+    config = load_yaml(resolve_config(project_path, "research_depth.yaml"))
+    required_domains = [str(item) for item in config.get("required_domains", sorted(DOMAINS))]
+    raw_studies = _load_declared_rows(context, "study_evidence")
+    studies = [_appraise(dict(row), config) for row in raw_studies]
+    search_rows = _load_declared_rows(context, "search_log")
+
+    duplicate_ids = sorted(study_id for study_id, count in Counter(str(row.get("study_id") or "") for row in studies).items() if study_id and count > 1)
+    errors = []
+    if duplicate_ids:
+        errors.append("duplicate_study_ids:" + ",".join(duplicate_ids))
+    errors.extend(f"{row.get('study_id') or 'unknown'}:{warning}" for row in studies for warning in row["appraisal_warnings"] if warning.startswith("invalid_") or warning.startswith("missing:"))
+
+    project_coverage = _coverage_for(studies, required_domains)
+    compound_names = sorted(
+        {str(row.get("compound_name")) for row in studies if str(row.get("compound_name") or "") not in {"", "whole_extract", "project_level"}},
+        key=str.casefold,
+    )
+    compounds: dict[str, Any] = {}
+    shared = [row for row in studies if str(row.get("compound_name") or "") in {"whole_extract", "project_level"}]
+    for compound in compound_names:
+        exact = [row for row in studies if name_key(row.get("compound_name")) == name_key(compound)]
+        compounds[compound] = _coverage_for([*exact, *shared], required_domains)
+        compounds[compound]["compound_specific_records"] = len(exact)
+
+    minima = config.get("minimum_included_records", {})
+    gates = {
+        "minimum_project_records_met": project_coverage["usable_records"] >= int(minima.get("project", 0)),
+        "minimum_primary_records_met": project_coverage["primary_records"] >= int(config.get("minimum_primary_records", {}).get("project", 0)),
+        "all_required_domains_covered": not project_coverage["missing_domains"],
+        "search_log_present": bool(search_rows),
+    }
+    status = "not_configured" if not configured else "pass" if not errors and all(gates.values()) else "needs_work"
+    result = {
+        "status": status,
+        "configured": configured,
+        "protocol_version": config.get("version", 1),
+        "project": project_coverage,
+        "compounds": compounds,
+        "gates": gates,
+        "errors": errors,
+        "searches_logged": len(search_rows),
+    }
+    outputs = project_path / "outputs"
+    write_csv(outputs / "study_evidence.csv", studies, [*STUDY_FIELDS, *APPRAISAL_FIELDS])
+    write_csv(outputs / "search_log.csv", search_rows, SEARCH_FIELDS)
+    dump_json(outputs / "evidence_coverage.json", result)
+    lines = [
+        "# 深度调研证据审计",
+        "",
+        f"- 状态：`{status}`",
+        f"- 检索式记录：{len(search_rows)}",
+        f"- 研究/文件记录：{project_coverage['included_records']}（可用 {project_coverage['usable_records']}）",
+        f"- 一级/原始研究记录：{project_coverage['primary_records']}",
+        f"- 证据域覆盖率：{project_coverage['coverage']:.1%}",
+        f"- 平均审计质量分：{project_coverage['mean_quality']:.3f}",
+        "",
+        "## 证据域",
+        "",
+    ]
+    lines.extend(f"- {domain}：{project_coverage['domain_counts'][domain]}" for domain in required_domains)
+    lines.extend(["", "## 质量门槛", ""])
+    lines.extend(f"- {key}：{'通过' if value else '未通过'}" for key, value in gates.items())
+    if errors:
+        lines.extend(["", "## 结构错误", "", *[f"- {item}" for item in errors]])
+    lines.extend(["", "> 该自动评分用于完整性与可追溯性分诊，不等同于 GRADE、Cochrane RoB 或正式毒理/法规评估。"])
+    write_text(outputs / "evidence_coverage.md", "\n".join(lines))
+    return result
+
+
+def load_appraised_evidence(project: str | Path) -> list[dict[str, Any]]:
+    project_path = Path(project).resolve()
+    path = project_path / "outputs" / "study_evidence.csv"
+    if not path.exists():
+        audit_research(project_path)
+    import csv
+
+    with path.open("r", encoding="utf-8-sig", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    for row in rows:
+        try:
+            row["quality_score"] = float(row.get("quality_score") or 0)
+        except ValueError:
+            row["quality_score"] = 0.0
+    return rows
+
+
+def require_valid_research(project: str | Path) -> dict[str, Any]:
+    result = audit_research(project)
+    if result["configured"] and result["errors"]:
+        raise QMarkerError("深度调研证据表存在结构错误；先运行 qmarker evidence 并修复 evidence_coverage.md。")
+    return result

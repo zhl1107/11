@@ -1,0 +1,13 @@
+health_function_matches:
+  - synthetic_fatigue_claim_not_regulatory
+cosmetic_claim_matches:
+  - soothing
+  - antioxidant
+evidence_maturity: animal
+food_suitability: false
+safety_readiness: false
+topical_safety: true
+standardization_feasible: true
+commercial_meaningful: true
+source_notice: Synthetic demo assumptions only; not regulatory evidence.
+

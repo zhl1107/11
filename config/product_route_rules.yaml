@@ -1,0 +1,26 @@
+metadata:
+  jurisdiction: China
+  as_of: null
+  official_source: null
+  status: requires_update_from_official_source
+allowed_health_functions: []
+cosmetic_claims:
+  - soothing
+  - antioxidant
+  - moisturizing
+  - barrier_repair
+  - brightening
+  - oil_control
+  - anti_wrinkle
+  - scalp_hair
+minimums:
+  health_food:
+    evidence_maturity: animal
+    requires_food_suitability: true
+    requires_safety_readiness: true
+    requires_standardization: true
+  cosmetic:
+    evidence_maturity: cell
+    requires_topical_safety: true
+    requires_standardization: true
+

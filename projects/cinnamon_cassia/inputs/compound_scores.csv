@@ -1,0 +1,10 @@
+compound_name,plant_and_extract_evidence,content_and_marker_value,scientific_value,commercial_potential,development_feasibility,safety_and_regulatory_readiness,evidence_confidence,missing_information
+Cinnamaldehyde,9.2,8.8,7.2,6.0,7.2,4.2,0.86,target_extract_absolute_content|process_recovery_and_stability|marker-linked_human_trial|dose-based_coumarin_limit|customer_and_transaction_price_validation
+Coumarin,9.0,8.2,4.5,3.8,7.8,2.5,0.84,target_supply_distribution|extract_enrichment_or_depletion|finished-product_daily_exposure_limit|China-specific_safety_review
+Cinnamic acid,8.5,5.8,4.3,3.5,6.0,5.2,0.70,target_extract_absolute_content|independent_efficacy_evidence|oxidation_and_storage_trend
+2-Methoxycinnamaldehyde,8.2,5.2,5.6,3.1,5.3,3.5,0.71,target_extract_absolute_content|human_evidence|compound-specific_safety|scalable_reference_method
+Epicatechin,7.5,3.2,5.0,4.0,4.5,6.0,0.61,target_extract_absolute_content|species_and_process_specificity|marker-linked_activity
+Cinnamyl alcohol,8.5,5.0,3.4,3.2,5.4,3.0,0.69,target_extract_absolute_content|sensitisation_exposure_assessment|independent_efficacy_evidence
+Protocatechualdehyde,7.5,3.3,4.0,3.4,4.5,5.2,0.60,target_extract_absolute_content|marker-linked_activity|process_recovery
+2-Methoxycinnamic acid,7.8,3.8,3.5,2.8,4.6,4.0,0.59,target_extract_absolute_content|stereoisomer_confirmation|human_and_safety_evidence
+Type-A procyanidin oligomers,5.0,4.0,5.5,7.0,6.5,5.0,0.58,species_specific_identity|validated_group_assay|target_extract_content|compound_linked_human_evidence|independent_COA_and_price_validation

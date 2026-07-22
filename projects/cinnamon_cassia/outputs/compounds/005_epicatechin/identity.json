@@ -1,0 +1,26 @@
+{
+  "canonical_name": "Epicatechin",
+  "aliases": [
+    "L-Epicatechin",
+    "表儿茶素"
+  ],
+  "source_types": [
+    "literature_reported",
+    "database_reported"
+  ],
+  "source_refs": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6225467/",
+    "https://pubchem.ncbi.nlm.nih.gov/compound/72276"
+  ],
+  "cas": "490-46-0",
+  "pubchem_cid": 72276,
+  "formula": "C15H14O6",
+  "molecular_weight": 290.27,
+  "chemical_class": "flavan-3-ol",
+  "needs_review": false,
+  "related_species_candidate": false,
+  "observations": [],
+  "rank": 5,
+  "overall_score": 5.055,
+  "evidence_confidence": 0.61
+}

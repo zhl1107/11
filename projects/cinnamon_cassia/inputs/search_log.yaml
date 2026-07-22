@@ -1,0 +1,91 @@
+records:
+  - search_id: SEARCH-01
+    database: PubMed/web
+    query: '"Cinnamomum cassia" bark HPLC quality marker cinnamaldehyde coumarin'
+    date_searched: 2026-07-21
+    scope: identity, quantitative chemistry, Q-marker and adulteration
+    results_screened: ranked result set
+    included: 5
+    exclusions: reviews without extractable primary data; other species without relevance
+    notes: Abstract and full-text records were separated; species and bark matrix were required for directness.
+  - search_id: SEARCH-02
+    database: PubMed/PMC
+    query: 'Cinnamomum cassia bark drying Q-marker HPLC cinnamaldehyde coumarin'
+    date_searched: 2026-07-21
+    scope: primary processing, marker retention and analytical method
+    results_screened: ranked result set
+    included: 2
+    exclusions: essential-oil-only studies when transfer to dry water extract was implied
+    notes: The 2024 full text supplied fourteen drying methods and four quantified markers.
+  - search_id: SEARCH-03
+    database: PubMed
+    query: 'cinnamon type 2 diabetes systematic review meta-analysis randomized controlled trial 2024'
+    date_searched: 2026-07-21
+    scope: human glycemic efficacy and inconsistency
+    results_screened: ranked result set
+    included: 5
+    exclusions: multi-ingredient products; C. zeylanicum-only trials from direct cassia evidence
+    notes: Mixed-species syntheses were retained as partially direct and formulation heterogeneity was extracted.
+  - search_id: SEARCH-04
+    database: PubMed/ClinicalTrials.gov
+    query: 'Cinnamomum cassia randomized placebo trial standardized extract glucose'
+    date_searched: 2026-07-21
+    scope: cassia-specific clinical evidence and development feasibility
+    results_screened: ranked result set
+    included: 3
+    exclusions: trial records without cassia exposure; multi-botanical interventions
+    notes: A withdrawn cassia trial was included as development-risk evidence, not efficacy evidence.
+  - search_id: SEARCH-05
+    database: PubMed/NTP/BfR/SCCS
+    query: 'cinnamon coumarin cinnamaldehyde safety hepatotoxicity contact allergen official risk assessment'
+    date_searched: 2026-07-21
+    scope: oral and dermal safety
+    results_screened: ranked result set plus named official reports
+    included: 5
+    exclusions: unsourced consumer summaries
+    notes: Official hazard and exposure sources were prioritized over narrative reviews.
+  - search_id: SEARCH-06
+    database: PubMed
+    query: 'trans-cinnamaldehyde pharmacokinetics metabolism bioavailability human liver microsomes'
+    date_searched: 2026-07-21
+    scope: ADME, metabolic stability and interaction signals
+    results_screened: ranked result set
+    included: 2
+    exclusions: docking and network-pharmacology predictions
+    notes: No compound-specific human efficacy trial was identified in the screened set.
+  - search_id: SEARCH-07
+    database: Google Patents
+    query: 'Cinnamomum cassia water extract process spray drying coumarin polyphenol yield'
+    date_searched: 2026-07-21
+    scope: process examples, product specification and patent landscape
+    results_screened: three directly relevant patent families
+    included: 3
+    exclusions: composition claims without process or marker relevance
+    notes: Patent claims and examples were labelled applicant disclosures and legal status was not independently opined.
+  - search_id: SEARCH-08
+    database: manufacturer and product pages
+    query: 'standardized cinnamon extract low coumarin polyphenols commercial product'
+    date_searched: 2026-07-21
+    scope: named comparators and positioning
+    results_screened: ranked commercial result set
+    included: 2
+    exclusions: anonymous marketplace listings and untraceable prices
+    notes: Specifications remain manufacturer claims until COA and independent testing are obtained.
+  - search_id: SEARCH-09
+    database: SAMR/NHC
+    query: 'site:samr.gov.cn 保健食品 功能目录 2023 血糖 肉桂 site:nhc.gov.cn 药食同源'
+    date_searched: 2026-07-21
+    scope: China food and health-food route
+    results_screened: named official documents
+    included: 4
+    exclusions: secondary regulatory summaries
+    notes: Function-name matching was not treated as product approval.
+  - search_id: SEARCH-10
+    database: NMPA/SCCS
+    query: '肉桂提取物 已使用化妆品原料目录 cinnamal fragrance allergen'
+    date_searched: 2026-07-21
+    scope: cosmetic ingredient route and sensitisation constraints
+    results_screened: named official documents
+    included: 3
+    exclusions: marketing efficacy claims without finished-product evidence
+    notes: Exact current Chinese IECIC entry still requires database-level verification for the chosen INCI and process.

@@ -1,0 +1,14 @@
+weights:
+  plant_and_extract_evidence: 0.20
+  content_and_marker_value: 0.15
+  scientific_value: 0.20
+  commercial_potential: 0.20
+  development_feasibility: 0.15
+  safety_and_regulatory_readiness: 0.10
+recommendation_thresholds:
+  prioritize: 8.0
+  validate_then_proceed: 6.5
+  collect_more_evidence: 4.5
+  pause: 2.5
+  stop: 0.0
+

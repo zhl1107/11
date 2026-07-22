@@ -1,0 +1,14 @@
+{
+  "research_status": "deep_pre_feasibility_complete",
+  "product_recommendation": "collect_more_evidence",
+  "preferred_concept": "low_coumarin_water_soluble_cinnamon_polyphenol_extract",
+  "primary_candidate_efficacy_group_marker": "Type-A procyanidin oligomers",
+  "primary_identity_process_marker": "Cinnamaldehyde",
+  "safety_marker": "Coumarin",
+  "cost_status": "information_insufficient",
+  "patent_yield_envelope": {
+    "conservative": 0.0417,
+    "baseline": 0.0833,
+    "optimistic": 0.1
+  }
+}

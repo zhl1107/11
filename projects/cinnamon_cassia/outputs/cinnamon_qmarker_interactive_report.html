@@ -1,0 +1,1276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; style-src 'unsafe-inline' blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; img-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; font-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; media-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; worker-src blob:; connect-src blob: data:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Cinnamon Deep Evidence Explorer</title>
+<style>:root{color-scheme:light dark;background:light-dark(rgb(255 255 255), rgb(24 24 24))}html,body{margin:0}body{box-sizing:border-box;padding:1rem;background:inherit}iframe{display:block;width:100%;max-width:736px;height:calc(100vh - 2rem);margin:0 auto;border:0}</style>
+</head>
+<body>
+<iframe sandbox="allow-scripts" referrerpolicy="no-referrer" title="Cinnamon Deep Evidence Explorer" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;meta name=&quot;referrer&quot; content=&quot;no-referrer&quot;&gt;
+&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src &#x27;none&#x27;; script-src &#x27;unsafe-inline&#x27; &#x27;unsafe-eval&#x27; &#x27;wasm-unsafe-eval&#x27; blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; style-src &#x27;unsafe-inline&#x27; blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; img-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; font-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; media-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; worker-src blob:; connect-src blob: data:; frame-src &#x27;none&#x27;; object-src &#x27;none&#x27;; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;&quot;&gt;
+&lt;title&gt;Cinnamon Deep Evidence Explorer&lt;/title&gt;
+&lt;style&gt;:root {
+  color-scheme: light dark;
+  background-color: var(--background) !important;
+
+  /* Agent-facing contract; keep in sync with SKILL.md. */
+  --background: light-dark(rgb(255 255 255), rgb(24 24 24));
+  --foreground: light-dark(rgb(26 28 31), rgb(255 255 255));
+  --card: color-mix(in oklab, var(--foreground) 5%, transparent);
+  --card-foreground: var(--foreground);
+  --popover: light-dark(rgb(255 255 255), rgb(45 45 45));
+  --popover-foreground: var(--foreground);
+  --primary: light-dark(rgb(51 156 255), rgb(131 195 255));
+  --primary-foreground: light-dark(rgb(255 255 255), rgb(13 13 13));
+  --secondary: light-dark(rgb(255 255 255 / 96%), rgb(54 54 54 / 96%));
+  --secondary-foreground: var(--foreground);
+  --muted: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --muted-foreground: light-dark(
+    rgb(26 28 31 / 49.4%),
+    rgb(255 255 255 / 49.8%)
+  );
+  --accent: light-dark(rgb(229 242 255), rgb(13 39 63));
+  --accent-foreground: var(--primary);
+  --destructive: light-dark(rgb(226 85 7), rgb(255 133 73));
+  --border: light-dark(rgb(26 28 31 / 8%), rgb(255 255 255 / 8.2%));
+  --input: light-dark(
+    rgb(26 28 31 / 11.8%),
+    color-mix(in oklab, rgb(0 0 0) 10%, transparent)
+  );
+  --ring: light-dark(rgb(51 156 255), rgb(131 195 255 / 76%));
+  --font-size-base: 14px;
+  --viz-series-1: var(--primary);
+  --viz-series-2: light-dark(rgb(243 136 59), rgb(245 154 86));
+  --viz-series-3: light-dark(rgb(93 201 119), rgb(116 213 139));
+  --viz-series-4: light-dark(rgb(235 119 177), rgb(240 143 192));
+  --viz-series-5: light-dark(rgb(155 121 236), rgb(170 145 239));
+  --viz-series-6: light-dark(rgb(58 185 177), rgb(90 203 194));
+
+  /* Internal implementation variables; not part of the agent contract. */
+  --font-sans: -apple-system, system-ui, &quot;Segoe UI&quot;, sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, Consolas, &quot;Liberation Mono&quot;,
+    monospace;
+  --font-size-normal: max(11px, var(--font-size-base));
+  --font-size-tooltip: calc(var(--font-size-base) - 1px);
+  --font-size-small: max(11px, calc(var(--font-size-base) - 2px));
+  --font-size-h1: calc(var(--font-size-normal) * 1.7142857143);
+  --font-size-h2: calc(var(--font-size-normal) * 1.4285714286);
+  --font-size-h3: calc(var(--font-size-normal) * 1.2857142857);
+  --font-weight-normal: 430;
+  --font-weight-medium: 500;
+  --line-height-normal: calc(var(--font-size-normal) * 1.5);
+  --line-height-tooltip: calc(var(--font-size-tooltip) * 1.4285714286);
+  --line-height-small: calc(var(--font-size-small) + 4px);
+  --radius: 12.5px;
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-2xl: calc(var(--radius) * 1.6);
+  --radius-full: 9999px;
+  --shadow-sm: 0 1px 2px -1px rgb(0 0 0 / 8%);
+  --checkmark-image: url(&quot;data:image/svg+xml,%3Csvg xmlns=&#x27;http://www.w3.org/2000/svg&#x27; viewBox=&#x27;0 0 17 17&#x27;%3E%3Cpath d=&#x27;M12.8961 3.64101C13.1297 3.41418 13.4984 3.37523 13.7779 3.56581C14.0571 3.75635 14.1554 4.11331 14.0299 4.41347L13.9615 4.53847L7.71151 13.7045C7.59411 13.8767 7.4063 13.9877 7.19881 14.0072C6.99136 14.0267 6.78564 13.9533 6.63826 13.806L2.88826 10.056L2.79842 9.9457C2.6192 9.67407 2.64927 9.30496 2.88826 9.06581C3.12738 8.82669 3.49647 8.79676 3.76815 8.97597L3.8785 9.06581L7.03084 12.2182L12.8053 3.74941L12.8961 3.64101Z&#x27;/%3E%3C/svg%3E&quot;);
+
+  /* Legacy aliases; not part of the current agent contract. */
+  --viz-bg: transparent;
+  --viz-panel: var(--card);
+  --viz-border: var(--border);
+  --viz-text: var(--foreground);
+  --viz-muted: var(--muted-foreground);
+  --viz-accent: var(--primary);
+  --viz-accent-text: var(--primary-foreground);
+  --viz-accent-bg: var(--accent);
+  --viz-font-size: var(--font-size-base);
+  --viz-warning: var(--destructive);
+  --color-background-primary: var(--background);
+  --color-text-primary: var(--foreground);
+  --color-border-secondary: var(--border);
+}
+
+:root[data-theme=&quot;light&quot;] {
+  color-scheme: light;
+}
+
+:root[data-theme=&quot;dark&quot;] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html &gt; body {
+  margin: 0;
+  padding: 5px;
+  color: var(--foreground);
+  background: transparent !important;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-normal);
+  font-weight: var(--font-weight-normal);
+  line-height: var(--line-height-normal);
+}
+
+a {
+  color: color-mix(in srgb, var(--viz-accent) 80%, var(--viz-text) 20%);
+  cursor: pointer;
+  font-weight: var(--viz-font-weight-medium);
+  text-decoration: none;
+  text-underline-offset: 2px;
+}
+
+a:is(:hover, :focus-visible) {
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-decoration-thickness: 0.5px;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p {
+  margin-block: 0;
+}
+
+h1 {
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.25;
+}
+
+h2 {
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.25;
+}
+
+h3,
+h4,
+h5,
+h6 {
+  font-size: var(--font-size-h3);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.3;
+}
+
+b,
+strong,
+th {
+  font-weight: var(--font-weight-medium);
+}
+
+code:not(pre code) {
+  display: inline;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  corner-shape: superellipse(1.5);
+  background: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  word-break: break-word;
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--foreground);
+  font: inherit;
+  text-align: start;
+}
+
+.table :is(th, td) {
+  padding-block: 10px;
+  padding-inline: 0 24px;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.table-responsive &gt; .table :is(th, td) {
+  overflow-wrap: break-word;
+}
+
+.table :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+.table :is(caption, thead th) {
+  font-weight: 600;
+}
+
+.table thead th {
+  padding-block: 8px;
+  border-bottom-color: color-mix(in srgb, var(--foreground) 16%, transparent);
+}
+
+.table tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+
+.table.table-sm :is(th, td) {
+  padding-block: 6px;
+}
+
+.table.table-sm :is(th, td):not(:last-child) {
+  padding-inline-end: 16px;
+}
+
+.table :is(.text-end, [align=&quot;right&quot;]) {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.table :is(.text-center, [align=&quot;center&quot;]) {
+  text-align: center;
+}
+
+.table .text-nowrap {
+  white-space: nowrap;
+}
+
+#widget {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  background: transparent !important;
+}
+
+.card {
+  min-width: 0;
+  padding: 12px;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  border-radius: var(--radius-2xl);
+  corner-shape: superellipse(1.5);
+  color: var(--card-foreground);
+  background: var(--card);
+}
+
+#widget &gt; :not(.card) {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.tooltip {
+  position: fixed;
+  z-index: 50;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: min(
+    20rem,
+    var(--tooltip-available-width, calc(100vw - 10px)),
+    calc(100vw - 10px)
+  );
+  max-height: min(
+    var(--tooltip-available-height, calc(100vh - 10px)),
+    calc(100vh - 10px)
+  );
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  corner-shape: superellipse(1.5);
+  color: var(--popover-foreground);
+  background: var(--popover);
+  box-shadow: none;
+  font-size: var(--font-size-tooltip);
+  line-height: var(--line-height-tooltip);
+  overflow-wrap: break-word;
+  white-space: normal;
+  pointer-events: none;
+  user-select: none;
+}
+
+.viz-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(180px, 24%), 1fr));
+  gap: 10px;
+}
+
+.viz-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.viz-stat-value {
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.25;
+}
+
+.viz-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.viz-badge {
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  color: var(--accent-foreground);
+  background: var(--accent);
+  font-weight: var(--font-weight-medium);
+}
+
+small,
+.text-small,
+.viz-badge {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.text-muted {
+  color: var(--muted-foreground);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.viz-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.viz-controls &gt; .form-label {
+  display: grid;
+  min-width: min(100%, 260px);
+  flex: 1 1 280px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin-bottom: 0;
+}
+
+.viz-controls &gt; .form-label &gt; :is(.form-control, .form-range, .form-select) {
+  grid-column: 1 / -1;
+}
+
+.btn,
+.form-check-input,
+.form-control,
+.form-range,
+.form-select {
+  font: inherit;
+}
+
+.btn {
+  appearance: button;
+  display: inline-flex;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  min-height: 28px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0 8px;
+  -webkit-app-region: no-drag;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-lg);
+  corner-shape: superellipse(1.5);
+  color: var(--secondary-foreground);
+  background: var(--secondary);
+  cursor: var(--cursor-interaction, pointer);
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.btn:is(.btn-block, .viz-tile) {
+  inline-size: 100%;
+}
+
+.btn.viz-tile {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+a.btn {
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.btn:not(:disabled):hover {
+  background: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.btn-primary {
+  border-color: transparent;
+  color: var(--primary-foreground);
+  background: var(--foreground);
+  background-clip: padding-box;
+}
+
+.btn-primary .text-muted {
+  color: color-mix(in srgb, var(--primary-foreground) 50%, transparent);
+}
+
+.btn-primary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--foreground) 80%, transparent);
+  background-clip: padding-box;
+}
+
+.btn-ghost {
+  border-color: transparent;
+  color: var(--muted-foreground);
+  background: transparent;
+}
+
+.btn-ghost:not(:disabled):hover {
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+[data-lucide] {
+  stroke-width: 1.6;
+}
+
+.form-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--foreground);
+}
+
+.form-control {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  padding: 0 8px;
+  outline: none;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-lg);
+  corner-shape: superellipse(1.5);
+  color: var(--foreground);
+  background: var(--secondary);
+}
+
+.form-control::placeholder {
+  color: var(--muted-foreground);
+}
+
+.form-control[type=&quot;file&quot;] {
+  padding: 0;
+  overflow: hidden;
+  cursor: var(--cursor-interaction, pointer);
+}
+
+.form-control[type=&quot;file&quot;]::file-selector-button {
+  min-height: 26px;
+  margin-right: 8px;
+  padding: 0 8px;
+  border: 0;
+  border-right: 1px solid var(--input);
+  color: var(--secondary-foreground);
+  background: var(--secondary);
+  cursor: inherit;
+  font: inherit;
+}
+
+.form-control[type=&quot;file&quot;]:not(:disabled):hover::file-selector-button {
+  background: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.form-control-color[type=&quot;color&quot;] {
+  width: 40px;
+  height: 28px;
+  padding: 3px;
+  cursor: var(--cursor-interaction, pointer);
+}
+
+.form-control-color[type=&quot;color&quot;]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.form-control-color[type=&quot;color&quot;]::-webkit-color-swatch {
+  border: 0;
+  border-radius: calc(var(--radius-lg) - 4px);
+  corner-shape: superellipse(1.5);
+}
+
+textarea.form-control {
+  height: auto;
+  min-height: 72px;
+  padding: 8px 10px;
+  resize: vertical;
+}
+
+.form-control:focus-visible {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.form-control:disabled,
+.form-select:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.form-select {
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  margin: 0;
+  padding: 0 32px 0 8px;
+  outline: none;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-lg);
+  corner-shape: superellipse(1.5);
+  color: var(--foreground);
+  background-color: var(--secondary);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted-foreground) 50%),
+    linear-gradient(135deg, var(--muted-foreground) 50%, transparent 50%);
+  background-position:
+    calc(100% - 14px) 50%,
+    calc(100% - 10px) 50%;
+  background-repeat: no-repeat;
+  background-size: 4px 4px;
+  cursor: var(--cursor-interaction, default);
+}
+
+.form-select:not(:disabled):hover {
+  background-color: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.form-select:focus-visible {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.form-check {
+  display: flex;
+  min-height: 20px;
+  align-items: center;
+  gap: 6px;
+}
+
+.form-check-input {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  margin: 0;
+  border: 1px solid var(--input);
+  color: var(--primary-foreground);
+  background-color: transparent;
+  cursor: var(--cursor-interaction, default);
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    box-shadow 150ms;
+}
+
+.form-check:not(.form-switch) .form-check-input[type=&quot;checkbox&quot;] {
+  border-color: var(--input);
+  border-radius: var(--radius-sm);
+  corner-shape: superellipse(1.5);
+  background-color: var(--secondary);
+  box-shadow: var(--shadow-sm);
+}
+
+.form-check:not(.form-switch)
+  .form-check-input:not(:disabled):not(:checked):hover {
+  background-color: var(--card);
+}
+
+.form-check:not(.form-switch) .form-check-input[type=&quot;checkbox&quot;]:checked {
+  border-color: var(--primary);
+  background-color: var(--primary);
+}
+
+.form-check:not(.form-switch)
+  .form-check-input[type=&quot;checkbox&quot;]:checked::before {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--primary-foreground);
+  content: &quot;&quot;;
+  mask: var(--checkmark-image) center / 12px 12px no-repeat;
+}
+
+.form-check-input[type=&quot;radio&quot;] {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-full);
+}
+
+.form-check-input[type=&quot;radio&quot;]:checked {
+  border: 2px solid var(--primary);
+  background:
+    radial-gradient(circle, var(--primary-foreground) 0 2.5px, transparent 3px),
+    var(--primary);
+}
+
+.form-check:not(.form-switch) .form-check-input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.form-check:not(.form-switch) .form-check-input:disabled {
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.form-check:not(.form-switch) .form-check-input:disabled + .form-check-label {
+  cursor: not-allowed;
+}
+
+.form-switch .form-check-input:disabled,
+.form-switch .form-check-input:disabled + .form-check-label {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.form-check-label {
+  color: var(--foreground);
+  cursor: var(--cursor-interaction, default);
+}
+
+.form-switch .form-check-input {
+  position: relative;
+  width: 32px;
+  height: 20px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  box-shadow: none;
+  transition: background-color 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.form-switch .form-check-input::before {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 1px solid light-dark(var(--primary-foreground), var(--foreground));
+  border-radius: var(--radius-full);
+  background: light-dark(var(--primary-foreground), var(--foreground));
+  box-shadow: var(--shadow-sm);
+  content: &quot;&quot;;
+  transform: translate(2px, -50%);
+  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.form-switch .form-check-input:checked {
+  background: var(--primary);
+}
+
+.form-switch .form-check-input:checked::before {
+  transform: translate(14px, -50%);
+}
+
+.form-switch .form-check-input:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+.form-range {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 28px;
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  outline: none;
+  border: 0;
+  accent-color: var(--primary);
+  background: linear-gradient(
+      color-mix(in srgb, var(--foreground) 7%, transparent),
+      color-mix(in srgb, var(--foreground) 7%, transparent)
+    )
+    center / 100% 2px no-repeat;
+}
+
+.form-range::-webkit-slider-runnable-track {
+  height: 28px;
+  background: transparent;
+}
+
+.form-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: light-dark(var(--primary-foreground), var(--foreground));
+}
+
+.form-range:focus-visible::-webkit-slider-thumb {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.form-range::-moz-range-track {
+  height: 28px;
+  background: transparent;
+}
+
+.form-range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: light-dark(var(--primary-foreground), var(--foreground));
+}
+
+.form-range:focus-visible::-moz-range-thumb {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.form-range:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.btn:not(.btn-primary, .viz-tile):is(
+    [aria-pressed=&quot;true&quot;],
+    [aria-selected=&quot;true&quot;],
+    .is-selected
+  ) {
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+
+.btn.viz-tile:is([aria-pressed=&quot;true&quot;], [aria-selected=&quot;true&quot;], .is-selected) {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+#widget &gt; svg {
+  width: 100%;
+}
+
+.text-warning,
+.text-destructive {
+  color: var(--destructive);
+}
+
+html&gt;body{padding:0}&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div id=&quot;cinnamon-deep-explorer&quot;&gt;
+  &lt;style&gt;
+    #cinnamon-deep-explorer { color: var(--foreground); }
+    #cinnamon-deep-explorer .summary-grid { margin-bottom: 1rem; }
+    #cinnamon-deep-explorer .section { margin-top: 1.25rem; }
+    #cinnamon-deep-explorer .coverage-row { display: grid; grid-template-columns: minmax(9rem, 1.2fr) 3fr auto; gap: .65rem; align-items: center; margin: .5rem 0; }
+    #cinnamon-deep-explorer .coverage-track { height: .65rem; background: color-mix(in srgb, var(--muted) 70%, transparent); border-radius: 999px; overflow: hidden; }
+    #cinnamon-deep-explorer .coverage-fill { height: 100%; background: var(--viz-series-1); border-radius: inherit; }
+    #cinnamon-deep-explorer .detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem 1.25rem; }
+    #cinnamon-deep-explorer .detail-grid dt { color: var(--muted-foreground); margin-bottom: .2rem; }
+    #cinnamon-deep-explorer .detail-grid dd { margin: 0; }
+    #cinnamon-deep-explorer .detail-wide { grid-column: 1 / -1; }
+    #cinnamon-deep-explorer .result-button { text-align: left; }
+    #cinnamon-deep-explorer .calculator-output { margin-top: .75rem; }
+    #cinnamon-deep-explorer .calculator-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
+    #cinnamon-deep-explorer .quality-track { display: inline-block; width: 4.5rem; height: .45rem; margin-right: .4rem; background: color-mix(in srgb, var(--muted) 70%, transparent); border-radius: 999px; vertical-align: middle; overflow: hidden; }
+    #cinnamon-deep-explorer .quality-fill { display: block; height: 100%; background: var(--viz-series-2); }
+    @media (max-width: 640px) {
+      #cinnamon-deep-explorer .coverage-row { grid-template-columns: 1fr auto; }
+      #cinnamon-deep-explorer .coverage-track { grid-column: 1 / -1; grid-row: 2; }
+      #cinnamon-deep-explorer .detail-grid, #cinnamon-deep-explorer .calculator-fields { grid-template-columns: 1fr; }
+      #cinnamon-deep-explorer .detail-wide { grid-column: auto; }
+    }
+  &lt;/style&gt;
+
+  &lt;div class=&quot;viz-grid summary-grid&quot; aria-label=&quot;研究证据摘要&quot;&gt;
+    &lt;div class=&quot;card viz-stat&quot;&gt;&lt;span class=&quot;text-muted&quot;&gt;研究记录&lt;/span&gt;&lt;strong class=&quot;viz-stat-value&quot; id=&quot;ce-total&quot;&gt;27&lt;/strong&gt;&lt;span class=&quot;text-small text-muted&quot;&gt;逐项证据台账&lt;/span&gt;&lt;/div&gt;
+    &lt;div class=&quot;card viz-stat&quot;&gt;&lt;span class=&quot;text-muted&quot;&gt;原始研究 / 官方来源&lt;/span&gt;&lt;strong class=&quot;viz-stat-value&quot; id=&quot;ce-primary&quot;&gt;14&lt;/strong&gt;&lt;span class=&quot;text-small text-muted&quot;&gt;不含厂商页与零售页&lt;/span&gt;&lt;/div&gt;
+    &lt;div class=&quot;card viz-stat&quot;&gt;&lt;span class=&quot;text-muted&quot;&gt;直接证据&lt;/span&gt;&lt;strong class=&quot;viz-stat-value&quot; id=&quot;ce-direct&quot;&gt;12&lt;/strong&gt;&lt;span class=&quot;text-small text-muted&quot;&gt;对目标问题直接适用&lt;/span&gt;&lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;div class=&quot;viz-controls&quot; aria-label=&quot;证据筛选&quot;&gt;
+    &lt;label class=&quot;form-label&quot;&gt;关键词
+      &lt;input id=&quot;ce-search&quot; class=&quot;form-control&quot; type=&quot;search&quot; placeholder=&quot;题名、结论、局限或研究编号&quot;&gt;
+    &lt;/label&gt;
+    &lt;label class=&quot;form-label&quot;&gt;证据域
+      &lt;select id=&quot;ce-domain&quot; class=&quot;form-select&quot;&gt;&lt;option value=&quot;&quot;&gt;全部证据域&lt;/option&gt;&lt;/select&gt;
+    &lt;/label&gt;
+    &lt;label class=&quot;form-label&quot;&gt;对象
+      &lt;select id=&quot;ce-compound&quot; class=&quot;form-select&quot;&gt;&lt;option value=&quot;&quot;&gt;全部对象&lt;/option&gt;&lt;/select&gt;
+    &lt;/label&gt;
+    &lt;label class=&quot;form-label&quot;&gt;直接性
+      &lt;select id=&quot;ce-directness&quot; class=&quot;form-select&quot;&gt;
+        &lt;option value=&quot;&quot;&gt;全部直接性&lt;/option&gt;&lt;option value=&quot;direct&quot;&gt;直接&lt;/option&gt;&lt;option value=&quot;partially_direct&quot;&gt;部分直接&lt;/option&gt;&lt;option value=&quot;indirect&quot;&gt;间接&lt;/option&gt;
+      &lt;/select&gt;
+    &lt;/label&gt;
+    &lt;label class=&quot;form-label&quot;&gt;排序
+      &lt;select id=&quot;ce-sort&quot; class=&quot;form-select&quot;&gt;&lt;option value=&quot;quality&quot;&gt;质量分降序&lt;/option&gt;&lt;option value=&quot;year&quot;&gt;年份降序&lt;/option&gt;&lt;option value=&quot;domain&quot;&gt;证据域&lt;/option&gt;&lt;/select&gt;
+    &lt;/label&gt;
+    &lt;button type=&quot;button&quot; class=&quot;btn&quot; id=&quot;ce-export&quot;&gt;&lt;i data-lucide=&quot;download&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt; 导出筛选结果&lt;/button&gt;
+  &lt;/div&gt;
+
+  &lt;section class=&quot;section&quot; aria-labelledby=&quot;ce-coverage-title&quot;&gt;
+    &lt;h2 id=&quot;ce-coverage-title&quot;&gt;筛选后的证据覆盖&lt;/h2&gt;
+    &lt;div id=&quot;ce-coverage&quot; role=&quot;img&quot; aria-label=&quot;各证据域记录数量&quot;&gt;&lt;/div&gt;
+  &lt;/section&gt;
+
+  &lt;section class=&quot;section&quot; aria-labelledby=&quot;ce-results-title&quot;&gt;
+    &lt;div class=&quot;viz-row&quot;&gt;&lt;h2 id=&quot;ce-results-title&quot;&gt;证据记录&lt;/h2&gt;&lt;span class=&quot;viz-badge&quot; id=&quot;ce-count&quot;&gt;27 条&lt;/span&gt;&lt;/div&gt;
+    &lt;div class=&quot;table-responsive&quot;&gt;
+      &lt;table class=&quot;table table-sm&quot;&gt;
+        &lt;thead&gt;&lt;tr&gt;&lt;th&gt;年份&lt;/th&gt;&lt;th&gt;证据域&lt;/th&gt;&lt;th&gt;研究&lt;/th&gt;&lt;th class=&quot;text-end&quot;&gt;质量&lt;/th&gt;&lt;th&gt;&lt;span class=&quot;sr-only&quot;&gt;操作&lt;/span&gt;&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+        &lt;tbody id=&quot;ce-rows&quot;&gt;&lt;/tbody&gt;
+      &lt;/table&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+
+  &lt;section class=&quot;card section&quot; id=&quot;ce-detail&quot; aria-live=&quot;polite&quot; aria-labelledby=&quot;ce-detail-title&quot;&gt;
+    &lt;div class=&quot;viz-row&quot;&gt;&lt;h2 id=&quot;ce-detail-title&quot;&gt;研究详情&lt;/h2&gt;&lt;span class=&quot;viz-badge&quot; id=&quot;ce-detail-id&quot;&gt;&lt;/span&gt;&lt;/div&gt;
+    &lt;h3 id=&quot;ce-detail-citation&quot;&gt;&lt;/h3&gt;
+    &lt;dl class=&quot;detail-grid&quot;&gt;
+      &lt;div&gt;&lt;dt&gt;研究设计&lt;/dt&gt;&lt;dd id=&quot;ce-detail-design&quot;&gt;&lt;/dd&gt;&lt;/div&gt;
+      &lt;div&gt;&lt;dt&gt;样本量&lt;/dt&gt;&lt;dd id=&quot;ce-detail-sample&quot;&gt;&lt;/dd&gt;&lt;/div&gt;
+      &lt;div&gt;&lt;dt&gt;剂量 / 暴露&lt;/dt&gt;&lt;dd id=&quot;ce-detail-dose&quot;&gt;&lt;/dd&gt;&lt;/div&gt;
+      &lt;div&gt;&lt;dt&gt;终点&lt;/dt&gt;&lt;dd id=&quot;ce-detail-endpoint&quot;&gt;&lt;/dd&gt;&lt;/div&gt;
+      &lt;div class=&quot;detail-wide&quot;&gt;&lt;dt&gt;主要结果&lt;/dt&gt;&lt;dd id=&quot;ce-detail-result&quot;&gt;&lt;/dd&gt;&lt;/div&gt;
+      &lt;div class=&quot;detail-wide&quot;&gt;&lt;dt&gt;统计结果&lt;/dt&gt;&lt;dd id=&quot;ce-detail-stat&quot;&gt;&lt;/dd&gt;&lt;/div&gt;
+      &lt;div&gt;&lt;dt&gt;证据等级&lt;/dt&gt;&lt;dd id=&quot;ce-detail-level&quot;&gt;&lt;/dd&gt;&lt;/div&gt;
+      &lt;div&gt;&lt;dt&gt;直接性 / 偏倚风险 / 全文状态&lt;/dt&gt;&lt;dd id=&quot;ce-detail-appraisal&quot;&gt;&lt;/dd&gt;&lt;/div&gt;
+      &lt;div class=&quot;detail-wide&quot;&gt;&lt;dt&gt;关键局限&lt;/dt&gt;&lt;dd id=&quot;ce-detail-limitation&quot;&gt;&lt;/dd&gt;&lt;/div&gt;
+    &lt;/dl&gt;
+    &lt;a id=&quot;ce-detail-source&quot; class=&quot;btn&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;&gt;&lt;i data-lucide=&quot;external-link&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt; 打开主要来源&lt;/a&gt;
+  &lt;/section&gt;
+
+  &lt;section class=&quot;section&quot; aria-labelledby=&quot;ce-calc-title&quot;&gt;
+    &lt;h2 id=&quot;ce-calc-title&quot;&gt;可调边界&lt;/h2&gt;
+    &lt;div class=&quot;viz-grid&quot;&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;h3&gt;香豆素每日暴露&lt;/h3&gt;
+        &lt;div class=&quot;calculator-fields&quot;&gt;
+          &lt;label class=&quot;form-label&quot;&gt;体重（kg）&lt;input id=&quot;ce-weight&quot; class=&quot;form-control&quot; type=&quot;number&quot; min=&quot;20&quot; max=&quot;200&quot; step=&quot;1&quot; value=&quot;60&quot;&gt;&lt;/label&gt;
+          &lt;label class=&quot;form-label&quot;&gt;提取物用量（mg/day）&lt;input id=&quot;ce-dose&quot; class=&quot;form-control&quot; type=&quot;number&quot; min=&quot;0&quot; step=&quot;50&quot; value=&quot;500&quot;&gt;&lt;/label&gt;
+          &lt;label class=&quot;form-label&quot;&gt;香豆素规格（ppm）&lt;input id=&quot;ce-ppm&quot; class=&quot;form-control&quot; type=&quot;number&quot; min=&quot;0&quot; step=&quot;10&quot; value=&quot;250&quot;&gt;&lt;/label&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;calculator-output&quot; id=&quot;ce-coumarin-output&quot; aria-live=&quot;polite&quot;&gt;&lt;/div&gt;
+        &lt;p class=&quot;text-small text-muted&quot;&gt;按 BfR TDI 0.1 mg/kg/day 机械比较；未扣除膳食背景，也不是中国成品限量结论。&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;h3&gt;1000 kg 干粉收率边界&lt;/h3&gt;
+        &lt;label class=&quot;form-label&quot; for=&quot;ce-yield&quot;&gt;总收率：&lt;strong id=&quot;ce-yield-value&quot;&gt;8.33%&lt;/strong&gt;&lt;/label&gt;
+        &lt;input id=&quot;ce-yield&quot; class=&quot;form-range&quot; type=&quot;range&quot; min=&quot;4.17&quot; max=&quot;10&quot; step=&quot;0.01&quot; value=&quot;8.33&quot;&gt;
+        &lt;div class=&quot;calculator-output&quot; id=&quot;ce-yield-output&quot; aria-live=&quot;polite&quot;&gt;&lt;/div&gt;
+        &lt;p class=&quot;text-small text-muted&quot;&gt;三次投水毛量按 18 L/kg 原料、单批 1,200 kg 参照；只表示专利实施例量级，不是已验证产能或成本。&lt;/p&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+
+  &lt;script&gt;
+    (() =&gt; {
+      const root = document.getElementById(&#x27;cinnamon-deep-explorer&#x27;);
+      const evidence = [
+        {id:&quot;QM-HE-2005&quot;,t:&quot;Authentication and quantitative analysis on the chemical profile of Cassia Bark by HPLC&quot;,y:2005,d:&quot;identity_and_quality&quot;,c:&quot;Cinnamaldehyde&quot;,l:&quot;analytical_primary&quot;,design:&quot;44-sample comparative RP-HPLC fingerprint and quantification&quot;,n:&quot;44 samples&quot;,dose:&quot;Analytical extraction; not a consumption study&quot;,end:&quot;Four quantified constituents and a five-peak fingerprint&quot;,res:&quot;C. cassia bark cinnamaldehyde was 13.01–56.93 mg/g; debarked cortex reached 93.83 mg/g, while several related-species adulterants were below 2.00 mg/g.&quot;,stat:&quot;Ranges reported; inferential statistics were not reported on the abstract page.&quot;,dir:&quot;direct&quot;,rob:&quot;some_concerns&quot;,ft:&quot;abstract_only&quot;,lim:&quot;The mixed sample set and methanol extraction cannot define a manufactured water- or ethanol-extract specification.&quot;,url:&quot;https://scholars.hkbu.edu.hk/en/publications/authentication-and-quantitative-analysis-on-the-chemical-profile--3/&quot;,q:.499},
+        {id:&quot;QM-MA-2018&quot;,t:&quot;Chemical Fingerprinting and Quantification of Chinese Cinnamomi Cortex by UHPLC coupled with chemometrics&quot;,y:2018,d:&quot;identity_and_quality&quot;,c:&quot;whole_extract&quot;,l:&quot;analytical_primary&quot;,design:&quot;Validated UPLC-DAD fingerprint, LC-MS identification and chemometrics&quot;,n:&quot;42 samples&quot;,dose:&quot;Analytical extraction; not a consumption study&quot;,end:&quot;12 fingerprint peaks, 7 identified peaks and 11 quantified analytes&quot;,res:&quot;A 12-peak fingerprint with 11-analyte quantification separated source-related chemical profiles; reported method bias was below 5%.&quot;,stat:&quot;Precision, accuracy, LOD, LOQ and recovery were evaluated; chemometric clustering was reported.&quot;,dir:&quot;direct&quot;,rob:&quot;low&quot;,ft:&quot;full_text&quot;,lim:&quot;The study evaluates raw bark analytical extracts, not a selected industrial process or biological efficacy.&quot;,url:&quot;https://pmc.ncbi.nlm.nih.gov/articles/PMC6225467/&quot;,q:.780},
+        {id:&quot;PROCESS-LI-2024-CA&quot;,t:&quot;Evaluation of different drying methods on the quality of Cinnamomum cassia barks&quot;,y:2024,d:&quot;content_and_process&quot;,c:&quot;Cinnamaldehyde&quot;,l:&quot;process_primary&quot;,design:&quot;Fourteen-method drying comparison with triplicate HPLC and AHP&quot;,n:&quot;14 drying conditions; triplicate HPLC&quot;,dose:&quot;Two 25 mL methanol sonications per 0.5 g dried powder&quot;,end:&quot;Essential oil, four Q-markers, ash, appearance and drying efficiency&quot;,res:&quot;Four-marker total ranged 11.19–30.23 mg/g; 45°C drying gave 25.73 mg/g cinnamaldehyde and 30.23 mg/g total markers.&quot;,stat:&quot;Between-method differences reported; 45°C AHP score 9.00 and drying rate 48.35%.&quot;,dir:&quot;direct&quot;,rob:&quot;some_concerns&quot;,ft:&quot;full_text&quot;,lim:&quot;Narrow biological source and subjective AHP weights; methanol assay values are not dry-extract yields.&quot;,url:&quot;https://pmc.ncbi.nlm.nih.gov/articles/PMC11305288/&quot;,q:.590},
+        {id:&quot;PROCESS-LI-2024-COU&quot;,t:&quot;Evaluation of drying methods: coumarin result&quot;,y:2024,d:&quot;content_and_process&quot;,c:&quot;Coumarin&quot;,l:&quot;process_primary&quot;,design:&quot;Fourteen-method drying comparison with HPLC&quot;,n:&quot;14 conditions; triplicate HPLC&quot;,dose:&quot;Process exposure, not human dose&quot;,end:&quot;Coumarin content&quot;,res:&quot;Shade drying had 0.06 mg/g coumarin and 45°C drying had 0.05 mg/g in this material.&quot;,stat:&quot;Between-method differences reported.&quot;,dir:&quot;direct&quot;,rob:&quot;some_concerns&quot;,ft:&quot;full_text&quot;,lim:&quot;One biological source cannot characterize supply-chain extremes.&quot;,url:&quot;https://pmc.ncbi.nlm.nih.gov/articles/PMC11305288/&quot;,q:.590},
+        {id:&quot;QUALITY-FRONTIERS-2024&quot;,t:&quot;Exploring genetic diversity and population structure in Cinnamomum cassia&quot;,y:2024,d:&quot;content_and_process&quot;,c:&quot;whole_extract&quot;,l:&quot;analytical_primary&quot;,design:&quot;Germplasm diversity, HPLC profiling and population analysis&quot;,n:&quot;See full text; not transcribed in ledger&quot;,dose:&quot;Not applicable&quot;,end:&quot;Volatile oil and four components with genetic structure&quot;,res:&quot;Chemical quality varied among germplasm, tree parts and bark characteristics, including within nominal batches.&quot;,stat:&quot;Multivariate and population analyses reported in full text.&quot;,dir:&quot;direct&quot;,rob:&quot;some_concerns&quot;,ft:&quot;full_text&quot;,lim:&quot;Germplasm associations do not predict industrial extraction recovery by themselves.&quot;,url:&quot;https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2024.1374648/full&quot;,q:.640},
+        {id:&quot;CONTENT-SINGH-2019&quot;,t:&quot;Identification of low coumarin Cinnamomum cassia genotypes from South India&quot;,y:2019,d:&quot;content_and_process&quot;,c:&quot;Coumarin&quot;,l:&quot;analytical_primary&quot;,design:&quot;Small provenance comparison with chemical analysis&quot;,n:&quot;3 trees&quot;,dose:&quot;Not applicable&quot;,end:&quot;Coumarin and cinnamaldehyde&quot;,res:&quot;All three trees had coumarin below 100 mg/kg dry bark with comparatively high cinnamaldehyde.&quot;,stat:&quot;Descriptive comparison.&quot;,dir:&quot;direct&quot;,rob:&quot;high&quot;,ft:&quot;full_text&quot;,lim:&quot;Three trees from one region create severe sampling and external-validity limitations.&quot;,url:&quot;https://updatepublishing.com/journal/index.php/josac/article/view/5743&quot;,q:.429},
+        {id:&quot;CONTENT-WANG-2013&quot;,t:&quot;Cassia Cinnamon as a Source of Coumarin in Foods and Supplements&quot;,y:2013,d:&quot;safety&quot;,c:&quot;Coumarin&quot;,l:&quot;analytical_primary&quot;,design:&quot;Validated UPLC-UV/MS retail survey&quot;,n:&quot;See article; not transcribed in ledger&quot;,dose:&quot;Product-dependent dietary exposure&quot;,end:&quot;Coumarin identity and concentration&quot;,res:&quot;C. verum contained trace coumarin, whereas cassia-group species and products could contain substantial amounts.&quot;,stat:&quot;Quantitative analytical results reported in article.&quot;,dir:&quot;partially_direct&quot;,rob:&quot;some_concerns&quot;,ft:&quot;abstract_only&quot;,lim:&quot;US retail products and multiple cassia species do not define the target Chinese bark lot.&quot;,url:&quot;https://pubs.acs.org/doi/10.1021/jf4005862&quot;,q:.359},
+        {id:&quot;CLIN-COCHRANE-2012&quot;,t:&quot;Cinnamon for diabetes mellitus&quot;,y:2012,d:&quot;efficacy&quot;,c:&quot;whole_extract&quot;,l:&quot;systematic_review&quot;,design:&quot;Systematic review of randomized controlled trials&quot;,n:&quot;10 trials; 577 participants&quot;,dose:&quot;Mean 2 g/day oral cinnamon&quot;,end:&quot;Fasting glucose, HbA1c, insulin, postprandial glucose and clinical outcomes&quot;,res:&quot;Fasting-glucose evidence was inconclusive and no significant HbA1c, insulin or postprandial-glucose advantage was found.&quot;,stat:&quot;All but two trials had high or unclear overall bias domains; pooled estimates did not establish benefit.&quot;,dir:&quot;partially_direct&quot;,rob:&quot;high&quot;,ft:&quot;abstract_only&quot;,lim:&quot;Search ended in 2012 and products were chemically heterogeneous, but the review exposes standardization and bias problems.&quot;,url:&quot;https://pubmed.ncbi.nlm.nih.gov/22972104/&quot;,q:.309},
+        {id:&quot;CLIN-META-2024&quot;,t:&quot;Effects of cinnamon supplementation on metabolic biomarkers in type 2 diabetes&quot;,y:2024,d:&quot;efficacy&quot;,c:&quot;whole_extract&quot;,l:&quot;meta_analysis&quot;,design:&quot;Systematic review and random-effects meta-analysis with GRADE&quot;,n:&quot;28 RCTs; 3054 participants&quot;,dose:&quot;Heterogeneous; subgrouped at ≤2 g/day and &gt;2 g/day&quot;,end:&quot;Glucose, HbA1c, HOMA-IR, lipids and BMI&quot;,res:&quot;Pooled fasting glucose and HbA1c favored cinnamon, but most glycemic and lipid outcomes had very high heterogeneity.&quot;,stat:&quot;FBG WMD -15.26 mg/dL (95% CI -22.23 to -8.30; I² 88%); HbA1c WMD -0.56 (95% CI -0.99 to -0.13; I² 94%).&quot;,dir:&quot;partially_direct&quot;,rob:&quot;some_concerns&quot;,ft:&quot;abstract_only&quot;,lim:&quot;Species, chemistry, product form and dose are heterogeneous; high I² weakens product-specific prediction.&quot;,url:&quot;https://pubmed.ncbi.nlm.nih.gov/38917435/&quot;,q:.461},
+        {id:&quot;CLIN-ZELICHA-2024&quot;,t:&quot;Cinnamon spice and continuously monitored glycemic response in prediabetes&quot;,y:2024,d:&quot;efficacy&quot;,c:&quot;whole_extract&quot;,l:&quot;randomized_controlled_trial&quot;,design:&quot;Randomized double-blind placebo-controlled crossover trial&quot;,n:&quot;18 participants; 694 follow-up days&quot;,dose:&quot;4 g/day&quot;,end:&quot;Continuous 24-hour glucose and oral-glucose-tolerance outcomes&quot;,res:&quot;The cinnamon phase had lower 24-hour glucose and lower glucose peaks than placebo; GI symptoms did not differ.&quot;,stat:&quot;66,624 observations; mixed-model 24-hour glucose p&lt;0.001; peak difference p=0.027.&quot;,dir:&quot;indirect&quot;,rob:&quot;some_concerns&quot;,ft:&quot;abstract_only&quot;,lim:&quot;Small sample, short duration, undefined marker exposure and no basis for assigning effect to cinnamaldehyde.&quot;,url:&quot;https://pubmed.ncbi.nlm.nih.gov/38290699/&quot;,q:.242},
+        {id:&quot;CLIN-CRAWFORD-2013&quot;,t:&quot;Effects of Cinnamomum cassia on blood glucose&quot;,y:2013,d:&quot;efficacy&quot;,c:&quot;whole_extract&quot;,l:&quot;controlled_human_trial&quot;,design:&quot;Small controlled intervention following a diet-control phase&quot;,n:&quot;18 participants&quot;,dose:&quot;1000 mg/day&quot;,end:&quot;Blood glucose&quot;,res:&quot;The cinnamon group was reported to decrease blood glucose by about 30 mg/dL.&quot;,stat:&quot;Very small sample; abstract reports p=3.915×10^-10 without sufficient design detail.&quot;,dir:&quot;partially_direct&quot;,rob:&quot;high&quot;,ft:&quot;abstract_only&quot;,lim:&quot;Insufficiently described allocation, outcome handling and chemistry make the effect estimate fragile.&quot;,url:&quot;https://pubmed.ncbi.nlm.nih.gov/23882151/&quot;,q:.253},
+        {id:&quot;CLIN-RACHID-2022&quot;,t:&quot;Aqueous Cinnamon Extract and postprandial glycemia in type 2 diabetes&quot;,y:2022,d:&quot;efficacy&quot;,c:&quot;whole_extract&quot;,l:&quot;randomized_controlled_trial&quot;,design:&quot;Randomized acute oral-glucose-tolerance controlled trial&quot;,n:&quot;36 participants; 18 per group&quot;,dose:&quot;6 g cinnamon per 100 mL water once&quot;,end:&quot;Glucose iAUC, maximum glucose and glucose variation&quot;,res:&quot;No significant difference was found for incremental AUC, maximum glucose or glucose variation.&quot;,stat:&quot;iAUC p=0.834; maximum glucose p=0.527; variation p=0.873.&quot;,dir:&quot;indirect&quot;,rob:&quot;some_concerns&quot;,ft:&quot;full_text&quot;,lim:&quot;Other species, acute design and small sample; demonstrates formulation dependence.&quot;,url:&quot;https://pubmed.ncbi.nlm.nih.gov/35458138/&quot;,q:.310},
+        {id:&quot;DEV-NCT02942056&quot;,t:&quot;Cinnamon cassia on diabetes control and cardiometabolic risk factors&quot;,y:2019,d:&quot;commercial&quot;,c:&quot;whole_extract&quot;,l:&quot;trial_registry&quot;,design:&quot;Withdrawn randomized-trial registry record&quot;,n:&quot;Planned; no participants enrolled for evaluable efficacy&quot;,dose:&quot;Planned 2.25 g/day&quot;,end:&quot;Glycemic and cardiometabolic outcomes&quot;,res:&quot;Withdrawn because appropriate funding or standardized manufacturing for cinnamon tablets could not be obtained.&quot;,stat:&quot;No efficacy result.&quot;,dir:&quot;direct&quot;,rob:&quot;not_applicable&quot;,ft:&quot;official_full_text&quot;,lim:&quot;A withdrawn trial cannot support efficacy and the operational context may not generalize.&quot;,url:&quot;https://clinicaltrials.gov/study/NCT02942056&quot;,q:.225},
+        {id:&quot;ACT-GUNAWARDENA-2015&quot;,t:&quot;Anti-inflammatory activity of cinnamon extracts&quot;,y:2015,d:&quot;efficacy&quot;,c:&quot;Cinnamaldehyde&quot;,l:&quot;cell&quot;,design:&quot;Comparative in-vitro activity-guided analysis&quot;,n:&quot;Experimental replicates not transcribed&quot;,dose:&quot;Concentration series reported in article&quot;,end:&quot;Inflammatory mediators including NO and TNF-alpha&quot;,res:&quot;E-cinnamaldehyde and o-methoxycinnamaldehyde were among the most potent constituents in the macrophage system.&quot;,stat:&quot;Concentration-response results reported in article.&quot;,dir:&quot;partially_direct&quot;,rob:&quot;some_concerns&quot;,ft:&quot;abstract_only&quot;,lim:&quot;Cell activity does not establish human efficacy, oral exposure, topical tolerability or whole-extract contribution.&quot;,url:&quot;https://pubmed.ncbi.nlm.nih.gov/25629927/&quot;,q:.147},
+        {id:&quot;ACT-ANDERSON-2004&quot;,t:&quot;Type-A cinnamon polymers with insulin-like biological activity&quot;,y:2004,d:&quot;efficacy&quot;,c:&quot;Type-A procyanidin oligomers&quot;,l:&quot;cell&quot;,design:&quot;Bioactivity-guided isolation with NMR and MS characterization&quot;,n:&quot;Two trimers and one tetramer isolated&quot;,dose:&quot;Concentration-dependent in-vitro testing&quot;,end:&quot;Insulin-dependent glucose metabolism and antioxidant activity&quot;,res:&quot;Water-soluble polymers increased in-vitro insulin-dependent glucose metabolism roughly 20-fold; MS/NMR supported type-A trimers and a tetramer.&quot;,stat:&quot;Magnitude reported in abstract; human effect estimate not applicable.&quot;,dir:&quot;indirect&quot;,rob:&quot;some_concerns&quot;,ft:&quot;abstract_only&quot;,lim:&quot;Incomplete species attribution and an in-vitro assay do not establish clinical efficacy, dose, bioavailability or safety.&quot;,url:&quot;https://pubmed.ncbi.nlm.nih.gov/14709014/&quot;,q:.086},
+        {id:&quot;ACT-LIAO-2012&quot;,t:&quot;Anti-inflammatory activities of Cinnamomum cassia constituents&quot;,y:2012,d:&quot;efficacy&quot;,c:&quot;Cinnamaldehyde&quot;,l:&quot;animal&quot;,design:&quot;Cell assays plus carrageenan-induced mouse paw-oedema model&quot;,n:&quot;See article; not transcribed&quot;,dose:&quot;See article; not transcribed&quot;,end:&quot;NO, TNF-alpha, PGE2, iNOS/COX-2/NF-kappaB and paw oedema&quot;,res:&quot;Cinnamaldehyde reduced inflammatory readouts in cells and the acute mouse model.&quot;,stat:&quot;Statistically significant readouts reported in article.&quot;,dir:&quot;partially_direct&quot;,rob:&quot;some_concerns&quot;,ft:&quot;abstract_only&quot;,lim:&quot;Acute models and incomplete exposure translation provide no direct human efficacy threshold.&quot;,url:&quot;https://pubmed.ncbi.nlm.nih.gov/22536283/&quot;,q:.221},
+        {id:&quot;ADME-KUMAR-2025&quot;,t:&quot;Bioaccessibility, metabolic clearance and receptor interactions of cinnamaldehyde&quot;,y:2025,d:&quot;safety&quot;,c:&quot;Cinnamaldehyde&quot;,l:&quot;cell&quot;,design:&quot;In-vitro bioaccessibility, metabolism and enzyme/receptor interaction study&quot;,n:&quot;Experimental systems; not human participants&quot;,dose:&quot;Concentration-response in vitro&quot;,end:&quot;Bioaccessibility, metabolic clearance, PXR/AhR and CYP activity&quot;,res:&quot;Cinnamaldehyde was rapidly oxidized to cinnamic acid; in-vitro CYP2C9 and CYP1A2 inhibition was observed.&quot;,stat:&quot;Concentration-response findings; clinical interaction magnitude unknown.&quot;,dir:&quot;partially_direct&quot;,rob:&quot;some_concerns&quot;,ft:&quot;abstract_only&quot;,lim:&quot;In-vitro systems do not establish human pharmacokinetics or drug interactions at product doses.&quot;,url:&quot;https://pubmed.ncbi.nlm.nih.gov/39845339/&quot;,q:.147},
+        {id:&quot;SAFETY-NTP-TR514&quot;,t:&quot;NTP toxicology studies of trans-cinnamaldehyde&quot;,y:2004,d:&quot;safety&quot;,c:&quot;Cinnamaldehyde&quot;,l:&quot;official_risk_assessment&quot;,design:&quot;Two-year rodent feed toxicology and carcinogenicity studies&quot;,n:&quot;Official report groups; see full report&quot;,dose:&quot;Dietary exposure levels defined in TR-514&quot;,end:&quot;Survival, pathology and lesions&quot;,res:&quot;NTP reported no evidence of carcinogenic activity under tested conditions, with non-neoplastic findings evaluated in the report.&quot;,stat:&quot;Full dose-group pathology analyses in official report.&quot;,dir:&quot;partially_direct&quot;,rob:&quot;low&quot;,ft:&quot;official_full_text&quot;,lim:&quot;Rodent isolated-compound studies do not replace target-extract or human-use safety assessment.&quot;,url:&quot;https://ntp.niehs.nih.gov/publications/reports/tr/tr514&quot;,q:.648},
+        {id:&quot;SAFETY-BFR-COUMARIN&quot;,t:&quot;BfR FAQ on coumarin in cinnamon and foods&quot;,y:2024,d:&quot;safety&quot;,c:&quot;Coumarin&quot;,l:&quot;official_risk_assessment&quot;,design:&quot;Official toxicological risk communication and monitoring synthesis&quot;,n:&quot;Not applicable&quot;,dose:&quot;TDI 0.1 mg/kg body weight/day&quot;,end:&quot;Potential liver injury and TDI exceedance&quot;,res:&quot;BfR retains a TDI of 0.1 mg/kg/day and warns cassia cinnamon can cause exceedance depending on concentration and intake.&quot;,stat:&quot;Risk threshold, not a clinical effect estimate.&quot;,dir:&quot;direct&quot;,rob:&quot;low&quot;,ft:&quot;official_full_text&quot;,lim:&quot;EU/German context does not replace China-specific review; TDI allocation must include background diet.&quot;,url:&quot;https://www.bfr.bund.de/cm/349/faq-on-coumarin-in-cinnamon-and-other-foods.pdf&quot;,q:.900},
+        {id:&quot;SAFETY-SCCS-ALLERGENS&quot;,t:&quot;SCCS fragrance allergen opinion tables&quot;,y:2012,d:&quot;safety&quot;,c:&quot;whole_extract&quot;,l:&quot;official_risk_assessment&quot;,design:&quot;Official scientific opinion on established contact allergens&quot;,n:&quot;Not applicable&quot;,dose:&quot;Finished-product dermal exposure dependent&quot;,end:&quot;Human contact allergy&quot;,res:&quot;Cinnamal, cinnamyl alcohol and coumarin are listed among established human fragrance contact allergens.&quot;,stat:&quot;Hazard opinion; not a product-specific effect estimate.&quot;,dir:&quot;direct&quot;,rob:&quot;low&quot;,ft:&quot;official_full_text&quot;,lim:&quot;Hazard identification does not give a safe concentration for the target cosmetic formula.&quot;,url:&quot;https://ec.europa.eu/health/scientific_committees/opinions_layman/perfume-allergies/en/figtableboxes/table-13-5.htm&quot;,q:.900},
+        {id:&quot;REG-CN-HEALTH-2023&quot;,t:&quot;中国允许保健食品声称的保健功能目录（2023）&quot;,y:2023,d:&quot;regulatory&quot;,c:&quot;project_level&quot;,l:&quot;official_regulation&quot;,design:&quot;Official joint announcement and technical evaluation documents&quot;,n:&quot;Not applicable&quot;,dose:&quot;Product-specific&quot;,end:&quot;Permitted function and evaluation framework&quot;,res:&quot;The catalogue includes“有助于维持血糖健康水平”; the evaluation method defines an evidence framework.&quot;,stat:&quot;Not applicable.&quot;,dir:&quot;direct&quot;,rob:&quot;not_applicable&quot;,ft:&quot;official_full_text&quot;,lim:&quot;Function matching is necessary but insufficient; formula, dose, safety, control and tests remain product-specific.&quot;,url:&quot;https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/tssps/art/2023/art_491d5c9de75e425c8cd0203027af1d93.html&quot;,q:.855},
+        {id:&quot;REG-CN-FOOD-2002&quot;,t:&quot;既是食品又是药品的物品名单&quot;,y:2002,d:&quot;regulatory&quot;,c:&quot;project_level&quot;,l:&quot;official_regulation&quot;,design:&quot;Official historical material-list notice&quot;,n:&quot;Not applicable&quot;,dose:&quot;Product-specific&quot;,end:&quot;Inclusion of 肉桂&quot;,res:&quot;肉桂 appears in the official list of materials traditionally used as both food and medicine.&quot;,stat:&quot;Not applicable.&quot;,dir:&quot;partially_direct&quot;,rob:&quot;not_applicable&quot;,ft:&quot;official_full_text&quot;,lim:&quot;The list does not automatically cover every concentrated extract, daily dose, claim or process.&quot;,url:&quot;https://www.nhc.gov.cn/wjw/gfxwj/200203/5e9768a72af64db89acb45fe30a810af.shtml&quot;,q:.616},
+        {id:&quot;REG-CN-COSMETIC-2025&quot;,t:&quot;NMPA Announcement No. 61 of 2025 on IECIC administration&quot;,y:2025,d:&quot;regulatory&quot;,c:&quot;project_level&quot;,l:&quot;official_regulation&quot;,design:&quot;Official regulatory announcement&quot;,n:&quot;Not applicable&quot;,dose:&quot;Product-specific&quot;,end:&quot;Current inventory-management approach&quot;,res:&quot;NMPA moved the inventory to dynamic management; exact ingredient entry and historical-use level must be checked.&quot;,stat:&quot;Not applicable.&quot;,dir:&quot;direct&quot;,rob:&quot;not_applicable&quot;,ft:&quot;official_full_text&quot;,lim:&quot;The exact current cinnamon extract entry and intended function have not yet been verified in the live inventory.&quot;,url:&quot;https://english.nmpa.gov.cn/2025-07/21/c_1118071.htm&quot;,q:.855},
+        {id:&quot;PAT-US8304000&quot;,t:&quot;US8304000B2 Process for preparing water extract of cinnamon&quot;,y:2012,d:&quot;patent&quot;,c:&quot;whole_extract&quot;,l:&quot;patent&quot;,design:&quot;Patent process disclosure with 1,200 kg example&quot;,n:&quot;One detailed example plus comparisons&quot;,dose:&quot;Three water extractions at 8:1, 6:1 and 4:1; each boiled 1 h&quot;,end:&quot;Dry yield, solubility, cinnamaldehyde, coumarin and polymers&quot;,res:&quot;1,200 kg bark yielded 100–120 kg powder without tubular centrifugation and 50–110 kg with it; comparison coumarin was 0.66%, 0.60% and 0.29%.&quot;,stat:&quot;Applicant examples; no independent statistical validation.&quot;,dir:&quot;direct&quot;,rob:&quot;high&quot;,ft:&quot;full_text&quot;,lim:&quot;Patent examples do not establish reproducibility, freedom to operate, economics or clinical performance.&quot;,url:&quot;https://patents.google.com/patent/US8304000B2/en&quot;,q:.165},
+        {id:&quot;PAT-US9861610&quot;,t:&quot;US9861610B2 Selective extraction of cinnamon polyphenols and procyanidins&quot;,y:2018,d:&quot;patent&quot;,c:&quot;Type-A procyanidin oligomers&quot;,l:&quot;patent&quot;,design:&quot;Patent process and composition disclosure&quot;,n:&quot;Patent examples&quot;,dose:&quot;Multi-step extraction, purification and concentration&quot;,end:&quot;Polyphenols, type-A/B procyanidins, coumarin reduction and stability&quot;,res:&quot;Claims high-polyphenol, procyanidin-enriched water-soluble compositions while reducing coumarin.&quot;,stat:&quot;Applicant disclosures; no independent clinical validation.&quot;,dir:&quot;partially_direct&quot;,rob:&quot;high&quot;,ft:&quot;full_text&quot;,lim:&quot;Broad claims do not prove a C. cassia batch specification, market demand or freedom to operate.&quot;,url:&quot;https://patents.google.com/patent/US9861610B2/en&quot;,q:.119},
+        {id:&quot;COMM-PROCYNCI-2026&quot;,t:&quot;procynCi decoumarinated cinnamon extract product page&quot;,y:2026,d:&quot;commercial&quot;,c:&quot;Type-A procyanidin oligomers&quot;,l:&quot;company_claim&quot;,design:&quot;Manufacturer product/specification page&quot;,n:&quot;Not applicable&quot;,dose:&quot;Product-dependent&quot;,end:&quot;Claimed coumarin, polyphenol and procyanidin specification&quot;,res:&quot;Manufacturer claims coumarin NMT 250 ppm, polyphenols above 40% and procyanidins above 6%.&quot;,stat:&quot;No independent batch distribution or market data supplied.&quot;,dir:&quot;partially_direct&quot;,rob:&quot;high&quot;,ft:&quot;landing_page_only&quot;,lim:&quot;COAs, test methods, sales, pricing and China status were not independently verified.&quot;,url:&quot;https://www.akay-group.com/procynci-usa-patented-cinnamon-extract-supplement-improved-efficacy&quot;,q:.039},
+        {id:&quot;COMM-CINSULIN-2026&quot;,t:&quot;CinSulin water-soluble cinnamon extract product listing&quot;,y:2026,d:&quot;commercial&quot;,c:&quot;Type-A procyanidin oligomers&quot;,l:&quot;company_claim&quot;,design:&quot;Retail product listing&quot;,n:&quot;Not applicable&quot;,dose:&quot;500 mg extract per listed capsule&quot;,end:&quot;Product form and claimed type-A polymer standardization&quot;,res:&quot;The listing identifies a 500 mg water-soluble bark extract standardized to 2% type-A polymers.&quot;,stat:&quot;No independent verification.&quot;,dir:&quot;indirect&quot;,rob:&quot;high&quot;,ft:&quot;landing_page_only&quot;,lim:&quot;Different species and a retailer page; no sales, price normalization, COA or independent quality verification.&quot;,url:&quot;https://alchepharma.com/products/cinnamon-ft-cinnulin-pf&quot;,q:.023}
+      ];
+      const domainLabels = {identity_and_quality:&quot;身份与质量&quot;,content_and_process:&quot;含量与工艺&quot;,efficacy:&quot;功效&quot;,safety:&quot;安全&quot;,regulatory:&quot;法规&quot;,commercial:&quot;商业&quot;,patent:&quot;专利&quot;};
+      const directLabels = {direct:&quot;直接&quot;,partially_direct:&quot;部分直接&quot;,indirect:&quot;间接&quot;};
+      const els = Object.fromEntries([&#x27;search&#x27;,&#x27;domain&#x27;,&#x27;compound&#x27;,&#x27;directness&#x27;,&#x27;sort&#x27;,&#x27;rows&#x27;,&#x27;count&#x27;,&#x27;coverage&#x27;,&#x27;export&#x27;].map(k =&gt; [k, root.querySelector(&#x27;#ce-&#x27; + k)]));
+      let filtered = evidence.slice();
+      function optionize(select, values, labels) {
+        values.sort((a,b) =&gt; a.localeCompare(b)).forEach(value =&gt; { const option = document.createElement(&#x27;option&#x27;); option.value = value; option.textContent = labels?.[value] || value; select.appendChild(option); });
+      }
+      optionize(els.domain, [...new Set(evidence.map(x =&gt; x.d))], domainLabels);
+      optionize(els.compound, [...new Set(evidence.map(x =&gt; x.c))]);
+      function selectEvidence(item) {
+        root.querySelector(&#x27;#ce-detail-id&#x27;).textContent = item.id;
+        root.querySelector(&#x27;#ce-detail-citation&#x27;).textContent = `${item.y} · ${item.t}`;
+        root.querySelector(&#x27;#ce-detail-design&#x27;).textContent = item.design;
+        root.querySelector(&#x27;#ce-detail-sample&#x27;).textContent = item.n;
+        root.querySelector(&#x27;#ce-detail-dose&#x27;).textContent = item.dose;
+        root.querySelector(&#x27;#ce-detail-endpoint&#x27;).textContent = item.end;
+        root.querySelector(&#x27;#ce-detail-result&#x27;).textContent = item.res;
+        root.querySelector(&#x27;#ce-detail-stat&#x27;).textContent = item.stat;
+        root.querySelector(&#x27;#ce-detail-level&#x27;).textContent = item.l;
+        root.querySelector(&#x27;#ce-detail-appraisal&#x27;).textContent = `${directLabels[item.dir]} / ${item.rob} / ${item.ft} / 质量 ${item.q.toFixed(3)}`;
+        root.querySelector(&#x27;#ce-detail-limitation&#x27;).textContent = item.lim;
+        root.querySelector(&#x27;#ce-detail-source&#x27;).href = item.url;
+      }
+      function renderCoverage(items) {
+        const counts = Object.fromEntries(Object.keys(domainLabels).map(k =&gt; [k, items.filter(x =&gt; x.d === k).length]));
+        const max = Math.max(1, ...Object.values(counts));
+        els.coverage.innerHTML = Object.entries(counts).map(([key,count]) =&gt; `&lt;div class=&quot;coverage-row&quot;&gt;&lt;span&gt;${domainLabels[key]}&lt;/span&gt;&lt;div class=&quot;coverage-track&quot; aria-hidden=&quot;true&quot;&gt;&lt;div class=&quot;coverage-fill&quot; style=&quot;width:${count / max * 100}%&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;strong&gt;${count}&lt;/strong&gt;&lt;/div&gt;`).join(&#x27;&#x27;);
+        els.coverage.setAttribute(&#x27;aria-label&#x27;, Object.entries(counts).map(([key,count]) =&gt; `${domainLabels[key]} ${count} 条`).join(&#x27;；&#x27;));
+      }
+      function render() {
+        const term = els.search.value.trim().toLowerCase();
+        filtered = evidence.filter(x =&gt; (!term || [x.id,x.t,x.res,x.lim,x.design].join(&#x27; &#x27;).toLowerCase().includes(term)) &amp;&amp; (!els.domain.value || x.d === els.domain.value) &amp;&amp; (!els.compound.value || x.c === els.compound.value) &amp;&amp; (!els.directness.value || x.dir === els.directness.value));
+        if (els.sort.value === &#x27;quality&#x27;) filtered.sort((a,b) =&gt; b.q - a.q || b.y - a.y);
+        if (els.sort.value === &#x27;year&#x27;) filtered.sort((a,b) =&gt; b.y - a.y || b.q - a.q);
+        if (els.sort.value === &#x27;domain&#x27;) filtered.sort((a,b) =&gt; a.d.localeCompare(b.d) || b.q - a.q);
+        els.count.textContent = `${filtered.length} 条`;
+        els.rows.innerHTML = &#x27;&#x27;;
+        filtered.forEach(item =&gt; {
+          const row = document.createElement(&#x27;tr&#x27;);
+          row.innerHTML = `&lt;td class=&quot;text-nowrap&quot;&gt;${item.y}&lt;/td&gt;&lt;td&gt;${domainLabels[item.d]}&lt;/td&gt;&lt;td&gt;${item.t}&lt;/td&gt;&lt;td class=&quot;text-end text-nowrap&quot;&gt;&lt;span class=&quot;quality-track&quot; aria-hidden=&quot;true&quot;&gt;&lt;span class=&quot;quality-fill&quot; style=&quot;width:${item.q*100}%&quot;&gt;&lt;/span&gt;&lt;/span&gt;${item.q.toFixed(3)}&lt;/td&gt;&lt;td&gt;&lt;button type=&quot;button&quot; class=&quot;btn btn-ghost result-button&quot;&gt;查看&lt;/button&gt;&lt;/td&gt;`;
+          row.querySelector(&#x27;button&#x27;).addEventListener(&#x27;click&#x27;, () =&gt; { selectEvidence(item); root.querySelector(&#x27;#ce-detail&#x27;).scrollIntoView({behavior: matchMedia(&#x27;(prefers-reduced-motion: reduce)&#x27;).matches ? &#x27;auto&#x27; : &#x27;smooth&#x27;, block:&#x27;nearest&#x27;}); });
+          els.rows.appendChild(row);
+        });
+        if (!filtered.length) els.rows.innerHTML = &#x27;&lt;tr&gt;&lt;td colspan=&quot;5&quot;&gt;没有符合条件的证据记录。&lt;/td&gt;&lt;/tr&gt;&#x27;;
+        renderCoverage(filtered);
+      }
+      [els.search,els.domain,els.compound,els.directness,els.sort].forEach(el =&gt; el.addEventListener(el === els.search ? &#x27;input&#x27; : &#x27;change&#x27;, render));
+      els.export.addEventListener(&#x27;click&#x27;, () =&gt; {
+        const cells = [[&#x27;study_id&#x27;,&#x27;year&#x27;,&#x27;domain&#x27;,&#x27;compound&#x27;,&#x27;evidence_level&#x27;,&#x27;directness&#x27;,&#x27;quality&#x27;,&#x27;result&#x27;,&#x27;limitation&#x27;,&#x27;url&#x27;], ...filtered.map(x =&gt; [x.id,x.y,x.d,x.c,x.l,x.dir,x.q,x.res,x.lim,x.url])];
+        const csv = cells.map(row =&gt; row.map(v =&gt; `&quot;${String(v).replaceAll(&#x27;&quot;&#x27;,&#x27;&quot;&quot;&#x27;)}&quot;`).join(&#x27;,&#x27;)).join(&#x27;\r\n&#x27;);
+        const href = URL.createObjectURL(new Blob([&#x27;\ufeff&#x27; + csv], {type:&#x27;text/csv;charset=utf-8&#x27;}));
+        const link = document.createElement(&#x27;a&#x27;); link.href = href; link.download = &#x27;cinnamon-filtered-evidence.csv&#x27;; link.click(); URL.revokeObjectURL(href);
+      });
+      function updateCoumarin() {
+        const weight = Number(root.querySelector(&#x27;#ce-weight&#x27;).value) || 0;
+        const dose = Number(root.querySelector(&#x27;#ce-dose&#x27;).value) || 0;
+        const ppm = Number(root.querySelector(&#x27;#ce-ppm&#x27;).value) || 0;
+        const exposure = dose / 1e6 * ppm;
+        const tdi = weight * .1;
+        const pct = tdi ? exposure / tdi * 100 : 0;
+        root.querySelector(&#x27;#ce-coumarin-output&#x27;).innerHTML = `&lt;strong&gt;${exposure.toFixed(3)} mg/day&lt;/strong&gt;，占该体重 TDI 的 &lt;strong&gt;${pct.toFixed(1)}%&lt;/strong&gt;；剩余理论余量 ${(Math.max(0,tdi-exposure)).toFixed(3)} mg/day。`;
+      }
+      [&#x27;ce-weight&#x27;,&#x27;ce-dose&#x27;,&#x27;ce-ppm&#x27;].forEach(id =&gt; root.querySelector(&#x27;#&#x27;+id).addEventListener(&#x27;input&#x27;, updateCoumarin));
+      function updateYield() {
+        const yieldPct = Number(root.querySelector(&#x27;#ce-yield&#x27;).value);
+        const raw = 1000 / (yieldPct / 100);
+        const water = raw * 18;
+        const batches = Math.ceil(raw / 1200 - 0.001);
+        root.querySelector(&#x27;#ce-yield-value&#x27;).textContent = `${yieldPct.toFixed(2)}%`;
+        root.querySelector(&#x27;#ce-yield-output&#x27;).innerHTML = `原料约 &lt;strong&gt;${Math.round(raw).toLocaleString()} kg&lt;/strong&gt;；三次投水毛量约 &lt;strong&gt;${Math.round(water).toLocaleString()} L&lt;/strong&gt;；参照批次 &lt;strong&gt;${batches}&lt;/strong&gt; 批。`;
+      }
+      root.querySelector(&#x27;#ce-yield&#x27;).addEventListener(&#x27;input&#x27;, updateYield);
+      render(); selectEvidence(evidence.find(x =&gt; x.id === &#x27;CLIN-META-2024&#x27;)); updateCoumarin(); updateYield();
+      if (window.lucide) window.lucide.createIcons({attrs:{width:16,height:16}});
+    })();
+  &lt;/script&gt;
+&lt;/div&gt;
+
+&lt;script src=&quot;https://unpkg.com/@floating-ui/core@1.7.3/dist/floating-ui.core.umd.min.js&quot;&gt;&lt;/script&gt;
+&lt;script src=&quot;https://unpkg.com/@floating-ui/dom@1.7.4/dist/floating-ui.dom.umd.min.js&quot;&gt;&lt;/script&gt;
+&lt;script&gt;
+(() =&gt; {
+  if (window.FloatingUIDOM == null) {
+    return;
+  }
+  const { autoUpdate, computePosition, flip, offset, shift, size } =
+    window.FloatingUIDOM;
+  const tooltipPlacements = new Set([&quot;top&quot;, &quot;right&quot;, &quot;bottom&quot;, &quot;left&quot;]);
+  const tooltipId = `codex-visualization-tooltip-${
+    window.crypto?.randomUUID?.() ?? Date.now().toString(36)
+  }`;
+  const tooltipGap = 5;
+  const hoverDelay = 700;
+  const skipDelay = 300;
+  let activeTrigger = null;
+  let pendingTrigger = null;
+  let tooltip = null;
+  let openTimeout = null;
+  let autoUpdateCleanup = null;
+  let positionRequest = 0;
+  let skipDelayUntil = 0;
+
+  const getTrigger = (target) =&gt;
+    target?.nodeType === Node.ELEMENT_NODE
+      ? target.closest(&quot;[data-tooltip]&quot;)
+      : null;
+  const containsTarget = (trigger, target) =&gt;
+    target?.nodeType != null &amp;&amp; trigger.contains(target);
+  const getContent = (trigger) =&gt;
+    trigger.getAttribute(&quot;data-tooltip&quot;)?.trim() ?? &quot;&quot;;
+  const getPlacement = (trigger) =&gt; {
+    const placement = trigger.getAttribute(&quot;data-tooltip-placement&quot;);
+    return tooltipPlacements.has(placement) ? placement : &quot;top&quot;;
+  };
+  const getTooltip = () =&gt; {
+    if (tooltip == null) {
+      tooltip = document.createElement(&quot;div&quot;);
+      tooltip.id = tooltipId;
+      tooltip.className = &quot;tooltip&quot;;
+      tooltip.setAttribute(&quot;role&quot;, &quot;tooltip&quot;);
+    }
+    return tooltip;
+  };
+  const setDescribedBy = (trigger, described) =&gt; {
+    const ids = new Set(
+      (trigger.getAttribute(&quot;aria-describedby&quot;) ?? &quot;&quot;)
+        .split(/\s+/)
+        .filter(Boolean),
+    );
+    if (described) {
+      ids.add(tooltipId);
+    } else {
+      ids.delete(tooltipId);
+    }
+    if (ids.size === 0) {
+      trigger.removeAttribute(&quot;aria-describedby&quot;);
+    } else {
+      trigger.setAttribute(&quot;aria-describedby&quot;, [...ids].join(&quot; &quot;));
+    }
+  };
+  const clearOpenTimeout = () =&gt; {
+    if (openTimeout != null) {
+      window.clearTimeout(openTimeout);
+      openTimeout = null;
+    }
+    pendingTrigger = null;
+  };
+  const closeTooltip = (activateSkipDelay = true) =&gt; {
+    clearOpenTimeout();
+    positionRequest += 1;
+    autoUpdateCleanup?.();
+    autoUpdateCleanup = null;
+    if (activeTrigger == null) {
+      return;
+    }
+    setDescribedBy(activeTrigger, false);
+    activeTrigger = null;
+    tooltip?.remove();
+    if (activateSkipDelay) {
+      skipDelayUntil = Date.now() + skipDelay;
+    }
+  };
+  const updatePosition = (trigger, floating) =&gt; {
+    const request = ++positionRequest;
+    void computePosition(trigger, floating, {
+      middleware: [
+        offset(tooltipGap),
+        flip({ padding: tooltipGap }),
+        shift({ padding: tooltipGap }),
+        size({
+          padding: tooltipGap,
+          apply({ availableHeight, availableWidth, elements }) {
+            elements.floating.style.setProperty(
+              &quot;--tooltip-available-width&quot;,
+              `${Math.max(0, availableWidth)}px`,
+            );
+            elements.floating.style.setProperty(
+              &quot;--tooltip-available-height&quot;,
+              `${Math.max(0, availableHeight)}px`,
+            );
+          },
+        }),
+      ],
+      placement: getPlacement(trigger),
+      strategy: &quot;fixed&quot;,
+    })
+      .then(({ x, y }) =&gt; {
+        if (activeTrigger !== trigger || request !== positionRequest) {
+          return;
+        }
+        const scale = window.devicePixelRatio || 1;
+        floating.style.transform = `translate(${Math.round(x * scale) / scale}px, ${Math.round(y * scale) / scale}px)`;
+        floating.style.visibility = &quot;visible&quot;;
+      })
+      .catch(() =&gt; {
+        if (activeTrigger === trigger &amp;&amp; request === positionRequest) {
+          closeTooltip(false);
+        }
+      });
+  };
+  const openTooltip = (trigger) =&gt; {
+    const content = getContent(trigger);
+    if (!trigger.isConnected || content.length === 0) {
+      return;
+    }
+    clearOpenTimeout();
+    if (activeTrigger === trigger) {
+      return;
+    }
+    closeTooltip();
+    const floating = getTooltip();
+    floating.textContent = content;
+    floating.style.visibility = &quot;hidden&quot;;
+    floating.style.transform = &quot;translate(0, 0)&quot;;
+    document.body.appendChild(floating);
+    activeTrigger = trigger;
+    setDescribedBy(trigger, true);
+    autoUpdateCleanup = autoUpdate(trigger, floating, () =&gt; {
+      updatePosition(trigger, floating);
+    });
+  };
+  const requestOpen = (trigger, immediate = false) =&gt; {
+    if (
+      getContent(trigger).length === 0 ||
+      activeTrigger === trigger ||
+      pendingTrigger === trigger
+    ) {
+      return;
+    }
+    clearOpenTimeout();
+    pendingTrigger = trigger;
+    const delay =
+      immediate || activeTrigger != null || Date.now() &lt; skipDelayUntil
+        ? 0
+        : hoverDelay;
+    if (delay === 0) {
+      openTooltip(trigger);
+      return;
+    }
+    openTimeout = window.setTimeout(() =&gt; {
+      openTimeout = null;
+      pendingTrigger = null;
+      openTooltip(trigger);
+    }, delay);
+  };
+  const handlePointerOpen = (event) =&gt; {
+    if (event.pointerType === &quot;touch&quot;) {
+      return;
+    }
+    const trigger = getTrigger(event.target);
+    if (trigger == null || containsTarget(trigger, event.relatedTarget)) {
+      return;
+    }
+    requestOpen(trigger);
+  };
+  const handleLeave = (event) =&gt; {
+    const trigger = getTrigger(event.target);
+    if (trigger == null || containsTarget(trigger, event.relatedTarget)) {
+      return;
+    }
+    if (activeTrigger === trigger || pendingTrigger === trigger) {
+      closeTooltip();
+    }
+  };
+  const handleFocusIn = (event) =&gt; {
+    const trigger = getTrigger(event.target);
+    if (trigger?.matches(&quot;:focus-visible&quot;)) {
+      requestOpen(trigger, true);
+    }
+  };
+  const handleKeyDown = (event) =&gt; {
+    if (event.key === &quot;Escape&quot;) {
+      closeTooltip();
+    }
+  };
+  const handleContextMenu = (event) =&gt; {
+    const trigger = getTrigger(event.target);
+    if (activeTrigger === trigger || pendingTrigger === trigger) {
+      closeTooltip();
+    }
+  };
+  const destroy = () =&gt; {
+    closeTooltip(false);
+    document.removeEventListener(&quot;pointerover&quot;, handlePointerOpen);
+    document.removeEventListener(&quot;pointerout&quot;, handleLeave);
+    document.removeEventListener(&quot;focusin&quot;, handleFocusIn);
+    document.removeEventListener(&quot;focusout&quot;, handleLeave);
+    document.removeEventListener(&quot;keydown&quot;, handleKeyDown);
+    document.removeEventListener(&quot;contextmenu&quot;, handleContextMenu);
+    tooltip = null;
+  };
+
+  document.addEventListener(&quot;pointerover&quot;, handlePointerOpen);
+  document.addEventListener(&quot;pointerout&quot;, handleLeave);
+  document.addEventListener(&quot;focusin&quot;, handleFocusIn);
+  document.addEventListener(&quot;focusout&quot;, handleLeave);
+  document.addEventListener(&quot;keydown&quot;, handleKeyDown);
+  document.addEventListener(&quot;contextmenu&quot;, handleContextMenu);
+  window.addEventListener(&quot;pagehide&quot;, destroy, { once: true });
+})();
+&lt;/script&gt;
+&lt;script id=&quot;codex-visualization-lucide&quot; async src=&quot;https://unpkg.com/lucide@1.17.0/dist/umd/lucide.js&quot;&gt;&lt;/script&gt;
+&lt;script&gt;
+(() =&gt; {
+  const initialize = () =&gt; {
+    globalThis.lucide?.createIcons({ attrs: { width: 16, height: 16 } });
+  };
+  if (globalThis.lucide != null) {
+    initialize();
+    return;
+  }
+  document
+    .getElementById(&quot;codex-visualization-lucide&quot;)
+    ?.addEventListener(&quot;load&quot;, initialize, { once: true });
+})();
+&lt;/script&gt;
+
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe>
+</body>
+</html>

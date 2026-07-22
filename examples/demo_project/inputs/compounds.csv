@@ -1,0 +1,9 @@
+化合物名称,别名,来源类型,source_id,CAS号,PubChem,分子式,分子量,化学类别,needs_review
+Veridic acid,VA,experiment_detected,DEMO-LAB-001,,,,,phenolic acid,false
+Luminolide,,experiment_detected,DEMO-LAB-002,,,,,lactone,false
+Sylvanone,,user_provided,DEMO-USER-001,,,,,ketone,false
+Verdol glycoside,Verdol-G,user_provided,DEMO-USER-002,,,,,glycoside,false
+Verdol-G,,experiment_detected,DEMO-LAB-003,,,,,glycoside,false
+Phytolexin Q,,experiment_detected,DEMO-LAB-004,,,,,phytoalexin,false
+Unknown peak RT 5.43,,experiment_detected,DEMO-LAB-005,,,,,unknown,true
+

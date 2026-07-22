@@ -1,0 +1,50 @@
+metadata:
+  jurisdiction: China
+  as_of: 2026-07-21
+  official_source: https://www.samr.gov.cn/cms_files/filemanager/1647978232/attach/20239/18ab87cb32744e16bb2cbd6953ae272d.pdf
+  status: configured_from_official_2023_non_nutrient_health_function_catalog_recheck_before_filing
+allowed_health_functions:
+  - 有助于增强免疫力
+  - 有助于抗氧化
+  - 辅助改善记忆
+  - 缓解视觉疲劳
+  - 清咽润喉
+  - 有助于改善睡眠
+  - 缓解体力疲劳
+  - 耐缺氧
+  - 有助于控制体内脂肪
+  - 有助于改善骨密度
+  - 改善缺铁性贫血
+  - 有助于改善痤疮
+  - 有助于改善黄褐斑
+  - 有助于改善皮肤水份状况
+  - 有助于调节肠道菌群
+  - 有助于消化
+  - 有助于润肠通便
+  - 辅助保护胃粘膜
+  - 有助于维持血脂（胆固醇/甘油三酯）健康水平
+  - 有助于维持血糖健康水平
+  - 有助于维持血压健康水平
+  - 对化学性肝损伤有辅助保护作用
+  - 对电离辐射危害有辅助保护作用
+  - 有助于排铅
+cosmetic_claims:
+  - soothing
+  - antioxidant
+  - moisturizing
+  - barrier_repair
+  - brightening
+  - oil_control
+  - anti_wrinkle
+  - scalp_hair
+minimums:
+  health_food:
+    evidence_maturity: animal
+    requires_food_suitability: true
+    requires_safety_readiness: true
+    requires_standardization: true
+  cosmetic:
+    evidence_maturity: cell
+    requires_topical_safety: true
+    requires_standardization: true
+

@@ -1,0 +1,26 @@
+{
+  "canonical_name": "Cinnamyl alcohol",
+  "aliases": [
+    "cinnamic alcohol",
+    "肉桂醇"
+  ],
+  "source_types": [
+    "literature_reported",
+    "database_reported"
+  ],
+  "source_refs": [
+    "https://doi.org/10.1021/jf048116s",
+    "https://pubchem.ncbi.nlm.nih.gov/compound/5315892"
+  ],
+  "cas": "104-54-1",
+  "pubchem_cid": 5315892,
+  "formula": "C9H10O",
+  "molecular_weight": 134.17,
+  "chemical_class": "phenylpropanoid alcohol",
+  "needs_review": false,
+  "related_species_candidate": false,
+  "observations": [],
+  "rank": 6,
+  "overall_score": 4.88,
+  "evidence_confidence": 0.69
+}

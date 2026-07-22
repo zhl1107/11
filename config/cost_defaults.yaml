@@ -1,0 +1,33 @@
+model_status_when_critical_inputs_missing: information_insufficient
+default_target_output_kg: 1000
+scenario_factors:
+  conservative:
+    raw_material_price: 1.10
+    total_extract_yield: 0.90
+    marker_recovery: 0.90
+    solvent_price: 1.10
+    energy_price: 1.10
+    labor_rate: 1.05
+  baseline:
+    raw_material_price: 1.00
+    total_extract_yield: 1.00
+    marker_recovery: 1.00
+    solvent_price: 1.00
+    energy_price: 1.00
+    labor_rate: 1.00
+  optimistic:
+    raw_material_price: 0.92
+    total_extract_yield: 1.10
+    marker_recovery: 1.08
+    solvent_price: 0.95
+    energy_price: 0.95
+    labor_rate: 1.00
+critical_parameters:
+  - raw_marker_content_fraction
+  - raw_material_price_per_kg
+  - crude_extract_yield
+  - concentration_drying_yield
+  - total_extract_yield
+  - marker_recovery
+  - target_marker_content_fraction
+  - batch_raw_capacity_kg

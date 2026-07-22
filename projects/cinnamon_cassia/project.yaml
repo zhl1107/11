@@ -1,0 +1,21 @@
+project_name: 肉桂（Cinnamomum cassia）树皮 QMarker 初步调研
+research_as_of: 2026-07-21
+scope_notice: >-
+  用户仅提供“肉桂”。本项目暂按中国药材语境中的 Cinnamomum cassia Presl. 干燥树皮处理；
+  未指定的提取工艺、供应商、产品剂型和目标人群均不做事实假设。
+plant:
+  name: Cinnamomum cassia Presl.
+  common_name: 肉桂
+  part: dried stem bark
+  extraction_method: 未指定（原药材、水提、醇提和挥发油证据分层记录，不互相换算）
+input_files:
+  literature_candidates: inputs/literature_candidates.yaml
+  database_candidates: inputs/database_candidates.yaml
+  content_evidence: inputs/content_evidence.csv
+  activity_evidence: inputs/activity_evidence.json
+  commercial_evidence: inputs/commercial_evidence.yaml
+  search_log: inputs/search_log.yaml
+  study_evidence: inputs/study_evidence.yaml
+  compound_scores: inputs/compound_scores.csv
+  route_evidence: inputs/route_evidence.yaml
+  standardized_extract: inputs/standardized_extract.yaml
