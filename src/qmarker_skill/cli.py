@@ -81,7 +81,7 @@ def command_all(project: Path, *, skip_failed: bool = False) -> dict:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="qmarker", description="QMarker Research Skill v1")
+    parser = argparse.ArgumentParser(prog="qmarker", description="QMarker Research Skill v1.3.0")
     sub = parser.add_subparsers(dest="command", required=True)
     for name in ("inspect", "discover", "discovery-plan", "evidence", "score", "route", "economics", "report", "all", "next-task"):
         command = sub.add_parser(name)

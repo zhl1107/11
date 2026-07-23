@@ -33,7 +33,8 @@ def test_dedup_related_species_and_unknown(demo_project: Path) -> None:
     verdol = next(item for item in candidates if item["canonical_name"] == "Verdol glycoside")
     assert "Verdol-G" in verdol["aliases"]
     related = next(item for item in candidates if item["canonical_name"] == "Kinasein")
-    assert related["related_species_candidate"] is True
+    assert related["has_related_species_evidence"] is True
+    assert related["related_species_only_candidate"] is True
     unknown = next(item for item in candidates if item["canonical_name"].startswith("Unknown peak"))
     assert unknown["needs_review"] is True
 
@@ -48,4 +49,3 @@ def test_plant_only_project_starts(tmp_path: Path) -> None:
     candidates = discover_candidates(project)
     assert candidates == []
     assert (project / "outputs" / "candidate_search_plan.md").exists()
-

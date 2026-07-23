@@ -12,7 +12,7 @@ REQUIRED_FILES = {
     "identity.json", "content_evidence.csv", "study_evidence.csv", "commercial_evidence.csv", "technical_report.md", "commercial_report.md",
     "risk_register.csv", "judgement.md", "judgement.json",
 }
-VALIDATION_VERSION = 2
+VALIDATION_VERSION = 3
 RISK_FIELDS = {"category", "level", "rationale", "mitigation"}
 
 
@@ -38,7 +38,12 @@ def validate_compound_package(project: str | Path, compound_name: str, directory
     identity: dict[str, Any] = {}
     if (directory_path / "identity.json").exists():
         identity = json.loads((directory_path / "identity.json").read_text(encoding="utf-8"))
-    checks["identity_status_explicit"] = bool(identity) and "needs_review" in identity and "related_species_candidate" in identity
+    checks["identity_status_explicit"] = (
+        bool(identity)
+        and "needs_review" in identity
+        and "has_related_species_evidence" in identity
+        and "related_species_only_candidate" in identity
+    )
 
     content = _read_csv(directory_path / "content_evidence.csv") if (directory_path / "content_evidence.csv").exists() else []
     technical = (directory_path / "technical_report.md").read_text(encoding="utf-8") if (directory_path / "technical_report.md").exists() else ""

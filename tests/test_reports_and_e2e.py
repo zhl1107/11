@@ -66,6 +66,17 @@ def test_end_to_end_outputs(demo_project: Path, monkeypatch) -> None:
     assert "候选排名与逐项判断" in markdown
     assert "研究证据与主要参考来源" in markdown
     assert "charts/candidate_ranking.svg" in markdown
+    assert "最终项目决定" in markdown
+    final_judgement = json.loads((outputs / "final_judgement.json").read_text(encoding="utf-8"))
+    assert {
+        "score_based_project_recommendation",
+        "red_team_project_recommendation",
+        "final_project_decision",
+        "override_reasons",
+        "decision_changing_experiments",
+        "pause_or_stop_conditions",
+    } <= set(final_judgement)
+    assert final_judgement["candidate_red_team_results"]
 
     html = (outputs / "interactive_report.html").read_text(encoding="utf-8")
     assert "<!doctype html>" in html

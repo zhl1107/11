@@ -29,3 +29,8 @@ tri_state_values:
   - true
   - false
   - unknown
+search_status_values:
+  - not_researched
+  - search_incomplete
+  - searched_eligible_match
+  - searched_no_eligible_match

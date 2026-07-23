@@ -3,7 +3,7 @@ name: qmarker-research-skill
 description: Conduct auditable deep research for plant or plant-extract quality markers from sparse project information through candidate discovery, source-linked study and commercial evidence extraction, evidence-driven scoring, sequential Top-N dossiers, China health-food/cosmetic route triage, standardized-extract marker selection, and preliminary 1000 kg mass-balance economics. Use when Codex must research a botanical, processed omics/component table, Q-marker, standardized extract, commercialization route, safety/regulatory evidence, or extract production feasibility from CSV, XLSX, JSON, YAML, or Markdown without inventing missing evidence.
 ---
 
-# QMarker Research Skill v1
+# QMarker Research Skill v1.3.0
 
 Use Codex browsing for research and the bundled `qmarker` CLI for deterministic validation, normalization, scoring, gating, mass balance, workbooks, and packaging. Python does not browse. Never imply that a CLI command has searched the internet.
 
@@ -52,7 +52,7 @@ qmarker import-research --project <path> --kind search_log --file <file>
 
 1. Run `qmarker score --project <path>`.
 2. Inspect `automated_evidence_score`, `manual_expert_adjustment`, `final_score`, and `evidence_confidence` separately.
-3. Do not let efficacy records increase safety readiness. Safety uses safety evidence only; regulatory readiness uses official identity/status/pathway evidence only; commercial potential requires traceable commercial evidence.
+3. Do not let efficacy records increase safety readiness. Safety uses safety evidence only; regulatory readiness uses candidate-level official identity/status/pathway evidence only; commercial potential requires traceable commercial evidence. A current global regulatory framework never increases every candidate's score.
 4. Use `qmarker next-task --project <path>` to obtain the next candidate and its research plan.
 5. Complete and audit that candidate’s evidence, rerun scoring, then run `qmarker research --project <path> --compound "<name>"`.
 6. Check the task’s `validation` object in `outputs/task_queue.json`. Only `pass` becomes `completed`; failed packages become `needs_review`.
@@ -64,13 +64,14 @@ qmarker import-research --project <path> --kind search_log --file <file>
 
 1. Update a project override of `config/product_route_rules.yaml` only from a current official Chinese source. Save jurisdiction, official source, version/status, and retrieval/as-of date. Do not hard-code the number of allowed functions.
 2. Run `qmarker route --project <path>`. Interpret route gates as `true`, `false`, or `unknown`. Missing regulatory configuration must yield `regulatory_review_required`, never an automatic cosmetic fallback.
-3. Review marker suitability dimensions in `standardized_extract_specification.xlsx`: efficacy, QC, analytical, identity, and safety-control need. Overall rank does not select the primary efficacy marker.
+   Use `health_function_match_state` / `cosmetic_claim_match_state: false` only with `searched_no_eligible_match` and a traceable complete-search source; otherwise retain `unknown`.
+3. Review marker suitability dimensions in `standardized_extract_specification.xlsx`: route-specific efficacy and safety, QC, analytical, identity, and safety-control need. Overall rank does not select the primary efficacy marker. Require target-plant presence evidence, a traceable reference-standard source, and comparable multi-batch CV before crediting those dimensions.
 4. Run `qmarker economics --project <path>`. Preserve value source category, date, currency, and region. Accept only `decision_grade`, `pre_feasibility_estimate`, or `information_insufficient`.
 5. Stop the cost conclusion if mass balance or marker attainability fails. Do not output precise unit cost when critical inputs are missing.
 
 ### 6. Finalize
 
-After evidence imports and Top-N validation, run `qmarker report --project <path>` or `qmarker all --project <path>`. Review candidate sources and ranking, evidence audit, every compound `validation.json`, route gates, marker suitability, mass/cost checks, and `final_judgement.json`.
+After evidence imports and Top-N validation, run `qmarker report --project <path>` or `qmarker all --project <path>`. Review candidate sources and ranking, evidence audit, every compound `validation.json`, route gates, marker suitability, mass/cost checks, and the independent project-level fields in `final_judgement.json`.
 
 Interactive HTML and SVG are optional review aids. Do not spend research time polishing them, and never treat them as evidence.
 
@@ -99,6 +100,10 @@ qmarker all --project <path>
 - Accept CSV, XLSX, JSON, YAML, and Markdown; reject unsupported raw analytical files with guidance.
 - Never treat relative peak area as mass content or raw-plant content as extract content.
 - Never treat related-species data as direct target-plant evidence.
+- Distinguish `has_related_species_evidence` from `related_species_only_candidate`. Apply related-species caps only to the latter, and clear that state when direct target-plant evidence is added.
+- Treat `user_provided` as a research request, not proof of presence. Do not infer reference-standard availability from CAS, PubChem, or InChIKey.
+- Calculate batch mean, SD, CV, range, method comparability, and measurement-basis comparability before crediting stability.
+- Align primary efficacy markers with the final `target_route` and `target_function_or_claim`.
 - Treat docking, network pharmacology, database prediction, patents, and manufacturer claims as limited evidence of their actual type.
 - Do not invent literature, content, regulation, company, patent, price, demand, safety, or market data.
 - Keep demo records explicitly synthetic and never reuse them as real evidence.

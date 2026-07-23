@@ -17,8 +17,9 @@ from .utils import QMarkerError, as_bool, dump_json, slugify, write_csv, write_t
 
 
 DISCOVERY_FIELDS = [
-    "record_id", "compound_name", "canonical_name", "alias", "cas", "pubchem_cid", "formula",
-    "molecular_weight", "chemical_class", "source_type", "source_title", "source_id", "doi",
+    "record_id", "compound_name", "canonical_name", "alias", "inchikey", "cas", "pubchem_cid", "formula",
+    "molecular_weight", "chemical_class", "reference_standard_available", "reference_standard_supplier",
+    "reference_standard_grade", "reference_standard_source", "source_type", "source_title", "source_id", "doi",
     "source_url", "target_plant", "plant_part", "extraction_method", "is_direct_evidence",
     "is_related_species", "identity_confidence", "needs_review", "research_status", "accessed",
 ]

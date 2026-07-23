@@ -19,7 +19,7 @@ from .compound_normalization import name_key
 from .content_evidence import load_content_evidence
 from .deep_research import APPRAISAL_FIELDS, STUDY_FIELDS, load_appraised_evidence
 from .input_parser import load_project, record_list
-from .risk_and_judgement import build_judgement, build_risk_register
+from .risk_and_judgement import build_judgement, build_project_judgement, build_risk_register
 from .scoring import SCORE_FIELDS, load_ranking
 from .utils import QMarkerError, dump_json, markdown_value, slugify, write_csv, write_text
 from .xlsx_writer import build_workbook
@@ -537,6 +537,7 @@ def _detailed_markdown(project_path: Path, summary: dict[str, Any]) -> list[str]
     route = summary.get("route") or {}
     specification = summary.get("specification") or {}
     economics = summary.get("economics") or {}
+    project_judgement = summary.get("project_judgement") or {}
     plant = context["manifest"].get("plant") or {}
     project_name = context["manifest"].get("project_name") or "QMarker Research 项目"
     top = ranking[0] if ranking else None
@@ -671,10 +672,18 @@ def _detailed_markdown(project_path: Path, summary: dict[str, Any]) -> list[str]
             "",
             "## 8. 风险、审判与下一步",
             "",
-            "- 最有力的推进依据应来自同植物、同部位、目标工艺的身份与绝对含量数据，以及标准化成品的直接功效和安全证据；单成分机制不能自动替代提取物证据。",
-            "- 最脆弱的共同假设是把分析提取液、原药材或单成分研究直接外推到拟开发标准化提取物。",
-            "- 优先完成候选身份确认、目标工艺三批绝对定量、标志物回收率与质量守恒、成品安全限度及与目标功效相关的验证实验。",
-            "- 若身份无法唯一确认、规格无法稳定实现、标志物安全窗与建议摄入量冲突、物料守恒失败或法规路线不成立，应暂停或终止。",
+            f"- 基于评分的项目建议：`{_plain(project_judgement.get('score_based_project_recommendation'))}`。",
+            f"- 项目 red-team 建议：`{_plain(project_judgement.get('red_team_project_recommendation'))}`。",
+            f"- 最终项目决定：`{_plain(project_judgement.get('final_project_decision'))}`。",
+            f"- 推翻或限制原因：{_plain(project_judgement.get('override_reasons'))}。",
+            "",
+            "### 可改变决策的实验",
+            "",
+            *[f"- {item}" for item in project_judgement.get("decision_changing_experiments", [])],
+            "",
+            "### 暂停或终止条件",
+            "",
+            *[f"- {item}" for item in project_judgement.get("pause_or_stop_conditions", [])],
             "",
             "## 9. 交互式审阅入口",
             "",
@@ -712,6 +721,7 @@ def generate_detailed_docx(project: str | Path, summary: dict[str, Any]) -> Path
     route = summary.get("route") or {}
     specification = summary.get("specification") or {}
     economics = summary.get("economics") or {}
+    project_judgement = summary.get("project_judgement") or {}
     plant = context["manifest"].get("plant") or {}
     doc = Document()
     _configure_document(doc)
@@ -859,9 +869,16 @@ def generate_detailed_docx(project: str | Path, summary: dict[str, Any]) -> Path
         doc.add_paragraph("关键数据不足，因此未输出虚假精确的总成本或单位成本。")
 
     doc.add_heading("8. 风险、审判与下一步", level=1)
-    doc.add_paragraph("最脆弱的共同假设是把原植物、分析提取液、不同工艺提取物或单成分证据直接外推到拟开发的标准化提取物。评分排序不能解释为临床有效性或市场成功概率。")
-    doc.add_paragraph("优先完成候选身份确认、目标工艺三批绝对定量、标志物回收率与质量守恒、成品安全限度，以及标准化成品与目标功效的关联验证。")
-    doc.add_paragraph("身份无法唯一确认、目标规格无法稳定实现、标志物安全窗与建议摄入量冲突、物料守恒失败、直接功效证据不可重复或法规路线不成立时，应暂停或终止。")
+    _docx_labeled_paragraph(doc, "基于评分的项目建议：", project_judgement.get("score_based_project_recommendation"))
+    _docx_labeled_paragraph(doc, "项目 red-team 建议：", project_judgement.get("red_team_project_recommendation"))
+    _docx_labeled_paragraph(doc, "最终项目决定：", project_judgement.get("final_project_decision"))
+    _docx_labeled_paragraph(doc, "推翻或限制原因：", project_judgement.get("override_reasons"))
+    doc.add_heading("可改变决策的实验", level=2)
+    for item in project_judgement.get("decision_changing_experiments", []):
+        doc.add_paragraph(item, style="List Bullet")
+    doc.add_heading("暂停或终止条件", level=2)
+    for item in project_judgement.get("pause_or_stop_conditions", []):
+        doc.add_paragraph(item, style="List Bullet")
 
     doc.add_heading("9. 可视化与交互审阅", level=1)
     doc.add_paragraph("同目录的 final_project_report.md 引用 outputs/charts 下六幅可审阅 SVG 图；interactive_report.html 提供候选搜索、评分联动、研究筛选、证据展开、路线与成本查看及嵌入数据下载。")
@@ -883,34 +900,12 @@ def generate_final_reports(project: str | Path, summary: dict[str, Any]) -> tupl
     top = ranking[0] if ranking else {}
     route = summary.get("route") or {}
     judgement_path = project_path / "outputs" / "final_judgement.md"
-    judgement_lines = [
-        "# 最终审判意见",
-        "",
-        f"- 综合第一候选：{_plain(top.get('canonical_name'))}",
-        f"- 综合分：{_plain(top.get('overall_score'))} / 10；证据置信度：{float(top.get('evidence_confidence') or 0):.1%}",
-        f"- 产品路线：`{_plain(route.get('selected_route'))}`；总体建议：`{_plain(route.get('recommendation'), 'collect_more_evidence')}`",
-        "",
-        "## 最有力的支持证据",
-        "",
-        "以项目研究台账中同植物、同部位、目标基质且直接性较高的身份、绝对含量、功效和安全记录为准；详细记录及句后来源见最终详细报告和交互式报告。",
-        "",
-        "## 最脆弱的假设与可能过度解释",
-        "",
-        "最脆弱的共同假设是把原植物、分析提取液、不同工艺提取物或单成分证据直接外推到拟开发的标准化提取物。评分排序不能被解释为临床有效性或市场成功概率。",
-        "",
-        "## 最值得优先进行的实验",
-        "",
-        "优先完成候选身份确认、目标工艺三批绝对定量、标志物回收率与质量守恒、成品安全限度，以及标准化成品与目标功效的关联验证。",
-        "",
-        "## 暂停或终止条件",
-        "",
-        "身份无法唯一确认、目标规格无法稳定实现、标志物安全窗与建议摄入量冲突、物料守恒失败、直接功效证据不可重复或法规路线不成立时，应暂停或终止。",
-        "",
-        "## 最终建议",
-        "",
-        f"`{_plain(route.get('recommendation'), 'collect_more_evidence')}`",
-    ]
-    write_text(judgement_path, "\n".join(judgement_lines))
+    candidate_judgements = []
+    for path in sorted((project_path / "outputs" / "compounds").glob("*/judgement.json")):
+        try:
+            candidate_judgements.append(json.loads(path.read_text(encoding="utf-8")))
+        except (json.JSONDecodeError, OSError):
+            continue
     if top:
         candidates = load_candidates(project_path)
         candidate = next(row for row in candidates if row["canonical_name"] == top["canonical_name"])
@@ -919,7 +914,7 @@ def generate_final_reports(project: str | Path, summary: dict[str, Any]) -> tupl
         activity = activity_for_candidate(candidate, load_activity_evidence(project_path))
         commercial = _commercial_records(project_path, candidate["canonical_name"])
         studies = [row for row in load_appraised_evidence(project_path) if name_key(row.get("compound_name")) in keys]
-        final_judgement = build_judgement(
+        top_judgement = build_judgement(
             candidate,
             top,
             content,
@@ -930,36 +925,45 @@ def generate_final_reports(project: str | Path, summary: dict[str, Any]) -> tupl
             specification=summary.get("specification") or {},
             economics=summary.get("economics") or {},
         )
-        dump_json(project_path / "outputs" / "final_judgement.json", final_judgement)
-        write_text(
-            judgement_path,
-            "\n".join([
-                "# Final independent judgement",
-                "",
-                f"- Top candidate: {top['canonical_name']}",
-                f"- Score-based recommendation: `{final_judgement['score_based_recommendation']}`",
-                f"- Red-team recommendation: `{final_judgement['red_team_recommendation']}`",
-                f"- Final decision: `{final_judgement['final_decision']}`",
-                f"- Override reason: {markdown_value(final_judgement['override_reason'])}",
-                "",
-                "## Strongest support",
-                "",
-                final_judgement["strongest_support"],
-                "",
-                "## Weakest assumption and likely overinterpretation",
-                "",
-                final_judgement["weakest_assumption"],
-                final_judgement["possible_overinterpretation"],
-                "",
-                "## Priority experiment",
-                "",
-                final_judgement["priority_experiment"],
-                "",
-                "## Pause or stop conditions",
-                "",
-                final_judgement["pause_or_stop_conditions"],
-            ]),
-        )
+        if not any(item.get("compound_name") == top["canonical_name"] for item in candidate_judgements):
+            candidate_judgements.append(top_judgement)
+    final_judgement = build_project_judgement(
+        ranking,
+        candidate_judgements,
+        route,
+        summary.get("specification") or {},
+        summary.get("economics") or {},
+    )
+    dump_json(project_path / "outputs" / "final_judgement.json", final_judgement)
+    write_text(
+        judgement_path,
+        "\n".join([
+            "# 项目级独立审判",
+            "",
+            f"- 综合第一候选：{markdown_value(final_judgement.get('top_candidate'))}",
+            f"- 基于评分的项目建议：`{final_judgement['score_based_project_recommendation']}`",
+            f"- 项目 red-team 建议：`{final_judgement['red_team_project_recommendation']}`",
+            f"- 最终项目决定：`{final_judgement['final_project_decision']}`",
+            f"- 推翻或限制原因：{markdown_value(final_judgement['override_reasons'])}",
+            "",
+            "## 可改变决策的优先实验",
+            "",
+            *[f"- {item}" for item in final_judgement["decision_changing_experiments"]],
+            "",
+            "## 暂停或终止条件",
+            "",
+            *[f"- {item}" for item in final_judgement["pause_or_stop_conditions"]],
+            "",
+            "## 单成分 red-team 汇总",
+            "",
+            *[
+                f"- {item.get('compound_name')}: `{item.get('score_based_recommendation')}` → "
+                f"`{item.get('red_team_recommendation')}`；原因 {markdown_value(item.get('override_reason'))}"
+                for item in final_judgement["candidate_red_team_results"]
+            ],
+        ]),
+    )
+    summary = {**summary, "project_judgement": final_judgement}
     markdown_path = project_path / "outputs" / "final_project_report.md"
     write_text(markdown_path, "\n".join(_detailed_markdown(project_path, summary)))
     docx_path = generate_detailed_docx(project_path, summary)

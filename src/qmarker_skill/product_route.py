@@ -48,6 +48,44 @@ def _stated_state(evidence: dict[str, Any], key: str, inferred_sources: list[str
     return UNKNOWN, sources
 
 
+def _explicit_match_state(
+    evidence: dict[str, Any],
+    *,
+    state_key: str,
+    matches_key: str,
+    search_status_key: str,
+    permitted_matches: list[str],
+    framework_ready: bool = True,
+    framework_sources: list[str] | None = None,
+) -> tuple[str, list[str], str]:
+    source_map = evidence.get("evidence_sources") or {}
+    sources: list[str] = []
+    for key in (state_key, matches_key, search_status_key):
+        for source in _source_list(source_map.get(key)):
+            if source not in sources:
+                sources.append(source)
+    for source in framework_sources or []:
+        if source not in sources:
+            sources.append(source)
+    raw_state = evidence.get(state_key)
+    if isinstance(raw_state, bool):
+        explicit = TRUE if raw_state else FALSE
+    elif str(raw_state or "").strip().lower() in {TRUE, FALSE}:
+        explicit = str(raw_state).strip().lower()
+    else:
+        explicit = UNKNOWN
+    search_status = str(evidence.get(search_status_key) or "not_researched").strip().lower()
+    candidate_sources = [source for source in sources if source not in (framework_sources or [])]
+    if not framework_ready:
+        return UNKNOWN, sources, search_status
+    if explicit == TRUE:
+        return (TRUE if permitted_matches and candidate_sources else UNKNOWN), sources, search_status
+    if explicit == FALSE:
+        complete_negative = search_status == "searched_no_eligible_match" and bool(candidate_sources)
+        return (FALSE if complete_negative else UNKNOWN), sources, search_status
+    return UNKNOWN, sources, search_status
+
+
 def _route_status(checks: dict[str, str]) -> str:
     if checks and all(value == TRUE for value in checks.values()):
         return TRUE
@@ -86,14 +124,22 @@ def evaluate_product_route(project: str | Path) -> dict[str, Any]:
     health_matches = set(evidence.get("health_function_matches") or [])
     permitted_matches = sorted(allowed & health_matches)
     health_match_sources = _source_list((evidence.get("evidence_sources") or {}).get("health_function_matches"))
-    if regulatory_config_state == UNKNOWN:
-        function_state = UNKNOWN
-    elif permitted_matches and health_match_sources:
-        function_state = TRUE
-    elif health_matches and health_match_sources:
-        function_state = FALSE
-    else:
-        function_state = UNKNOWN
+    function_state, function_sources, health_search_status = _explicit_match_state(
+        evidence,
+        state_key="health_function_match_state",
+        matches_key="health_function_matches",
+        search_status_key="health_function_search_status",
+        permitted_matches=permitted_matches,
+        framework_ready=config_current,
+        framework_sources=config_sources,
+    )
+    if function_state == UNKNOWN and config_current:
+        if permitted_matches and health_match_sources:
+            function_state = TRUE
+        elif health_matches and not permitted_matches and health_match_sources:
+            # Backward-compatible explicit negative: named non-matching functions with a source.
+            function_state = FALSE
+        function_sources = [*config_sources, *health_match_sources]
 
     efficacy_sources = _study_sources(studies, "efficacy")
 
@@ -119,7 +165,7 @@ def evaluate_product_route(project: str | Path) -> dict[str, Any]:
     }
     health_evidence = {
         "regulatory_list_configured": config_sources,
-        "activity_matches_allowed_function": [*config_sources, *health_match_sources, *efficacy_sources],
+        "activity_matches_allowed_function": [*function_sources, *efficacy_sources],
         "evidence_maturity": maturity_sources,
         "food_suitability": food_sources,
         "safety_readiness": declared_safety_sources,
@@ -132,7 +178,19 @@ def evaluate_product_route(project: str | Path) -> dict[str, Any]:
     claimed_cosmetic = set(evidence.get("cosmetic_claim_matches") or [])
     cosmetic_matches = sorted(cosmetic_allowed & claimed_cosmetic)
     claim_sources = _source_list((evidence.get("evidence_sources") or {}).get("cosmetic_claim_matches"))
-    claim_state = TRUE if cosmetic_matches and claim_sources else FALSE if claimed_cosmetic and not cosmetic_matches and claim_sources else UNKNOWN
+    claim_state, claim_evidence_sources, cosmetic_search_status = _explicit_match_state(
+        evidence,
+        state_key="cosmetic_claim_match_state",
+        matches_key="cosmetic_claim_matches",
+        search_status_key="cosmetic_claim_search_status",
+        permitted_matches=cosmetic_matches,
+    )
+    if claim_state == UNKNOWN:
+        if cosmetic_matches and claim_sources:
+            claim_state = TRUE
+        elif claimed_cosmetic and not cosmetic_matches and claim_sources:
+            claim_state = FALSE
+        claim_evidence_sources = claim_sources
     cosmetic_minimums = rules.get("minimums", {}).get("cosmetic", {})
     if maturity_sources and maturity:
         cosmetic_maturity_state = TRUE if _maturity_at_least(maturity, str(cosmetic_minimums.get("evidence_maturity", "cell"))) else FALSE
@@ -147,7 +205,7 @@ def evaluate_product_route(project: str | Path) -> dict[str, Any]:
         "commercial_meaningful": commercial_state,
     }
     cosmetic_evidence = {
-        "claim_match": claim_sources,
+        "claim_match": claim_evidence_sources,
         "evidence_maturity": maturity_sources,
         "topical_safety": topical_sources,
         "standardization_feasible": standard_sources,
@@ -169,10 +227,24 @@ def evaluate_product_route(project: str | Path) -> dict[str, Any]:
     result = {
         "selected_route": route,
         "recommendation": recommendation,
-        "health_food": {"viable": health_viable, "matches": permitted_matches, "checks": health_checks, "evidence_sources": health_evidence},
-        "cosmetic": {"viable": cosmetic_viable, "matches": cosmetic_matches, "checks": cosmetic_checks, "evidence_sources": cosmetic_evidence},
+        "health_food": {
+            "viable": health_viable,
+            "matches": permitted_matches,
+            "function_match_state": function_state,
+            "function_search_status": health_search_status,
+            "checks": health_checks,
+            "evidence_sources": health_evidence,
+        },
+        "cosmetic": {
+            "viable": cosmetic_viable,
+            "matches": cosmetic_matches,
+            "claim_match_state": claim_state,
+            "claim_search_status": cosmetic_search_status,
+            "checks": cosmetic_checks,
+            "evidence_sources": cosmetic_evidence,
+        },
         "regulatory_config": metadata,
-        "logic_version": 2,
+        "logic_version": 3,
     }
     lines = [
         "# Product route report", "", f"- Selected route: `{route}`", f"- Recommendation: `{recommendation}`",

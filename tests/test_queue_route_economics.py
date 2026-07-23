@@ -121,6 +121,32 @@ def test_both_routes_explicitly_infeasible_become_research_only(demo_project: Pa
     assert result["selected_route"] == "research_only"
 
 
+def test_complete_sourced_search_with_no_match_is_false(demo_project: Path) -> None:
+    _write_route_case(demo_project, cosmetic_safety=True)
+    route_path = demo_project / "inputs" / "route_evidence.yaml"
+    evidence = yaml.safe_load(route_path.read_text(encoding="utf-8"))
+    evidence.update({
+        "health_function_matches": [],
+        "health_function_match_state": False,
+        "health_function_search_status": "searched_no_eligible_match",
+        "cosmetic_claim_matches": [],
+        "cosmetic_claim_match_state": False,
+        "cosmetic_claim_search_status": "searched_no_eligible_match",
+    })
+    evidence["evidence_sources"].update({
+        "health_function_match_state": ["https://example.org/health-review"],
+        "health_function_search_status": ["https://example.org/health-review"],
+        "cosmetic_claim_match_state": ["https://example.org/cosmetic-review"],
+        "cosmetic_claim_search_status": ["https://example.org/cosmetic-review"],
+    })
+    route_path.write_text(yaml.safe_dump(evidence, sort_keys=False), encoding="utf-8")
+    result = evaluate_product_route(demo_project)
+    assert result["health_food"]["function_match_state"] == "false"
+    assert result["cosmetic"]["claim_match_state"] == "false"
+    assert result["health_food"]["viable"] == "false"
+    assert result["cosmetic"]["viable"] == "false"
+
+
 def test_mass_balance_raw_requirement_cost_and_scenarios(demo_project: Path) -> None:
     economics = run_economics(demo_project)
     assert economics["estimate_status"] == "pre_feasibility_estimate"

@@ -22,3 +22,7 @@ evidence_rules:
   diminishing_returns: true
   efficacy_does_not_count_for_safety: true
   commercial_requires_traceable_source: true
+marker_selection:
+  batch_stability:
+    minimum_batches: 3
+    maximum_cv_percent: 15.0

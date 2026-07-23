@@ -112,13 +112,17 @@ def _build_specification(payload: dict[str, Any]) -> Workbook:
     markers = payload.get("markers") or []
     marker_fields = [
         "compound_name", "role", "recommended_min_fraction", "recommended_max_fraction", "analytical_method",
+        "target_route", "target_function_or_claim", "route_specific_efficacy_score", "route_specific_safety_score",
         "efficacy_marker_suitability", "quality_control_marker_suitability", "analytical_marker_suitability",
-        "identity_marker_suitability", "safety_marker_requirement", "selection_basis", "limitations",
+        "identity_marker_suitability", "safety_marker_requirement", "batch_stability", "selection_basis", "limitations",
     ]
     _write_table(wb.create_sheet("Markers"), markers, marker_fields, "Selected marker combination")
     assessments = payload.get("marker_assessments") or []
     assessment_fields = [
         "compound_name", "overall_rank", "present_in_target", "best_mass_fraction", "analytical_methods",
+        "chemical_identifier_available", "reference_standard_available", "reference_standard_supplier",
+        "reference_standard_grade", "reference_standard_source", "batch_stability", "target_route",
+        "target_function_or_claim", "route_specific_efficacy_score", "route_specific_safety_score",
         "efficacy_marker_suitability", "quality_control_marker_suitability", "analytical_marker_suitability",
         "identity_marker_suitability", "safety_marker_requirement", "limitations",
     ]

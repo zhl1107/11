@@ -132,8 +132,13 @@ def _auto_scores(
     direct = [row for row in sources if row.get("is_direct_evidence") and not row.get("is_related_species")]
     direct_types = {str(row.get("source_type")) for row in direct}
     if not sources:
-        direct_types = {item for item in candidate.get("source_types", []) if item in {"experiment_detected", "user_provided"}}
-    plant_score = _clamp((4.0 if "experiment_detected" in direct_types else 0.0) + (2.0 if "literature_reported" in direct_types else 0.0) + (1.2 if "database_reported" in direct_types else 0.0) + (1.0 if "user_provided" in direct_types else 0.0))
+        direct_types = {item for item in candidate.get("source_types", []) if item == "experiment_detected"}
+    plant_score = _clamp(
+        (4.0 if "experiment_detected" in direct_types else 0.0)
+        + (2.0 if "literature_reported" in direct_types else 0.0)
+        + (2.5 if direct_types & {"official_standard_reported", "pharmacopoeia_reported"} else 0.0)
+        + (1.2 if "database_reported" in direct_types else 0.0)
+    )
 
     quantitative = [row for row in content.get("records", []) if row.get("quantitative_mass_content")]
     current = [row for row in quantitative if row.get("evidence_level") == "current_project_measured"]
@@ -151,9 +156,17 @@ def _auto_scores(
 
     regulatory_score, regulatory_meta = _study_score(studies, "regulatory")
     metadata = regulatory_config.get("metadata", regulatory_config) if isinstance(regulatory_config, dict) else {}
-    official_current = bool(metadata.get("official_source") and metadata.get("as_of") and metadata.get("status") in {"current", "verified", "officially_verified"})
-    if official_current:
-        regulatory_score = max(regulatory_score, 5.5)
+    official_current = bool(
+        metadata.get("official_source")
+        and metadata.get("as_of")
+        and metadata.get("status") in {"current", "verified", "officially_verified"}
+    )
+    regulatory_meta["framework_current"] = official_current
+    regulatory_meta["framework_note"] = (
+        "The global framework is current but does not score candidate-level regulatory readiness."
+        if official_current
+        else "The global regulatory framework is not verified as current."
+    )
 
     commercial_studies = [row for row in studies if row.get("domain") in {"commercial", "patent"} and _sourced(row) and row.get("appraisal_status") != "insufficient"]
     topics = {str(row.get("topic") or row.get("observation_type") or "documented_observation") for row in commercial}
@@ -237,7 +250,7 @@ def score_candidates(project: str | Path) -> list[dict[str, Any]]:
             missing.append("traceable_commercial_evidence")
 
         confidence_cap = 1.0
-        if candidate.get("related_species_candidate"):
+        if candidate.get("related_species_only_candidate", candidate.get("related_species_candidate", False)):
             cap = caps["related_species_inferred"]
             scores["plant_and_extract_evidence"] = min(scores["plant_and_extract_evidence"], float(cap["plant_and_extract_evidence"]))
             confidence_cap = min(confidence_cap, float(cap["evidence_confidence"]))
@@ -305,7 +318,13 @@ def score_candidates(project: str | Path) -> list[dict[str, Any]]:
                 "deep_research_coverage": float(compound_audit.get("coverage", 0)) if compound_audit else None,
                 "deep_research_records": int(compound_audit.get("compound_specific_records", 0)) if compound_audit else None,
                 "needs_review": candidate.get("needs_review", False),
-                "related_species_candidate": candidate.get("related_species_candidate", False),
+                "has_related_species_evidence": candidate.get("has_related_species_evidence", False),
+                "related_species_only_candidate": candidate.get(
+                    "related_species_only_candidate", candidate.get("related_species_candidate", False)
+                ),
+                "related_species_candidate": candidate.get(
+                    "related_species_only_candidate", candidate.get("related_species_candidate", False)
+                ),
                 **diagnostics,
             }
         )
@@ -314,7 +333,13 @@ def score_candidates(project: str | Path) -> list[dict[str, Any]]:
         row["rank"] = index
     outputs = project_path / "outputs"
     dump_json(outputs / "candidate_ranking.json", ranking)
-    fields = ["rank", "canonical_name", *SCORE_FIELDS, "safety_readiness", "regulatory_readiness", "automated_evidence_score", "manual_expert_adjustment", "final_score", "overall_score", "evidence_confidence", "recommendation", "deep_research_coverage", "deep_research_records", "missing_information", "needs_review", "related_species_candidate"]
+    fields = [
+        "rank", "canonical_name", *SCORE_FIELDS, "safety_readiness", "regulatory_readiness",
+        "automated_evidence_score", "manual_expert_adjustment", "final_score", "overall_score",
+        "evidence_confidence", "recommendation", "deep_research_coverage", "deep_research_records",
+        "missing_information", "needs_review", "has_related_species_evidence",
+        "related_species_only_candidate", "related_species_candidate",
+    ]
     write_csv(outputs / "candidate_ranking.csv", ranking, fields)
     return ranking
 

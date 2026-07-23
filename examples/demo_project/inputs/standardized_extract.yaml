@@ -1,5 +1,7 @@
 product_name: Verdantia ficta leaf standardized extract (synthetic demo)
 target_extract_yield: 0.20
+target_route: cosmetic
+target_function_or_claim: soothing
 markers:
   - compound_name: Veridic acid
     role: primary_efficacy_marker
@@ -23,4 +25,3 @@ basic_quality_controls:
   - microbial_limits
   - heavy_metals
   - pesticide_residues
-
