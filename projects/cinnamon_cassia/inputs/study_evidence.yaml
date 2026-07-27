@@ -186,6 +186,9 @@ records:
     year: 2012
     url: https://pubmed.ncbi.nlm.nih.gov/22972104/
     domain: efficacy
+    function_id: HF20
+    official_function_name: 有助于维持血糖健康水平
+    function_evidence_role: direct_function_evidence
     compound_name: whole_extract
     plant_species: predominantly Cinnamomum cassia; formulations heterogeneous
     plant_part: bark-derived monopreparations
@@ -212,6 +215,9 @@ records:
     year: 2024
     url: https://pubmed.ncbi.nlm.nih.gov/38917435/
     domain: efficacy
+    function_id: HF20
+    official_function_name: 有助于维持血糖健康水平
+    function_evidence_role: direct_function_evidence
     compound_name: whole_extract
     plant_species: mixed or incompletely reported cinnamon interventions
     plant_part: bark-derived products
@@ -238,6 +244,9 @@ records:
     year: 2024
     url: https://pubmed.ncbi.nlm.nih.gov/38290699/
     domain: efficacy
+    function_id: HF20
+    official_function_name: 有助于维持血糖健康水平
+    function_evidence_role: direct_function_evidence
     compound_name: whole_extract
     plant_species: species and marker exposure not established in this project ledger
     plant_part: bark spice
@@ -264,6 +273,9 @@ records:
     year: 2013
     url: https://pubmed.ncbi.nlm.nih.gov/23882151/
     domain: efficacy
+    function_id: HF20
+    official_function_name: 有助于维持血糖健康水平
+    function_evidence_role: direct_function_evidence
     compound_name: whole_extract
     plant_species: Cinnamomum cassia
     plant_part: bark-derived capsule material
@@ -290,6 +302,9 @@ records:
     year: 2022
     url: https://pubmed.ncbi.nlm.nih.gov/35458138/
     domain: efficacy
+    function_id: HF20
+    official_function_name: 有助于维持血糖健康水平
+    function_evidence_role: direct_function_evidence
     compound_name: whole_extract
     plant_species: Cinnamomum burmannii
     plant_part: bark cinnamon

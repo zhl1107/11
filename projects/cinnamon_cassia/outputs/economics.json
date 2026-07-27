@@ -28,6 +28,311 @@
   ],
   "scenarios": [],
   "key_cost_parameters": [],
+  "parameter_ledger": [
+    {
+      "parameter": "target_output_kg",
+      "value": 1000,
+      "source_category": "assumption",
+      "source_title": null,
+      "source_url": null,
+      "parameter_date": null,
+      "currency": null,
+      "region": null
+    },
+    {
+      "parameter": "raw_marker_content_fraction",
+      "value": null,
+      "source_category": "assumption",
+      "source_title": null,
+      "source_url": null,
+      "parameter_date": null,
+      "currency": null,
+      "region": null
+    },
+    {
+      "parameter": "raw_material_price_per_kg",
+      "value": null,
+      "source_category": "assumption",
+      "source_title": null,
+      "source_url": null,
+      "parameter_date": null,
+      "currency": null,
+      "region": null
+    },
+    {
+      "parameter": "crude_extract_yield",
+      "value": null,
+      "source_category": "assumption",
+      "source_title": null,
+      "source_url": null,
+      "parameter_date": null,
+      "currency": null,
+      "region": null
+    },
+    {
+      "parameter": "concentration_drying_yield",
+      "value": null,
+      "source_category": "assumption",
+      "source_title": null,
+      "source_url": null,
+      "parameter_date": null,
+      "currency": null,
+      "region": null
+    },
+    {
+      "parameter": "total_extract_yield",
+      "value": null,
+      "source_category": "assumption",
+      "source_title": null,
+      "source_url": null,
+      "parameter_date": null,
+      "currency": null,
+      "region": null
+    },
+    {
+      "parameter": "marker_recovery",
+      "value": null,
+      "source_category": "assumption",
+      "source_title": null,
+      "source_url": null,
+      "parameter_date": null,
+      "currency": null,
+      "region": null
+    },
+    {
+      "parameter": "target_marker_content_fraction",
+      "value": null,
+      "source_category": "assumption",
+      "source_title": null,
+      "source_url": null,
+      "parameter_date": null,
+      "currency": null,
+      "region": null
+    },
+    {
+      "parameter": "batch_raw_capacity_kg",
+      "value": null,
+      "source_category": "assumption",
+      "source_title": null,
+      "source_url": null,
+      "parameter_date": null,
+      "currency": null,
+      "region": null
+    },
+    {
+      "parameter": "batch_time_hours",
+      "value": null,
+      "source_category": "assumption",
+      "source_title": null,
+      "source_url": null,
+      "parameter_date": null,
+      "currency": null,
+      "region": null
+    },
+    {
+      "parameter": "personnel_count",
+      "value": null,
+      "source_category": "assumption",
+      "source_title": null,
+      "source_url": null,
+      "parameter_date": null,
+      "currency": null,
+      "region": null
+    },
+    {
+      "parameter": "labor_rate_per_hour",
+      "value": null,
+      "source_category": "assumption",
+      "source_title": null,
+      "source_url": null,
+      "parameter_date": null,
+      "currency": null,
+      "region": null
+    },
+    {
+      "parameter": "solvent_l_per_kg_raw",
+      "value": null,
+      "source_category": "assumption",
+      "source_title": null,
+      "source_url": null,
+      "parameter_date": null,
+      "currency": null,
+      "region": null
+    },
+    {
+      "parameter": "solvent_price_per_l",
+      "value": null,
+      "source_category": "assumption",
+      "source_title": null,
+      "source_url": null,
+      "parameter_date": null,
+      "currency": null,
+      "region": null
+    },
+    {
+      "parameter": "solvent_recovery_fraction",
+      "value": null,
+      "source_category": "assumption",
+      "source_title": null,
+      "source_url": null,
+      "parameter_date": null,
+      "currency": null,
+      "region": null
+    },
+    {
+      "parameter": "water_m3_per_kg_raw",
+      "value": null,
+      "source_category": "assumption",
+      "source_title": null,
+      "source_url": null,
+      "parameter_date": null,
+      "currency": null,
+      "region": null
+    },
+    {
+      "parameter": "water_price_per_m3",
+      "value": null,
+      "source_category": "assumption",
+      "source_title": null,
+      "source_url": null,
+      "parameter_date": null,
+      "currency": null,
+      "region": null
+    },
+    {
+      "parameter": "electricity_kwh_per_kg_raw",
+      "value": null,
+      "source_category": "assumption",
+      "source_title": null,
+      "source_url": null,
+      "parameter_date": null,
+      "currency": null,
+      "region": null
+    },
+    {
+      "parameter": "electricity_price_per_kwh",
+      "value": null,
+      "source_category": "assumption",
+      "source_title": null,
+      "source_url": null,
+      "parameter_date": null,
+      "currency": null,
+      "region": null
+    },
+    {
+      "parameter": "steam_kg_per_kg_raw",
+      "value": null,
+      "source_category": "assumption",
+      "source_title": null,
+      "source_url": null,
+      "parameter_date": null,
+      "currency": null,
+      "region": null
+    },
+    {
+      "parameter": "steam_price_per_kg",
+      "value": null,
+      "source_category": "assumption",
+      "source_title": null,
+      "source_url": null,
+      "parameter_date": null,
+      "currency": null,
+      "region": null
+    },
+    {
+      "parameter": "testing_cost_total",
+      "value": null,
+      "source_category": "assumption",
+      "source_title": null,
+      "source_url": null,
+      "parameter_date": null,
+      "currency": null,
+      "region": null
+    },
+    {
+      "parameter": "packaging_cost_per_kg_output",
+      "value": null,
+      "source_category": "assumption",
+      "source_title": null,
+      "source_url": null,
+      "parameter_date": null,
+      "currency": null,
+      "region": null
+    },
+    {
+      "parameter": "environmental_cost_per_kg_raw",
+      "value": null,
+      "source_category": "assumption",
+      "source_title": null,
+      "source_url": null,
+      "parameter_date": null,
+      "currency": null,
+      "region": null
+    },
+    {
+      "parameter": "equipment_depreciation_total",
+      "value": 0.0,
+      "source_category": "assumption",
+      "source_title": null,
+      "source_url": null,
+      "parameter_date": null,
+      "currency": null,
+      "region": null
+    },
+    {
+      "parameter": "maintenance_cleaning_cost_total",
+      "value": 0.0,
+      "source_category": "assumption",
+      "source_title": null,
+      "source_url": null,
+      "parameter_date": null,
+      "currency": null,
+      "region": null
+    },
+    {
+      "parameter": "qa_qc_labor_cost_total",
+      "value": 0.0,
+      "source_category": "assumption",
+      "source_title": null,
+      "source_url": null,
+      "parameter_date": null,
+      "currency": null,
+      "region": null
+    },
+    {
+      "parameter": "batch_failure_rate",
+      "value": 0.0,
+      "source_category": "assumption",
+      "source_title": null,
+      "source_url": null,
+      "parameter_date": null,
+      "currency": null,
+      "region": null
+    },
+    {
+      "parameter": "storage_transport_cost_total",
+      "value": 0.0,
+      "source_category": "assumption",
+      "source_title": null,
+      "source_url": null,
+      "parameter_date": null,
+      "currency": null,
+      "region": null
+    },
+    {
+      "parameter": "efficacy_safety_regulatory_testing_cost_total",
+      "value": 0.0,
+      "source_category": "assumption",
+      "source_title": null,
+      "source_url": null,
+      "parameter_date": null,
+      "currency": null,
+      "region": null
+    }
+  ],
+  "decision_grade_gaps": [
+    "critical_parameters_missing"
+  ],
   "limitations": [
     "缺少关键工艺、收率或价格参数，未计算虚假精确的原料量、批次或成本。",
     "文献或专利收率只能单独作为敏感性边界，不能自动替代项目工艺参数。"

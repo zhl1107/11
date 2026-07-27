@@ -1,32 +1,33 @@
-# 产品商业化路线报告
+# Product route report
 
-- 建议路线：`research_reserve`
-- 建议：`collect_more_evidence`
-- 法规配置状态：configured_from_official_2023_non_nutrient_health_function_catalog_recheck_before_filing
-- 法规配置日期：2026-07-21
+- Selected route: `regulatory_review_required`
+- Recommendation: `collect_more_evidence`
+- Regulatory configuration: `unknown`
+- Regulatory source: https://www.samr.gov.cn/cms_files/filemanager/1647978232/attach/20239/18ab87cb32744e16bb2cbd6953ae272d.pdf
+- Regulatory as-of date: 2026-07-21
 
-## 保健食品路线
+## Health food route
 
-- 是否可行：False
-- 匹配允许功能：有助于抗氧化；有助于维持血糖健康水平
-- regulatory_list_configured: True
-- activity_matches_allowed_function: True
-- evidence_maturity: True
-- food_suitability: True
-- safety_readiness: False
-- standardization_feasible: True
-- commercial_meaningful: False
+- Viability: `unknown`
+- Matched permitted functions: 有助于抗氧化；有助于维持血糖健康水平
+- regulatory_list_configured: `unknown`; sources: https://www.samr.gov.cn/cms_files/filemanager/1647978232/attach/20239/18ab87cb32744e16bb2cbd6953ae272d.pdf
+- activity_matches_allowed_function: `unknown`; sources: https://www.samr.gov.cn/cms_files/filemanager/1647978232/attach/20239/18ab87cb32744e16bb2cbd6953ae272d.pdf；https://pubmed.ncbi.nlm.nih.gov/22972104/；https://pubmed.ncbi.nlm.nih.gov/38917435/；https://pubmed.ncbi.nlm.nih.gov/38290699/；https://pubmed.ncbi.nlm.nih.gov/23882151/；https://pubmed.ncbi.nlm.nih.gov/35458138/；https://pubmed.ncbi.nlm.nih.gov/25629927/；https://pubmed.ncbi.nlm.nih.gov/14709014/；https://pubmed.ncbi.nlm.nih.gov/22536283/
+- evidence_maturity: `true`; sources: https://pubmed.ncbi.nlm.nih.gov/22972104/；https://pubmed.ncbi.nlm.nih.gov/38917435/；https://pubmed.ncbi.nlm.nih.gov/38290699/；https://pubmed.ncbi.nlm.nih.gov/23882151/；https://pubmed.ncbi.nlm.nih.gov/35458138/；https://pubmed.ncbi.nlm.nih.gov/25629927/；https://pubmed.ncbi.nlm.nih.gov/14709014/；https://pubmed.ncbi.nlm.nih.gov/22536283/
+- food_suitability: `unknown`; sources: 信息不足
+- safety_readiness: `unknown`; sources: 信息不足
+- standardization_feasible: `unknown`; sources: 信息不足
+- commercial_meaningful: `unknown`; sources: 信息不足
 
-## 化妆品路线
+## Cosmetic route
 
-- 是否可行：False
-- 匹配功效：antioxidant；soothing
-- claim_match: True
-- evidence_maturity: True
-- topical_safety: False
-- standardization_feasible: True
-- commercial_meaningful: False
+- Viability: `unknown`
+- Matched claims: antioxidant；soothing
+- claim_match: `unknown`; sources: 信息不足
+- evidence_maturity: `true`; sources: https://pubmed.ncbi.nlm.nih.gov/22972104/；https://pubmed.ncbi.nlm.nih.gov/38917435/；https://pubmed.ncbi.nlm.nih.gov/38290699/；https://pubmed.ncbi.nlm.nih.gov/23882151/；https://pubmed.ncbi.nlm.nih.gov/35458138/；https://pubmed.ncbi.nlm.nih.gov/25629927/；https://pubmed.ncbi.nlm.nih.gov/14709014/；https://pubmed.ncbi.nlm.nih.gov/22536283/
+- topical_safety: `unknown`; sources: 信息不足
+- standardization_feasible: `unknown`; sources: 信息不足
+- commercial_meaningful: `unknown`; sources: 信息不足
 
-## 审慎结论
+## Interpretation
 
-本报告是路线初筛，不替代原料目录核查、安全评估、注册/备案策略或功效评价。
+`unknown` means the check has not been completed or lacks a traceable source; it is not equivalent to `false`.

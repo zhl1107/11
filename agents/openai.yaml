@@ -1,4 +1,4 @@
 interface:
-  display_name: "QMarker Research"
-  short_description: "Auditable plant-extract QMarker research"
-  default_prompt: "Use $qmarker-research-skill to research this plant extract from candidate discovery through source-linked Top-N dossiers, route triage, marker design, and preliminary economics."
+  display_name: "QMarker 植物提取物研究"
+  short_description: "植物提取物候选发现、24项功能证据、QMarker与成本调研"
+  default_prompt: "使用 $qmarker-research-skill 对该植物提取物开展可追溯的联网研究、24项功能评价、QMarker筛选、路线判断和初步成本测算，并生成面向科研人员的交互报告。"

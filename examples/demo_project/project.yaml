@@ -1,5 +1,7 @@
 project_name: Verdantia ficta leaf extract QMarker demo
 demo_notice: All names, evidence, identifiers, values, prices, and organizations in this project are synthetic test fixtures.
+research_mode: synthetic_fixture
+research_cutoff_date: 2026-07-22
 plant:
   name: Verdantia ficta
   part: leaf

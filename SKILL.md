@@ -3,9 +3,35 @@ name: qmarker-research-skill
 description: Conduct auditable deep research for plant or plant-extract quality markers from sparse project information through candidate discovery, source-linked study and commercial evidence extraction, evidence-driven scoring, sequential Top-N dossiers, China health-food/cosmetic route triage, standardized-extract marker selection, and preliminary 1000 kg mass-balance economics. Use when Codex must research a botanical, processed omics/component table, Q-marker, standardized extract, commercialization route, safety/regulatory evidence, or extract production feasibility from CSV, XLSX, JSON, YAML, or Markdown without inventing missing evidence.
 ---
 
-# QMarker Research Skill v1.3.0
+# QMarker Research Skill v1.5.0
 
 Use Codex browsing for research and the bundled `qmarker` CLI for deterministic validation, normalization, scoring, gating, mass balance, workbooks, and packaging. Python does not browse. Never imply that a CLI command has searched the internet.
+
+## Mandatory live-Web gate
+
+For every real project, run `qmarker web-check --project <path>` before research. Codex must actually verify that the current session can perform live Web search, open result pages, and access academic sources, databases, current government pages, company pages, and patent pages. Record verification time, research cut-off date, URL/title metadata for verification pages, and confirmed capabilities in `inputs/web_access_status.json`.
+
+The real-project workflow may continue only when the declared state is `web_access_verified` and `live_search_available: true`. `web_access_unavailable` and `cached_search_only` are blocking states. When blocked, preserve `research_status: blocked_no_live_web_access`, list unfinished stages and local-only outputs, ask the user to enable network access, and stop. Never fill literature, regulation, patent, company, market, price, or cost-source gaps from model memory.
+
+Every actual search must be written to `search_log` with `query`, `database_or_search_engine`, `searched_at`, `results_screened`, `included_sources`, `excluded_sources`, and `search_status`. Only sources whose substantive page was opened and checked may enter the formal evidence ledger. Search-result snippets are never formal evidence.
+
+Synthetic CI/demo projects may run offline only when explicitly marked `research_mode: synthetic_fixture` or with a synthetic demo notice. Their status must remain `synthetic_fixture_not_live_research`, never `research_complete`.
+
+## Fixed 24-function research scope
+
+Load `config/research_scope.yaml`. The project scope is immutable:
+
+- `mode: fixed_health_function_allowlist`
+- `scope_version: user_defined_24_functions`
+- `allow_other_health_functions: false`
+
+Candidate chemistry discovery stays broad. After identity and content work, however, scientific-value scoring, commercial-potential scoring, Top-N order, health-food route matching, and health-food primary efficacy-marker selection may use only evidence mapped to one of the configured 24 functions.
+
+For every candidate, complete a 24-row matrix containing `function_id`, `official_function_name`, `match_state`, `evidence_level`, `direct_evidence_count`, `supporting_mechanisms`, `key_sources`, `limitations`, and `function_score`. Use `unknown` when searching is incomplete; use `false` only after a completed, logged search found no eligible evidence; use `true` only with eligible direct evidence. Mechanism-only evidence cannot independently make a function true or earn a function score.
+
+General anti-inflammatory, antimicrobial, antitumour, neuroprotective, or similar broad activities are out of scope unless explicitly linked to one of the 24 functions. Even when linked, they are auxiliary mechanisms rather than standalone function evidence. If all 24 functions are false, set `health_food_function_match: false` and `health_food_research_priority: 0`, then evaluate the cosmetic route without expanding to other health-food functions.
+
+Keep `project_research_scope` separate from `current_regulatory_catalog_snapshot`. Update the latter from current official Chinese sources and report changes, but never allow a catalog update to expand the fixed project scope automatically.
 
 ## Required execution order
 
@@ -73,12 +99,26 @@ qmarker import-research --project <path> --kind search_log --file <file>
 
 After evidence imports and Top-N validation, run `qmarker report --project <path>` or `qmarker all --project <path>`. Review candidate sources and ranking, evidence audit, every compound `validation.json`, route gates, marker suitability, mass/cost checks, and the independent project-level fields in `final_judgement.json`.
 
-Interactive HTML and SVG are optional review aids. Do not spend research time polishing them, and never treat them as evidence.
+Interactive HTML and SVG are review aids and never evidence. The interactive HTML is a human-facing report assembled from structured evidence, not a developer console, field dump, or Markdown viewer. Do not display raw Markdown, internal `snake_case` field names, serialized dictionaries, or untranslated enum values.
+
+The HTML must provide, at minimum:
+
+- a human-readable project conclusion, live-Web status, research cut-off date, research coverage, and explicit evidence boundaries;
+- a prominent 24-function dashboard before the candidate details, with all 24 official names, true/false/unknown states, candidate comparisons, direct evidence counts, evidence levels, supporting mechanisms, limitations, and source links;
+- candidate search and selection with detailed score explanations and source-bearing identity evidence;
+- candidate detail pages whose default tab is the 24-function matrix;
+- expandable study cards containing design, material, exposure, comparator, endpoint, result, statistical information, supported conclusion, appraisal, limitations, applicability, and an inline source;
+- separate detailed views for content, commercial evidence, risk register, and independent judgement;
+- route-gate states with evidence sources, full marker-suitability details, economics scenarios, mass balance, parameter provenance, and sensitivity information;
+- when economics inputs are incomplete, business-language gap groups such as raw material/specification, extraction recovery, production capacity, labor, solvent, utilities, and testing/packaging/environmental costs. Never expose internal parameter keys to readers.
+
+Information absent from the evidence ledger must remain visibly marked as missing. Use progressive disclosure: show decision-relevant summaries first and let the reader expand study-level detail. Never turn missing values into conclusions or hide material limitations.
 
 ## Core commands
 
 ```bash
 qmarker inspect --project <path>
+qmarker web-check --project <path>
 qmarker discovery-plan --project <path>
 qmarker import-discovery --project <path> --file <file>
 qmarker discover --project <path>

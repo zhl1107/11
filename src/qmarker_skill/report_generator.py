@@ -19,10 +19,17 @@ from .compound_normalization import name_key
 from .content_evidence import load_content_evidence
 from .deep_research import APPRAISAL_FIELDS, STUDY_FIELDS, load_appraised_evidence
 from .input_parser import load_project, record_list
+from .health_functions import (
+    MATRIX_FIELDS,
+    function_for_row,
+    load_function_matrices,
+    load_research_scope,
+)
 from .risk_and_judgement import build_judgement, build_project_judgement, build_risk_register
 from .scoring import SCORE_FIELDS, load_ranking
 from .utils import QMarkerError, dump_json, markdown_value, slugify, write_csv, write_text
 from .xlsx_writer import build_workbook
+from .web_access import web_access_status
 
 
 CONTENT_FIELDS = [
@@ -90,6 +97,25 @@ def _study_reference(row: dict[str, Any]) -> str:
     return f"[{title}]({url})" if url.startswith(("https://", "http://")) else title
 
 
+def _scoped_studies(project: Path, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    scope = load_research_scope(project)
+    return [
+        row
+        for row in rows
+        if row.get("domain") != "efficacy" or function_for_row(row, scope) is not None
+    ]
+
+
+def _scoped_activities(project: Path, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    scope = load_research_scope(project)
+    return [
+        row
+        for row in rows
+        if str(row.get("topic") or "").lower() == "safety"
+        or function_for_row(row, scope) is not None
+    ]
+
+
 def generate_compound_report(project: str | Path, compound_name: str) -> Path:
     project_path = Path(project).resolve()
     candidates = load_candidates(project_path)
@@ -101,16 +127,20 @@ def generate_compound_report(project: str | Path, compound_name: str) -> Path:
     content_all = load_content_evidence(project_path)
     keys = {name_key(candidate["canonical_name"]), *[name_key(alias) for alias in candidate.get("aliases", [])]}
     content = [row for row in content_all if row["compound_key"] in keys]
-    activity = activity_for_candidate(candidate, load_activity_evidence(project_path))
+    activity = _scoped_activities(
+        project_path,
+        activity_for_candidate(candidate, load_activity_evidence(project_path)),
+    )
     commercial = _commercial_records(project_path, compound_name)
     all_studies = load_appraised_evidence(project_path)
-    deep_studies = [
+    deep_studies = _scoped_studies(project_path, [
         row for row in all_studies
         if name_key(row.get("compound_name")) == name_key(compound_name)
         or str(row.get("compound_name") or "") in {"whole_extract", "project_level"}
-    ]
+    ])
     risks = build_risk_register(candidate, score, content, activity, commercial)
     judgement = build_judgement(candidate, score, content, activity, commercial, deep_studies)
+    function_matrix = load_function_matrices(project_path).get(compound_name, [])
     directory = project_path / "outputs" / "compounds" / f"{int(score['rank']):03d}_{slugify(compound_name)}"
     directory.mkdir(parents=True, exist_ok=True)
     identity = {**candidate, "rank": score["rank"], "overall_score": score["overall_score"], "evidence_confidence": score["evidence_confidence"]}
@@ -120,6 +150,8 @@ def generate_compound_report(project: str | Path, compound_name: str) -> Path:
     write_csv(directory / "commercial_evidence.csv", commercial, COMMERCIAL_FIELDS)
     write_csv(directory / "study_evidence.csv", deep_studies, [*STUDY_FIELDS, *APPRAISAL_FIELDS])
     write_csv(directory / "risk_register.csv", risks, ["category", "level", "rationale", "mitigation"])
+    write_csv(directory / "health_function_matrix.csv", function_matrix, MATRIX_FIELDS)
+    dump_json(directory / "health_function_matrix.json", function_matrix)
 
     quantitative = [row for row in content if row.get("quantitative_mass_content")]
     relative = [row for row in content if not row.get("quantitative_mass_content")]
@@ -155,6 +187,27 @@ def generate_compound_report(project: str | Path, compound_name: str) -> Path:
     if not content:
         tech.extend(["- 信息不足：未提供含量证据。", "- information_missing:content_evidence"])
     tech.extend(["", "## 3. 科研调研", ""])
+    tech.extend(
+        [
+            "### 固定24项保健食品功能匹配矩阵",
+            "",
+            "| ID | 功能 | 匹配 | 直接证据 | 证据层级 | 功能分 | 局限 |",
+            "|---|---|---|---:|---|---:|---|",
+        ]
+    )
+    for row in function_matrix:
+        tech.append(
+            f"| {row['function_id']} | {row['official_function_name']} | {row['match_state']} | "
+            f"{row['direct_evidence_count']} | {markdown_value(row['evidence_level'])} | "
+            f"{float(row['function_score']):.3f} | {markdown_value(row['limitations'])} |"
+        )
+    tech.extend(
+        [
+            "",
+            "> 24项以外的活性不进入科研价值、商业潜力、Top-N、主功效标志物或保健食品路线判断。",
+            "",
+        ]
+    )
     if deep_studies:
         tech.extend([
             "> 下列条目按研究/文件逐条提取；每个结论句后直接给出主要来源。自动质量分仅用于完整性与直接性分诊。",
@@ -529,11 +582,12 @@ def _inline_reference(row: dict[str, Any]) -> str:
 def _detailed_markdown(project_path: Path, summary: dict[str, Any]) -> list[str]:
     context = load_project(project_path)
     ranking = load_ranking(project_path)
-    studies = load_appraised_evidence(project_path)
+    studies = _scoped_studies(project_path, load_appraised_evidence(project_path))
     content = load_content_evidence(project_path)
     from .deep_research import audit_research
 
     audit = audit_research(project_path)
+    web = web_access_status(project_path)
     route = summary.get("route") or {}
     specification = summary.get("specification") or {}
     economics = summary.get("economics") or {}
@@ -561,6 +615,11 @@ def _detailed_markdown(project_path: Path, summary: dict[str, Any]) -> list[str]
         "",
         "## 2. 数据质量与证据边界",
         "",
+        f"- 联网状态：`{web.get('web_access_status')}`",
+        f"- 研究状态：`{web.get('research_status')}`",
+        f"- 检索截止日期：{_plain(web.get('research_cutoff_date'))}",
+        f"- 搜索日志数量：{audit.get('searches_logged', 0)}",
+        "- 固定研究范围：`user_defined_24_functions`；范围外健康功能不进入评分或排序。",
         f"- 深度调研审计状态：`{_plain(audit.get('status'))}`",
         f"- 检索记录：{audit.get('searches_logged', 0)}",
         f"- 纳入研究/文件：{audit.get('project', {}).get('included_records', 0)}；可用记录：{audit.get('project', {}).get('usable_records', 0)}",
@@ -699,6 +758,27 @@ def _detailed_markdown(project_path: Path, summary: dict[str, Any]) -> list[str]
         if reference not in seen:
             seen.add(reference)
             lines.append(f"- {reference}｜证据角色：{_plain(row.get('evidence_level'))}｜全文状态：{_plain(row.get('full_text_status'))}")
+    top_matrix = (
+        load_function_matrices(project_path).get(str(top.get("canonical_name")), [])
+        if top
+        else []
+    )
+    lines.extend(
+        [
+            "",
+            "## 11. Top候选固定24项功能匹配矩阵",
+            "",
+            "| ID | 官方功能名称 | 匹配状态 | 直接证据数 | 证据层级 | 功能分 | 局限 |",
+            "|---|---|---|---:|---|---:|---|",
+        ]
+    )
+    for row in top_matrix:
+        lines.append(
+            f"| {row.get('function_id')} | {row.get('official_function_name')} | "
+            f"{row.get('match_state')} | {row.get('direct_evidence_count')} | "
+            f"{_plain(row.get('evidence_level'))} | {float(row.get('function_score') or 0):.3f} | "
+            f"{_plain(row.get('limitations'))} |"
+        )
     return lines
 
 
@@ -713,11 +793,12 @@ def generate_detailed_docx(project: str | Path, summary: dict[str, Any]) -> Path
     project_path = Path(project).resolve()
     context = load_project(project_path)
     ranking = load_ranking(project_path)
-    studies = load_appraised_evidence(project_path)
+    studies = _scoped_studies(project_path, load_appraised_evidence(project_path))
     content = load_content_evidence(project_path)
     from .deep_research import audit_research
 
     audit = audit_research(project_path)
+    web = web_access_status(project_path)
     route = summary.get("route") or {}
     specification = summary.get("specification") or {}
     economics = summary.get("economics") or {}
@@ -751,6 +832,10 @@ def generate_detailed_docx(project: str | Path, summary: dict[str, Any]) -> Path
 
     doc.add_heading("2. 数据质量与证据边界", level=1)
     project_audit = audit.get("project") or {}
+    _docx_labeled_paragraph(doc, "联网状态：", web.get("web_access_status"))
+    _docx_labeled_paragraph(doc, "研究状态：", web.get("research_status"))
+    _docx_labeled_paragraph(doc, "检索截止日期：", web.get("research_cutoff_date"))
+    _docx_labeled_paragraph(doc, "固定研究范围：", "user_defined_24_functions（范围外功能不进入评分或排序）")
     _docx_labeled_paragraph(doc, "深度调研状态：", audit.get("status"))
     _docx_labeled_paragraph(doc, "检索与证据记录：", f"检索 {audit.get('searches_logged', 0)}；纳入 {project_audit.get('included_records', 0)}；可用 {project_audit.get('usable_records', 0)}")
     _docx_labeled_paragraph(doc, "证据域覆盖：", f"{float(project_audit.get('coverage') or 0):.1%}")
@@ -812,6 +897,32 @@ def generate_detailed_docx(project: str | Path, summary: dict[str, Any]) -> Path
                 _docx_labeled_paragraph(doc, "局限与适用边界：", f"{_plain(row.get('limitation'))}；{_plain(row.get('applicability'))}")
     else:
         doc.add_paragraph("信息不足：项目中没有研究级证据台账，不能将候选评分解释为完成了深度调研。")
+
+    doc.add_heading("4.1 Top候选固定24项功能匹配矩阵", level=2)
+    top_matrix = (
+        load_function_matrices(project_path).get(str(top.get("canonical_name")), [])
+        if top
+        else []
+    )
+    matrix_table = doc.add_table(rows=1, cols=5)
+    matrix_table.style = "Table Grid"
+    for index, header in enumerate(["ID", "官方功能名称", "状态", "直接证据数", "功能分"]):
+        matrix_table.rows[0].cells[index].text = header
+    for row in top_matrix:
+        cells = matrix_table.add_row().cells
+        for index, value in enumerate(
+            [
+                row.get("function_id"),
+                row.get("official_function_name"),
+                row.get("match_state"),
+                row.get("direct_evidence_count"),
+                row.get("function_score"),
+            ]
+        ):
+            cells[index].text = str(value)
+            for run in cells[index].paragraphs[0].runs:
+                _set_font(run, size=8)
+    _set_table_geometry(matrix_table, [800, 4100, 1000, 1500, 1960])
 
     doc.add_heading("5. 含量与质量标志物", level=1)
     quantitative = [row for row in content if row.get("quantitative_mass_content")]

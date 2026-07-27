@@ -10,6 +10,7 @@ from .compound_normalization import TARGET_PRESENCE_SOURCE_TYPES, name_key
 from .content_evidence import load_content_evidence, summarize_content
 from .deep_research import load_appraised_evidence
 from .input_parser import load_project
+from .health_functions import load_function_matrices, load_research_scope
 from .product_route import evaluate_product_route
 from .scoring import load_ranking
 from .utils import QMarkerError, as_bool, dump_json, load_yaml, resolve_config
@@ -354,6 +355,11 @@ def design_standardized_extract(project: str | Path) -> dict[str, Any]:
     )
     scoring_config = load_yaml(resolve_config(project_path, "scoring.yaml"))
     stability_config = scoring_config.get("marker_selection", {}).get("batch_stability", {})
+    research_scope = load_research_scope(project_path)
+    fixed_function_names = {
+        item["official_function_name"] for item in research_scope["functions"]
+    }
+    function_matrices = load_function_matrices(project_path)
 
     candidates = load_candidates(project_path)
     candidate_by_name = {name_key(item["canonical_name"]): item for item in candidates}
@@ -371,8 +377,7 @@ def design_standardized_extract(project: str | Path) -> dict[str, Any]:
         candidate_studies = [
             row for row in studies if name_key(row.get("compound_name")) in keys
         ]
-        assessments.append(
-            _assess_marker(
+        assessment = _assess_marker(
                 candidate,
                 ranking_by_name[name_key(candidate["canonical_name"])],
                 summaries[candidate["canonical_name"]],
@@ -382,7 +387,39 @@ def design_standardized_extract(project: str | Path) -> dict[str, Any]:
                 target_function_or_claim=target_function_or_claim,
                 stability_config=stability_config,
             )
-        )
+        if target_route == "health_food":
+            matched_row = next(
+                (
+                    row
+                    for row in function_matrices.get(candidate["canonical_name"], [])
+                    if row.get("official_function_name") == target_function_or_claim
+                    and row.get("match_state") == "true"
+                ),
+                None,
+            )
+            matched = matched_row is not None
+            if target_function_or_claim not in fixed_function_names or not matched:
+                assessment["route_specific_efficacy_score"] = 0.0
+                assessment["route_specific_efficacy_records"] = 0
+                assessment["efficacy_marker_suitability"] = min(
+                    float(assessment["efficacy_marker_suitability"]), 3.0
+                )
+                assessment["limitations"].append(
+                    "fixed_24_function_match_not_established"
+                )
+            else:
+                matrix_score = float(matched_row.get("function_score") or 0)
+                assessment["route_specific_efficacy_score"] = max(
+                    float(assessment["route_specific_efficacy_score"]), matrix_score
+                )
+                assessment["route_specific_efficacy_records"] = max(
+                    int(assessment["route_specific_efficacy_records"]),
+                    int(matched_row.get("direct_evidence_count") or 0),
+                )
+                assessment["efficacy_marker_suitability"] = _clamp(
+                    float(assessment["efficacy_marker_suitability"]) + 0.55 * matrix_score
+                )
+        assessments.append(assessment)
     assessment_by_name = {name_key(row["compound_name"]): row for row in assessments}
     configured_markers = configured.get("markers") or []
     proposed = configured_markers or select_marker_roles(assessments)
@@ -408,6 +445,10 @@ def design_standardized_extract(project: str | Path) -> dict[str, Any]:
             target_route not in {"health_food", "cosmetic"}
             or not target_function_or_claim
             or float(assessment["route_specific_efficacy_score"]) <= 0
+            or (
+                target_route == "health_food"
+                and target_function_or_claim not in fixed_function_names
+            )
         ):
             role = "candidate_efficacy_marker_requires_route_validation"
         normalized_markers.append(

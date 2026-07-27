@@ -35,9 +35,9 @@ def test_weighted_score() -> None:
 def test_ranking_and_related_species_downgrade(demo_project: Path) -> None:
     discover_candidates(demo_project)
     ranking = score_candidates(demo_project)
-    assert ranking[0]["canonical_name"] == "Veridic acid"
+    # Only fixed-allowlist function evidence may lead the research ranking.
+    assert ranking[0]["canonical_name"] == "Luminolide"
     assert [row["rank"] for row in ranking] == list(range(1, 9))
     related = next(row for row in ranking if row["canonical_name"] == "Kinasein")
     assert related["plant_and_extract_evidence"] <= 3.0
     assert related["evidence_confidence"] <= 0.4
-

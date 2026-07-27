@@ -1,11 +1,12 @@
-metadata:
-  jurisdiction: China
-  as_of: null
-  official_source: null
-  source_version: null
-  retrieved_at: null
-  status: requires_update_from_official_source
-allowed_health_functions: []
+current_regulatory_catalog_snapshot:
+  metadata:
+    jurisdiction: China
+    as_of: null
+    official_source: null
+    source_version: null
+    retrieved_at: null
+    status: requires_update_from_official_source
+  allowed_health_functions: []
 cosmetic_claims:
   - soothing
   - antioxidant

@@ -1,5 +1,5 @@
 {
-  "status": "pass",
+  "status": "needs_work",
   "configured": true,
   "protocol_version": 1,
   "project": {
@@ -28,7 +28,10 @@
     ],
     "missing_domains": [],
     "coverage": 1.0,
-    "mean_quality": 0.423
+    "mean_quality": 0.423,
+    "finding_directions": {
+      "not_classified": 27
+    }
   },
   "compounds": {
     "Cinnamaldehyde": {
@@ -58,6 +61,9 @@
       "missing_domains": [],
       "coverage": 1.0,
       "mean_quality": 0.466,
+      "finding_directions": {
+        "not_classified": 19
+      },
       "compound_specific_records": 6
     },
     "Coumarin": {
@@ -87,6 +93,9 @@
       "missing_domains": [],
       "coverage": 1.0,
       "mean_quality": 0.523,
+      "finding_directions": {
+        "not_classified": 17
+      },
       "compound_specific_records": 4
     },
     "Type-A procyanidin oligomers": {
@@ -116,6 +125,9 @@
       "missing_domains": [],
       "coverage": 1.0,
       "mean_quality": 0.405,
+      "finding_directions": {
+        "not_classified": 17
+      },
       "compound_specific_records": 4
     }
   },
@@ -125,6 +137,17 @@
     "all_required_domains_covered": true,
     "search_log_present": true
   },
-  "errors": [],
+  "errors": [
+    "search_1:missing:search_status",
+    "search_2:missing:search_status",
+    "search_3:missing:search_status",
+    "search_4:missing:search_status",
+    "search_5:missing:search_status",
+    "search_6:missing:search_status",
+    "search_7:missing:search_status",
+    "search_8:missing:search_status",
+    "search_9:missing:search_status",
+    "search_10:missing:search_status"
+  ],
   "searches_logged": 10
 }

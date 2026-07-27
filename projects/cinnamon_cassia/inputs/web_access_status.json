@@ -1,0 +1,62 @@
+{
+  "verification_status": "web_access_verified",
+  "access_mode": "live_search_available",
+  "live_search_available": true,
+  "verified_at": "2026-07-27",
+  "research_cutoff_date": "2026-07-27",
+  "capabilities": [
+    "web_search",
+    "open_result_pages",
+    "academic_sources",
+    "databases",
+    "government_sites",
+    "company_sites",
+    "patent_pages",
+    "record_source_metadata"
+  ],
+  "verification_sources": [
+    {
+      "url": "https://www.frontiersin.org/journals/pharmacology/articles/10.3389/fphar.2022.906916/full",
+      "title": "Cinnamomum cassia (L.) J.Presl Alleviates Allergic Responses in Asthmatic Mice via Suppression of MAPKs and MMP-9",
+      "published_at": "2022",
+      "accessed": "2026-07-27",
+      "page_type": "academic_full_text"
+    },
+    {
+      "url": "https://pubchem.ncbi.nlm.nih.gov/compound/cinnamaldehyde",
+      "title": "Cinnamaldehyde | CID 637511",
+      "published_at": null,
+      "accessed": "2026-07-27",
+      "page_type": "database"
+    },
+    {
+      "url": "https://www.samr.gov.cn/cms_files/filemanager/1647978232/attach/20239/18ab87cb32744e16bb2cbd6953ae272d.pdf",
+      "title": "允许保健食品声称的保健功能目录 非营养素补充剂（2023年版）",
+      "published_at": "2023",
+      "accessed": "2026-07-27",
+      "page_type": "government_official"
+    },
+    {
+      "url": "https://patents.google.com/patent/CN112716999A/en",
+      "title": "CN112716999A - Preparation method of cinnamon extract, cinnamon extract and application",
+      "published_at": "2021-04-30",
+      "accessed": "2026-07-27",
+      "page_type": "patent"
+    },
+    {
+      "url": "https://www.sigmaaldrich.com/US/en/product/sial/phr3284",
+      "title": "Cinnamaldehyde Pharmaceutical Secondary Standard CRM",
+      "published_at": null,
+      "accessed": "2026-07-27",
+      "page_type": "company_product"
+    },
+    {
+      "url": "https://www.alibaba.com/countrysearch/CN/cinnamon-cassia-bark.html",
+      "title": "Cinnamon Cassia Bark China Trade",
+      "published_at": null,
+      "accessed": "2026-07-27",
+      "page_type": "market_listing"
+    }
+  ],
+  "note": "This record verifies live-Web capability only. It does not mark the 24-function research or commercial evidence review as complete."
+}

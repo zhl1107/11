@@ -11,9 +11,11 @@ from .candidate_discovery import discover_candidates
 from .compound_normalization import SOURCE_TYPES, name_key
 from .deep_research import SEARCH_FIELDS, STUDY_FIELDS
 from .input_parser import load_aliases, load_file, load_project, map_columns, record_list
+from .health_functions import load_research_scope
 from .scoring import load_ranking
 from .task_queue import load_queue
 from .utils import QMarkerError, as_bool, dump_json, slugify, write_csv, write_text
+from .web_access import require_live_web_access
 
 
 DISCOVERY_FIELDS = [
@@ -49,6 +51,8 @@ def _plant_terms(context: dict[str, Any]) -> list[str]:
 
 
 def create_discovery_plan(project: str | Path) -> dict[str, Any]:
+    from .web_access import web_access_status
+    web = web_access_status(project)
     context = load_project(project)
     project_path: Path = context["path"]
     plant = context["manifest"].get("plant") or {}
@@ -77,6 +81,7 @@ def create_discovery_plan(project: str | Path) -> dict[str, Any]:
     result = {
         "workflow": "codex_online_discovery",
         "network_execution": "required_by_codex_not_python",
+        "web_access": web,
         "plant": plant,
         "tasks": tasks,
         "writeback_file": "inputs/discovery_candidates.csv",
@@ -165,6 +170,8 @@ def import_discovery_results(project: str | Path, source: str | Path | None = No
 
 
 def create_compound_research_plan(project: str | Path, compound_name: str) -> dict[str, Any]:
+    from .web_access import web_access_status
+    web = web_access_status(project)
     context = load_project(project)
     project_path: Path = context["path"]
     plant = context["manifest"].get("plant") or {}
@@ -172,7 +179,6 @@ def create_compound_research_plan(project: str | Path, compound_name: str) -> di
     queries = {
         "identity_and_quality": f"{base} identity CAS PubChem analytical standard {plant.get('name') or ''}",
         "content_and_process": f"{base} content {plant.get('name') or ''} {plant.get('part') or ''} {plant.get('extraction_method') or ''}",
-        "efficacy": f"{base} mechanism cell animal human clinical randomized null result",
         "safety": f"{base} toxicity genotoxicity adverse event irritation sensitization exposure dose",
         "regulatory": f"{base} {plant.get('name') or ''} China official ingredient catalogue regulation claim",
         "commercial": f"{base} product supplier competitor price grade quantity market application",
@@ -182,16 +188,43 @@ def create_compound_research_plan(project: str | Path, compound_name: str) -> di
         {"domain": domain, "query": query, "status": "pending", "writeback": "inputs/study_evidence.csv" if domain not in {"commercial"} else "inputs/commercial_evidence.csv"}
         for domain, query in queries.items()
     ]
+    scope = load_research_scope(project_path)
+    for function in scope["functions"]:
+        tasks.append(
+            {
+                "domain": "efficacy",
+                "function_id": function["function_id"],
+                "official_function_name": function["official_function_name"],
+                "query": (
+                    f'{base} "{function["official_function_name"]}" '
+                    "mechanism cell animal human clinical negative null result"
+                ),
+                "status": "pending",
+                "writeback": "inputs/study_evidence.csv",
+            }
+        )
     directory = project_path / "outputs" / "research_tasks" / slugify(compound_name)
     directory.mkdir(parents=True, exist_ok=True)
     plan = {
         "compound_name": compound_name,
+        "web_access": web,
+        "research_scope": {
+            "mode": scope["mode"],
+            "scope_version": scope["scope_version"],
+            "allow_other_health_functions": scope["allow_other_health_functions"],
+            "function_count": len(scope["functions"]),
+        },
         "workflow": ["search", "open_source", "extract_study_record", "log_search", "audit", "generate_report", "validate_package"],
         "tasks": tasks,
         "study_fields": STUDY_FIELDS,
         "commercial_fields": COMMERCIAL_FIELDS,
         "search_fields": SEARCH_FIELDS,
-        "prohibitions": ["search snippets are not evidence", "unsourced statements remain information_missing", "docking and network pharmacology are low support only"],
+        "prohibitions": [
+            "search snippets are not evidence",
+            "unsourced statements remain information_missing",
+            "docking and network pharmacology are low support only",
+            "out-of-scope health activities cannot affect scoring, ranking, markers, or health-food routing",
+        ],
     }
     dump_json(directory / "research_plan.json", plan)
     return plan
@@ -225,6 +258,13 @@ def import_research_results(project: str | Path, source: str | Path, kind: str) 
     project_path = Path(project).resolve()
     source_path = Path(source).resolve()
     rows = record_list(load_file(source_path))
+    if kind == "search_log":
+        for row in rows:
+            row["database_or_search_engine"] = row.get("database_or_search_engine") or row.get("database")
+            row["searched_at"] = row.get("searched_at") or row.get("date_searched")
+            row["included_sources"] = row.get("included_sources") or row.get("included")
+            row["excluded_sources"] = row.get("excluded_sources") or row.get("exclusions")
+            row["search_status"] = row.get("search_status") or row.get("status")
     definitions = {
         "study_evidence": (STUDY_FIELDS, ("study_id",), "inputs/study_evidence.csv"),
         "commercial_evidence": (COMMERCIAL_FIELDS, ("commercial_id", "source_url"), "inputs/commercial_evidence.csv"),

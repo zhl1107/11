@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from .deep_research import audit_research, load_appraised_evidence
+from .health_functions import load_function_matrices, load_research_scope
 from .input_parser import load_project
 from .utils import load_yaml, markdown_value, resolve_config, write_text
 
@@ -106,6 +107,7 @@ def evaluate_product_route(project: str | Path) -> dict[str, Any]:
     context = load_project(project)
     project_path: Path = context["path"]
     rules = load_yaml(resolve_config(project_path, "product_route_rules.yaml"))
+    scope = load_research_scope(project_path)
     evidence = context["inputs"].get("route_evidence") or {}
     if isinstance(evidence, list):
         evidence = evidence[0] if evidence else {}
@@ -115,14 +117,25 @@ def evaluate_product_route(project: str | Path) -> dict[str, Any]:
     else:
         studies = []
 
-    metadata = rules.get("metadata", {})
-    allowed = set(rules.get("allowed_health_functions") or [])
+    snapshot = rules.get("current_regulatory_catalog_snapshot") or {}
+    metadata = snapshot.get("metadata", rules.get("metadata", {}))
+    allowed = set(snapshot.get("allowed_health_functions", rules.get("allowed_health_functions") or []))
+    fixed_allowed = {item["official_function_name"] for item in scope["functions"]}
     config_sources = _source_list(metadata.get("official_source"))
     config_current = bool(allowed and config_sources and metadata.get("as_of") and metadata.get("status") in {"current", "verified", "officially_verified"})
     regulatory_config_state = TRUE if config_current else UNKNOWN
 
     health_matches = set(evidence.get("health_function_matches") or [])
-    permitted_matches = sorted(allowed & health_matches)
+    matrices = load_function_matrices(project_path)
+    matrix_true = {
+        row["official_function_name"]
+        for matrix in matrices.values()
+        for row in matrix
+        if row.get("match_state") == TRUE
+    }
+    matrix_states = [row.get("match_state") for matrix in matrices.values() for row in matrix]
+    health_matches.update(matrix_true)
+    permitted_matches = sorted(allowed & fixed_allowed & health_matches)
     health_match_sources = _source_list((evidence.get("evidence_sources") or {}).get("health_function_matches"))
     function_state, function_sources, health_search_status = _explicit_match_state(
         evidence,
@@ -140,6 +153,31 @@ def evaluate_product_route(project: str | Path) -> dict[str, Any]:
             # Backward-compatible explicit negative: named non-matching functions with a source.
             function_state = FALSE
         function_sources = [*config_sources, *health_match_sources]
+    if matrix_true:
+        matrix_sources = sorted(
+            {
+                source
+                for matrix in matrices.values()
+                for row in matrix
+                if row.get("match_state") == TRUE
+                for source in row.get("key_sources", [])
+            }
+        )
+        permitted_matches = sorted(allowed & fixed_allowed & matrix_true)
+        function_state = TRUE if permitted_matches and matrix_sources else UNKNOWN
+        function_sources = [*config_sources, *matrix_sources]
+        health_search_status = "searched_eligible_match" if function_state == TRUE else health_search_status
+    elif matrix_states and all(state == FALSE for state in matrix_states):
+        function_state = FALSE
+        health_search_status = "searched_no_eligible_match"
+        function_sources = sorted(
+            {
+                source
+                for matrix in matrices.values()
+                for row in matrix
+                for source in row.get("key_sources", [])
+            }
+        )
 
     efficacy_sources = _study_sources(studies, "efficacy")
 
@@ -213,14 +251,14 @@ def evaluate_product_route(project: str | Path) -> dict[str, Any]:
     }
     cosmetic_viable = _route_status(cosmetic_checks)
 
-    if regulatory_config_state == UNKNOWN:
-        route, recommendation = "regulatory_review_required", "collect_more_evidence"
-    elif health_viable == TRUE:
+    if health_viable == TRUE:
         route, recommendation = "health_food", "validate_then_proceed"
     elif health_viable == FALSE and cosmetic_viable == TRUE:
         route, recommendation = "cosmetic", "validate_then_proceed"
     elif health_viable == FALSE and cosmetic_viable == FALSE:
         route, recommendation = "research_only", "research_only"
+    elif regulatory_config_state == UNKNOWN:
+        route, recommendation = "regulatory_review_required", "collect_more_evidence"
     else:
         route, recommendation = "collect_more_evidence", "collect_more_evidence"
 
@@ -244,7 +282,18 @@ def evaluate_product_route(project: str | Path) -> dict[str, Any]:
             "evidence_sources": cosmetic_evidence,
         },
         "regulatory_config": metadata,
-        "logic_version": 3,
+        "project_research_scope": {
+            "mode": scope["mode"],
+            "scope_version": scope["scope_version"],
+            "allow_other_health_functions": scope["allow_other_health_functions"],
+            "function_count": len(scope["functions"]),
+        },
+        "current_regulatory_catalog_snapshot": snapshot,
+        "regulatory_catalog_differences": {
+            "catalog_functions_outside_project_scope": sorted(allowed - fixed_allowed),
+            "note": "Catalog changes do not expand the fixed project research scope.",
+        },
+        "logic_version": 4,
     }
     lines = [
         "# Product route report", "", f"- Selected route: `{route}`", f"- Recommendation: `{recommendation}`",

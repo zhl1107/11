@@ -19,3 +19,4 @@ input_files:
   compound_scores: inputs/compound_scores.csv
   route_evidence: inputs/route_evidence.yaml
   standardized_extract: inputs/standardized_extract.yaml
+  web_access_status: inputs/web_access_status.json

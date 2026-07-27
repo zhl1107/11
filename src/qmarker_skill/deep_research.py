@@ -56,20 +56,31 @@ STUDY_FIELDS = [
     "finding_direction",
     "independent_group",
     "safety_outcome",
+    "function_id",
+    "official_function_name",
+    "function_evidence_role",
 ]
 APPRAISAL_FIELDS = ["quality_score", "appraisal_status", "appraisal_warnings"]
 SEARCH_FIELDS = [
     "search_id",
-    "database",
     "query",
-    "date_searched",
+    "database_or_search_engine",
+    "searched_at",
     "scope",
+    "compound_name",
+    "function_id",
+    "official_function_name",
     "results_screened",
+    "included_sources",
+    "excluded_sources",
+    "search_status",
+    "notes",
+    "source_url",
+    "database",
+    "date_searched",
     "included",
     "exclusions",
-    "notes",
     "status",
-    "source_url",
 ]
 PRIMARY_LEVELS = {
     "randomized_controlled_trial",
@@ -166,9 +177,29 @@ def audit_research(project: str | Path) -> dict[str, Any]:
     raw_studies = _load_declared_rows(context, "study_evidence")
     studies = [_appraise(dict(row), config) for row in raw_studies]
     search_rows = _load_declared_rows(context, "search_log")
+    for row in search_rows:
+        row["database_or_search_engine"] = row.get("database_or_search_engine") or row.get("database")
+        row["searched_at"] = row.get("searched_at") or row.get("date_searched")
+        row["included_sources"] = row.get("included_sources") or row.get("included")
+        row["excluded_sources"] = row.get("excluded_sources") or row.get("exclusions")
+        row["search_status"] = row.get("search_status") or row.get("status")
     search_errors = []
     for index, row in enumerate(search_rows, start=1):
-        missing_search = [field for field in ("search_id", "database", "query", "date_searched", "scope") if not _is_present(row.get(field))]
+        missing_search = [
+            field
+            for field in (
+                "search_id",
+                "query",
+                "database_or_search_engine",
+                "searched_at",
+                "scope",
+                "results_screened",
+                "included_sources",
+                "excluded_sources",
+                "search_status",
+            )
+            if not _is_present(row.get(field))
+        ]
         if missing_search:
             search_errors.append(f"search_{index}:missing:" + ",".join(missing_search))
 

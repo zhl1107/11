@@ -10,9 +10,9 @@ from .utils import dump_json, load_yaml
 
 REQUIRED_FILES = {
     "identity.json", "content_evidence.csv", "study_evidence.csv", "commercial_evidence.csv", "technical_report.md", "commercial_report.md",
-    "risk_register.csv", "judgement.md", "judgement.json",
+    "risk_register.csv", "judgement.md", "judgement.json", "health_function_matrix.csv", "health_function_matrix.json",
 }
-VALIDATION_VERSION = 3
+VALIDATION_VERSION = 4
 RISK_FIELDS = {"category", "level", "rationale", "mitigation"}
 
 
@@ -76,6 +76,12 @@ def validate_compound_package(project: str | Path, compound_name: str, directory
         if compound_name.casefold() in f"{row.get('query', '')} {row.get('scope', '')}".casefold()
     ]
     checks["search_log_executed"] = bool(audit.get("gates", {}).get("search_log_present")) and bool(manifest.get("demo_notice") or compound_search)
+    function_matrix = _read_csv(directory_path / "health_function_matrix.csv") if (directory_path / "health_function_matrix.csv").exists() else []
+    checks["fixed_24_function_matrix_complete"] = (
+        len(function_matrix) == 24
+        and len({row.get("function_id") for row in function_matrix}) == 24
+        and all(row.get("match_state") in {"true", "false", "unknown"} for row in function_matrix)
+    )
 
     risks = _read_csv(directory_path / "risk_register.csv") if (directory_path / "risk_register.csv").exists() else []
     checks["risk_register_complete"] = bool(risks) and all(RISK_FIELDS <= set(row) and all(row.get(field) for field in RISK_FIELDS) for row in risks)

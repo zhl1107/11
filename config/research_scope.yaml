@@ -1,0 +1,77 @@
+research_scope:
+  mode: fixed_health_function_allowlist
+  scope_version: user_defined_24_functions
+  allow_other_health_functions: false
+  functions:
+    - function_id: HF01
+      official_function_name: 有助于增强免疫力
+      aliases: [增强免疫力, immune support]
+    - function_id: HF02
+      official_function_name: 有助于抗氧化
+      aliases: [抗氧化, antioxidant]
+    - function_id: HF03
+      official_function_name: 辅助改善记忆
+      aliases: [改善记忆, memory]
+    - function_id: HF04
+      official_function_name: 缓解视觉疲劳
+      aliases: [视觉疲劳, visual fatigue]
+    - function_id: HF05
+      official_function_name: 清咽润喉
+      aliases: [清咽, 润喉, throat soothing]
+    - function_id: HF06
+      official_function_name: 有助于改善睡眠
+      aliases: [改善睡眠, sleep]
+    - function_id: HF07
+      official_function_name: 缓解体力疲劳
+      aliases: [体力疲劳, physical fatigue]
+    - function_id: HF08
+      official_function_name: 耐缺氧
+      aliases: [耐缺氧, hypoxia tolerance]
+    - function_id: HF09
+      official_function_name: 有助于控制体内脂肪
+      aliases: [控制体内脂肪, body fat control]
+    - function_id: HF10
+      official_function_name: 有助于改善骨密度
+      aliases: [改善骨密度, bone density]
+    - function_id: HF11
+      official_function_name: 改善缺铁性贫血
+      aliases: [缺铁性贫血, iron deficiency anemia]
+    - function_id: HF12
+      official_function_name: 有助于改善痤疮
+      aliases: [改善痤疮, acne]
+    - function_id: HF13
+      official_function_name: 有助于改善黄褐斑
+      aliases: [改善黄褐斑, chloasma]
+    - function_id: HF14
+      official_function_name: 有助于改善皮肤水分状况
+      aliases: [皮肤水分, skin moisture]
+    - function_id: HF15
+      official_function_name: 有助于调节肠道菌群
+      aliases: [调节肠道菌群, gut microbiota]
+    - function_id: HF16
+      official_function_name: 有助于消化
+      aliases: [有助于消化, digestion]
+    - function_id: HF17
+      official_function_name: 有助于润肠通便
+      aliases: [润肠通便, bowel movement]
+    - function_id: HF18
+      official_function_name: 辅助保护胃黏膜
+      aliases: [保护胃黏膜, gastric mucosa]
+    - function_id: HF19
+      official_function_name: 有助于维持血脂（胆固醇、甘油三酯）健康水平
+      aliases: [维持血脂健康水平, 血脂, lipid health, cholesterol, triglyceride]
+    - function_id: HF20
+      official_function_name: 有助于维持血糖健康水平
+      aliases: [维持血糖健康水平, 血糖, blood glucose]
+    - function_id: HF21
+      official_function_name: 有助于血压维持健康水平
+      aliases: [维持血压健康水平, 血压, blood pressure]
+    - function_id: HF22
+      official_function_name: 对化学性肝损伤有辅助保护作用
+      aliases: [化学性肝损伤, chemical liver injury]
+    - function_id: HF23
+      official_function_name: 对电离辐射危害有辅助保护作用
+      aliases: [电离辐射危害, ionizing radiation]
+    - function_id: HF24
+      official_function_name: 有助于排铅
+      aliases: [排铅, lead excretion]

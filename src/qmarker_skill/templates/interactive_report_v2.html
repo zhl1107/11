@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__｜QMarker 研究报告</title>
+<style>
+:root{--bg:#f5f7fa;--paper:#fff;--ink:#172033;--muted:#667085;--line:#e1e7ef;--teal:#087f76;--blue:#2563eb;--green:#17803d;--amber:#b65d08;--red:#b42318;--shadow:0 8px 28px rgba(24,39,75,.07)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.65 Inter,system-ui,"Microsoft YaHei",sans-serif}
+button,input,select{font:inherit}.layout{display:grid;grid-template-columns:238px minmax(0,1fr);min-height:100vh}.side{position:sticky;top:0;height:100vh;padding:26px 18px;background:#0c2932;color:#e8fbf8}.brand{font-size:18px;font-weight:800}.brand span{display:block;margin-top:5px;color:#9bc5c0;font-size:11px;font-weight:400}.nav{display:grid;gap:5px;margin-top:26px}.nav button{border:0;border-radius:9px;padding:10px 12px;background:transparent;color:#c9e5e1;text-align:left;cursor:pointer}.nav button:hover,.nav button.active{background:rgba(255,255,255,.11);color:#fff}.side-note{position:absolute;bottom:22px;left:18px;right:18px;padding:12px;border:1px solid rgba(255,255,255,.14);border-radius:10px;color:#a8ceca;font-size:11px}
+.main{min-width:0}.top{position:sticky;top:0;z-index:10;display:flex;justify-content:flex-end;gap:8px;padding:11px 28px;border-bottom:1px solid var(--line);background:rgba(245,247,250,.92);backdrop-filter:blur(10px)}.btn{padding:8px 11px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer}main{max-width:1400px;margin:auto;padding:8px 30px 70px}.hero{padding:34px 0 12px}.eyebrow{color:var(--teal);font-weight:800;font-size:12px;letter-spacing:.12em}.hero h1{margin:8px 0;font-size:clamp(28px,4vw,46px);line-height:1.1}.hero p{max-width:900px;margin:0;color:var(--muted);font-size:15px}
+.section{scroll-margin-top:74px;margin-top:24px}.section-head{display:flex;justify-content:space-between;gap:18px;align-items:end;margin:0 2px 11px}.section-head h2{margin:0;font-size:22px}.section-head p{max-width:760px;margin:0;color:var(--muted);font-size:12px}.panel,.metric{background:var(--paper);border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow)}.panel{padding:18px}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}.metric{padding:17px}.metric small{display:block;color:var(--muted)}.metric strong{display:block;margin-top:4px;font-size:22px}.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.callout{padding:13px 15px;border-left:4px solid var(--amber);border-radius:8px;background:#fff8ed}.callout.good{border-color:var(--green);background:#effaf2}.callout.bad{border-color:var(--red);background:#fff1f0}
+.status{display:inline-block;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700}.status.true{color:var(--green);background:#e9f8ed}.status.false{color:var(--red);background:#fff0ee}.status.unknown{color:var(--amber);background:#fff6e8}.status.info{color:var(--blue);background:#edf4ff}.muted{color:var(--muted)}.controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.controls input,.controls select{min-height:38px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}.controls input{min-width:230px;flex:1}
+.function-layout{display:grid;grid-template-columns:minmax(330px,.85fr) minmax(0,1.45fr);gap:14px}.function-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:640px;overflow:auto;padding-right:4px}.function-button{display:block;width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);text-align:left;cursor:pointer}.function-button:hover,.function-button.active{border-color:var(--teal);box-shadow:0 0 0 2px rgba(8,127,118,.09)}.function-button b{display:block}.function-button small{color:var(--muted)}.function-detail{min-height:580px}.function-result{padding:12px;margin:9px 0;border:1px solid var(--line);border-radius:11px}.function-result header{display:flex;justify-content:space-between;gap:10px}.function-result p{margin:7px 0}.source-links{display:flex;flex-wrap:wrap;gap:6px}.source-links a{color:var(--blue);word-break:break-all}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:11px}table{width:100%;border-collapse:collapse}th,td{padding:10px 11px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{background:#fafbfd;color:var(--muted);font-size:11px;white-space:nowrap}.candidate-row{cursor:pointer}.candidate-row:hover{background:#f1faf8}.score{font-weight:800;color:var(--teal)}.tabs{display:flex;gap:4px;flex-wrap:wrap;margin:15px 0;border-bottom:1px solid var(--line)}.tabs button{padding:8px 10px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);cursor:pointer}.tabs button.active{border-color:var(--teal);color:var(--teal);font-weight:700}.tab-panel{display:none}.tab-panel.active{display:block}.detail-card{padding:13px;margin:9px 0;border:1px solid var(--line);border-radius:11px}.detail-card h4{margin:0 0 7px}.detail-card p{margin:6px 0}.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.kv div{padding:10px;border:1px solid var(--line);border-radius:9px}.kv small{display:block;color:var(--muted)}details.record{margin:9px 0;border:1px solid var(--line);border-radius:11px;background:#fff}details.record summary{padding:12px;cursor:pointer;font-weight:700}details.record>div{padding:0 12px 13px}details.record p{margin:7px 0}.bar{height:9px;border-radius:99px;background:#e9edf3;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--blue))}
+.gap-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.gap-card{padding:13px;border:1px solid var(--line);border-radius:11px}.gap-card h4{margin:0 0 5px}.gap-card ul{margin:7px 0 0;padding-left:20px}.source-row{padding:11px;border-bottom:1px solid var(--line)}.source-row a{color:var(--blue);word-break:break-all}.empty{padding:28px;text-align:center;color:var(--muted)}.footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:11px}
+@media(max-width:1000px){.layout{display:block}.side{position:relative;height:auto}.nav{grid-template-columns:repeat(4,1fr)}.side-note{display:none}.function-layout,.grid-2{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}.function-detail{min-height:0}}@media(max-width:620px){main{padding:8px 14px 50px}.top{padding:9px 14px}.nav{grid-template-columns:1fr 1fr}.metrics,.grid-3,.kv,.gap-grid,.function-list{grid-template-columns:1fr}}
+@media print{.side,.top,.controls{display:none}.layout{display:block}main{max-width:none}.section{break-inside:avoid}.tab-panel{display:block}.panel,.metric{box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="side">
+  <div class="brand">QMarker Research<span>植物提取物质量标志物研究报告</span></div>
+  <nav class="nav" id="nav">
+    <button data-target="overview">项目概览</button>
+    <button data-target="health-functions">24项保健功能</button>
+    <button data-target="candidates">候选成分</button>
+    <button data-target="evidence">研究证据</button>
+    <button data-target="extract">标准化提取物</button>
+    <button data-target="route">产品路线</button>
+    <button data-target="economics">生产成本</button>
+    <button data-target="sources">参考来源</button>
+  </nav>
+  <div class="side-note">只展示可追溯证据与明确的信息缺口。尚未核查不等于无效，检索无匹配也不等于已证明无作用。</div>
+</aside>
+<div class="main">
+<div class="top"><button class="btn" id="download-btn">下载结构化数据</button><button class="btn" onclick="window.print()">打印 / 导出PDF</button></div>
+<main>
+<header class="hero" id="overview">
+  <div class="eyebrow">AUDITABLE PLANT EXTRACT RESEARCH</div>
+  <h1 id="report-title"></h1>
+  <p id="project-scope"></p>
+</header>
+<div class="metrics" id="overview-metrics"></div>
+<section class="section">
+  <div class="section-head"><div><h2>项目结论</h2><p>综合评分用于排序，独立审判负责检查身份、安全、法规、标准化和经济性是否足以支持继续推进。</p></div></div>
+  <div class="panel" id="project-decision"></div>
+</section>
+
+<section class="section" id="health-functions">
+  <div class="section-head"><div><h2>24项保健食品功能证据汇报</h2><p>这是本报告的核心研究范围。点击任一功能，可查看每个候选的匹配状态、直接证据、支持机制、局限与主要来源。</p></div></div>
+  <div class="metrics" id="function-metrics"></div>
+  <div class="function-layout">
+    <div class="panel"><div class="controls"><input id="function-search" placeholder="搜索24项功能"></div><div class="function-list" id="health-function-grid"></div></div>
+    <div class="panel function-detail" id="function-detail"></div>
+  </div>
+</section>
+
+<section class="section" id="candidates">
+  <div class="section-head"><div><h2>候选成分与详细研究</h2><p>默认先展示该成分在24项功能中的证据，再按需展开身份、含量、逐研究证据、商业信息、风险和审判建议。</p></div></div>
+  <div class="panel">
+    <div class="controls"><input id="candidate-search" placeholder="搜索成分名称、别名或化学标识"><select id="recommendation-filter"><option value="">全部建议</option></select></div>
+    <div class="table-wrap"><table><thead><tr><th>排名</th><th>候选成分</th><th>综合分</th><th>证据置信度</th><th>24项功能匹配</th><th>建议</th></tr></thead><tbody id="candidate-rows"></tbody></table></div>
+  </div>
+  <div class="panel" id="candidate-detail" style="margin-top:14px"></div>
+</section>
+
+<section class="section" id="evidence">
+  <div class="section-head"><div><h2>逐研究证据审阅</h2><p>只有打开并核查过的来源才能进入正式证据。展开记录查看研究设计、具体结果、适用性、局限及句后来源。</p></div></div>
+  <div class="panel">
+    <div class="controls"><input id="evidence-search" placeholder="搜索成分、研究结果或来源"><select id="evidence-domain"><option value="">全部研究领域</option></select></div>
+    <div id="study-list"></div>
+  </div>
+</section>
+
+<section class="section" id="extract">
+  <div class="section-head"><div><h2>标准化提取物设计</h2><p>标志物选择必须与最终产品路线和具体功能一致，并同时考虑存在性、含量、分析方法、稳定性、标准品和安全控制。</p></div></div>
+  <div class="panel" id="extract-detail"></div>
+</section>
+
+<section class="section" id="route">
+  <div class="section-head"><div><h2>产品路线判断</h2><p>“尚未核查”“证据不足”和“明确不匹配”分别呈现，不会因法规配置存在而自动判定候选可行。</p></div></div>
+  <div class="grid-2"><div class="panel"><h3>路线结论</h3><div id="route-summary"></div></div><div class="panel"><h3>关键门槛</h3><div id="route-gates"></div></div></div>
+</section>
+
+<section class="section" id="economics">
+  <div class="section-head"><div><h2>1000 kg生产与成本预评估</h2><p>数据不足时只报告缺失的数据类别及其决策意义，不输出虚假精确的单位成本。</p></div></div>
+  <div class="panel" id="economics-detail"></div>
+</section>
+
+<section class="section" id="sources">
+  <div class="section-head"><div><h2>主要参考来源</h2><p>来源来自项目结构化证据表。研究结论应回到原始页面复核，不把搜索结果摘要当作正式证据。</p></div></div>
+  <div class="panel"><div class="controls"><input id="source-search" placeholder="搜索标题、来源类型或网址"></div><div id="source-list"></div></div>
+</section>
+<div class="footer" id="footer"></div>
+</main>
+</div>
+</div>
+<script id="report-data" type="application/json">__REPORT_JSON__</script>
+<script>
+const DATA=JSON.parse(document.getElementById("report-data").textContent);
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const arr=v=>Array.isArray(v)?v:(v===null||v===undefined||v===""?[]:[v]);
+const raw=v=>v===null||v===undefined||v===""?"未记录":String(v);
+const esc=v=>raw(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LABEL={
+  prioritize:"优先推进",validate_then_proceed:"验证后推进",collect_more_evidence:"补充证据",research_only:"仅作科研储备",pause:"暂停",stop:"终止",
+  health_food:"保健食品",cosmetic:"化妆品",regulatory_review_required:"需要法规复核",information_insufficient:"信息不足",pre_feasibility_estimate:"预可行性估算",decision_grade:"决策级估算",
+  live_search_available:"实时联网可用",web_access_verified:"已验证联网能力",web_access_unavailable:"无法使用实时联网",cached_search_only:"仅有缓存检索",
+  blocked_no_live_web_access:"因无实时联网而暂停",synthetic_fixture_not_live_research:"合成演示数据（非真实联网研究）",synthetic_fixture_offline:"合成演示离线模式",
+  true:"有支持证据",false:"已完整检索，未发现合格证据",unknown:"尚未完成检索",
+  information_missing:"信息缺失",search_not_completed:"检索尚未完成",searched_no_eligible_match:"已检索，无合格匹配",
+  human_clinical:"人体临床研究",randomized_controlled_trial:"随机对照试验",controlled_human_trial:"对照人体试验",human_observational:"人体观察研究",observational_human:"人体观察研究",
+  animal:"动物研究",cell:"细胞研究",biochemical:"生化实验",analytical_primary:"原始分析研究",network_pharmacology:"网络药理学（低等级）",molecular_docking:"分子对接（低等级）",database_prediction:"数据库预测（低等级）",
+  ready:"可用于当前判断",usable_with_caution:"需谨慎使用",low_support_only:"仅作低等级支持",insufficient:"信息不足",
+  direct:"直接证据",partially_direct:"部分直接证据",indirect:"间接证据",
+  experiment_detected:"本项目实验检出",user_provided:"用户指定候选",literature_reported:"目标植物文献报道",database_reported:"数据库记录",related_species_inferred:"近缘物种推测",
+  primary_efficacy_marker:"主功效标志物",supporting_quality_marker:"辅助质量标志物",identity_marker:"身份鉴别标志物",safety_control_marker:"安全控制指标",
+  efficacy:"功效研究",safety:"安全性研究",content:"含量研究",identity:"身份研究",commercial:"商业研究",regulatory:"法规研究",
+  high:"高",medium:"中",low:"低",pass:"通过",needs_review:"需要复核",completed:"已完成",
+  assumption:"假设值",measured:"实测值",pilot:"中试值",supplier_quote:"供应商报价",literature:"文献值",official_source:"官方来源",
+  optimistic:"乐观情景",baseline:"基准情景",conservative:"保守情景",
+  raw_material:"原料",solvent:"溶剂",water:"水",electricity:"电",steam:"蒸汽",labor:"生产人工",testing:"检测",packaging:"包装",environmental:"环保",equipment:"设备",maintenance_cleaning:"维护与清洗",qa_qc_labor:"质量人工",storage_transport:"仓储与运输"
+};
+function human(v){if(Array.isArray(v))return v.map(human).join("、");const s=raw(v);return LABEL[s]||s.replace(/[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+/g,t=>LABEL[t]||t.split("_").join(" "))}
+function state(v){const s=String(v||"unknown").toLowerCase();return s==="true"||s==="false"?s:"unknown"}
+function badge(v){const s=state(v);return `<span class="status ${s}">${esc(human(s))}</span>`}
+function link(url,title){const u=String(url||"");return /^https?:\/\//i.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(title||u)}</a>`:esc(title||u)}
+function sourceLinks(sources){const list=arr(sources).filter(Boolean);return list.length?`<div class="source-links">${list.map((u,i)=>link(u,`来源 ${i+1}`)).join("")}</div>`:`<span class="muted">未记录可追溯来源</span>`}
+function pct(v){const n=Number(v||0);return `${Math.round(n<=1?n*100:n)}%`}
+function number(v,d=2){const n=Number(v);return Number.isFinite(n)?n.toFixed(d):"未计算"}
+
+const manifest=DATA.project||{}, web=DATA.web_access||{}, judgement=DATA.project_judgement||{}, route=DATA.route||{}, econ=DATA.economics||{};
+$("#report-title").textContent=`${manifest.project_name||manifest.plant_name||"植物提取物"} QMarker研究报告`;
+$("#project-scope").textContent=`研究对象：${manifest.plant_name||"植物信息未记录"}；使用部位：${manifest.plant_part||"未记录"}；提取方式：${manifest.extraction_method||"未记录"}。科研活性与保健食品排序严格限定在用户指定的24项功能范围内。`;
+const supportedFunctions=(DATA.health_functions||[]).filter(f=>f.supported_candidates>0||(f.extract_level_evidence||[]).length>0).length;
+const searchedFunctions=(DATA.health_functions||[]).filter(f=>f.searched_without_support>0).length;
+$("#overview-metrics").innerHTML=[
+  ["候选成分",DATA.compounds.length],
+  ["已纳入研究证据",DATA.studies.length],
+  ["已有正式证据记录的功能",`${supportedFunctions} / 24`],
+  ["可追溯来源",DATA.sources.length]
+].map(x=>`<div class="metric"><small>${x[0]}</small><strong>${esc(x[1])}</strong></div>`).join("");
+$("#project-decision").innerHTML=`
+  <div class="grid-3">
+    <div class="detail-card"><span class="muted">评分排序建议</span><h3>${esc(human(judgement.score_based_project_recommendation))}</h3></div>
+    <div class="detail-card"><span class="muted">独立审判建议</span><h3>${esc(human(judgement.red_team_project_recommendation))}</h3></div>
+    <div class="detail-card"><span class="muted">最终项目决定</span><h3>${esc(human(judgement.final_project_decision))}</h3></div>
+  </div>
+  <div class="grid-2">
+    <div><h3>为什么作出这个决定</h3>${arr(judgement.override_reasons).map(x=>`<div class="callout">${esc(human(x))}</div>`).join("")||'<div class="empty">未记录推翻或限制理由</div>'}</div>
+    <div><h3>最优先补证</h3>${arr(judgement.decision_changing_experiments).map(x=>`<div class="detail-card">${esc(human(x))}</div>`).join("")||'<div class="empty">未记录决策改变实验</div>'}</div>
+  </div>
+  <div class="kv">
+    <div><small>联网状态</small>${esc(human(web.web_access_status))}</div>
+    <div><small>研究状态</small>${esc(human(web.research_status))}</div>
+    <div><small>检索截止日期</small>${esc(web.research_cutoff_date)}</div>
+    <div><small>检索日志</small>${(DATA.search_log||[]).length} 条</div>
+    <div><small>产品路线</small>${esc(human(route.selected_route))}</div>
+    <div><small>成本结论等级</small>${esc(human(econ.estimate_status))}</div>
+  </div>`;
+
+let selectedFunction=(DATA.health_functions||[])[0]?.function_id;
+function functionMetrics(){
+  const functions=DATA.health_functions||[], totalResults=functions.flatMap(f=>f.candidate_results||[]);
+  const supported=totalResults.filter(r=>state(r.match_state)==="true").length;
+  const negative=totalResults.filter(r=>state(r.match_state)==="false").length;
+  const unknown=totalResults.filter(r=>state(r.match_state)==="unknown").length;
+  $("#function-metrics").innerHTML=[
+    ["固定研究范围","24项"],
+    ["候选－功能支持关系",supported],
+    ["已检索无合格证据",negative],
+    ["尚待完成检索",unknown]
+  ].map(x=>`<div class="metric"><small>${x[0]}</small><strong>${x[1]}</strong></div>`).join("");
+}
+function renderFunctionList(){
+  const q=$("#function-search").value.trim().toLowerCase();
+  const rows=(DATA.health_functions||[]).filter(f=>f.official_function_name.toLowerCase().includes(q));
+  $("#health-function-grid").innerHTML=rows.map(f=>`<button class="function-button ${f.function_id===selectedFunction?"active":""}" data-function="${esc(f.function_id)}"><b>第${f.number}项　${esc(f.official_function_name)}</b><small>${f.supported_candidates}个候选有支持证据 · ${(f.extract_level_evidence||[]).length}项提取物研究 · ${f.not_yet_searched}个候选尚未完成检索</small></button>`).join("")||'<div class="empty">没有匹配功能</div>';
+  $$(".function-button").forEach(b=>b.onclick=()=>{selectedFunction=b.dataset.function;renderFunctionList();renderFunctionDetail()});
+}
+function renderFunctionDetail(){
+  const f=(DATA.health_functions||[]).find(x=>x.function_id===selectedFunction);
+  if(!f){$("#function-detail").innerHTML='<div class="empty">没有功能数据</div>';return}
+  const intended=arr(route.health_food?.matches).includes(f.official_function_name);
+  const ordered=[...(f.candidate_results||[])].sort((a,b)=>Number(b.function_score||0)-Number(a.function_score||0)||Number(a.rank||999)-Number(b.rank||999));
+  $("#function-detail").innerHTML=`
+    <div><span class="status info">第${f.number}项</span> ${intended?'<span class="status info">项目拟评估方向</span>':""}<h2>${esc(f.official_function_name)}</h2>
+    <p class="muted">候选层面的证据匹配与项目路线意向分开呈现；路线意向本身不会把候选证据判为“有支持”。</p></div>
+    <h3>目标提取物或整体验证证据</h3>
+    ${(f.extract_level_evidence||[]).map(studyCard).join("")||'<div class="empty">尚未写入该功能的目标提取物或整体研究证据</div>'}
+    <h3>候选成分匹配</h3>
+    ${ordered.map(r=>`<div class="function-result">
+      <header><div><b>${esc(r.compound_name)}</b> <span class="muted">排名 ${esc(r.rank)}</span></div>${badge(r.match_state)}</header>
+      <div class="kv" style="margin-top:9px"><div><small>功能证据得分</small>${number(r.function_score)}</div><div><small>直接证据数量</small>${esc(r.direct_evidence_count)}</div><div><small>证据层级</small>${esc(human(r.evidence_level))}</div></div>
+      <p><b>支持机制：</b>${esc(human(r.supporting_mechanisms.length?r.supporting_mechanisms:["未记录可用于该功能的支持机制"]))}</p>
+      <p><b>局限：</b>${esc(human(r.limitations))}</p>
+      <p><b>主要来源：</b>${sourceLinks(r.key_sources)}</p>
+    </div>`).join("")}`;
+}
+$("#function-search").oninput=renderFunctionList;
+
+let selectedCandidate=DATA.compounds[0]?.name;
+const recommendations=[...new Set(DATA.compounds.map(c=>c.score?.recommendation).filter(Boolean))];
+$("#recommendation-filter").innerHTML+ recommendations.map(x=>`<option value="${esc(x)}">${esc(human(x))}</option>`).join("");
+function candidateMatchCount(c){return (c.health_function_matrix||[]).filter(r=>state(r.match_state)==="true").length}
+function renderCandidateRows(){
+  const q=$("#candidate-search").value.trim().toLowerCase(), filter=$("#recommendation-filter").value;
+  const rows=DATA.compounds.filter(c=>[c.name,...arr(c.identity?.aliases),c.identity?.cas,c.identity?.pubchem_cid].join(" ").toLowerCase().includes(q)&&(!filter||c.score?.recommendation===filter));
+  $("#candidate-rows").innerHTML=rows.map(c=>`<tr class="candidate-row" data-name="${esc(c.name)}"><td>${esc(c.score?.rank)}</td><td><b>${esc(c.name)}</b><br><span class="muted">${esc(human(c.identity?.chemical_class))}</span></td><td class="score">${number(c.score?.overall_score)}</td><td>${pct(c.score?.evidence_confidence)}</td><td>${candidateMatchCount(c)} / 24</td><td>${esc(human(c.score?.recommendation))}</td></tr>`).join("")||'<tr><td colspan="6" class="empty">没有匹配候选</td></tr>';
+  $$(".candidate-row").forEach(r=>r.onclick=()=>{selectedCandidate=r.dataset.name;renderCandidateDetail();$("#candidate-detail").scrollIntoView({behavior:"smooth",block:"start"})});
+}
+function studyCard(r){
+  const title=r.citation||r.source_title||r.study_id||"未命名研究";
+  return `<details class="record"><summary>${esc(title)}　<span class="status info">${esc(human(r.evidence_level||r.evidence_type))}</span></summary><div>
+    <p><b>研究对象与设计：</b>${esc(human([r.population,r.model,r.study_design].filter(Boolean).join("；")||"未记录"))}</p>
+    <p><b>研究材料与暴露：</b>${esc(human([r.material,r.test_material,r.exposure,r.dose,r.duration].filter(Boolean).join("；")||"未记录"))}</p>
+    <p><b>对照与终点：</b>${esc(human([r.comparator,r.endpoint].filter(Boolean).join("；")||"未记录"))}</p>
+    <p><b>具体结果：</b>${esc(human(r.result||r.finding||r.summary))}</p>
+    <p><b>统计信息：</b>${esc(human(r.statistical_information||r.statistics||"未记录"))}</p>
+    <p><b>可支持的窄结论：</b>${esc(human(r.supports||r.supported_conclusion||"未记录"))}</p>
+    <p><b>与24项功能的关系：</b>${esc(human(r.official_function_name||r.health_direction||r.target_function_or_claim||"未映射到固定功能"))}</p>
+    <p><b>直接性与质量：</b>${esc(human(r.directness))}；质量评分 ${number(r.quality_score)}</p>
+    <p><b>局限：</b>${esc(human(r.limitations||r.limitation))}</p>
+    <p><b>主要来源：</b>${link(r.url||r.source_url||r.doi,r.citation||r.source_title||r.url||r.doi||"未记录可追溯来源")}</p>
+  </div></details>`;
+}
+function functionTable(c){
+  return `<div class="table-wrap"><table><thead><tr><th>功能</th><th>匹配状态</th><th>证据层级</th><th>直接证据</th><th>得分</th><th>局限</th></tr></thead><tbody>${(c.health_function_matrix||[]).map((r,i)=>`<tr><td><b>第${i+1}项　${esc(r.official_function_name)}</b></td><td>${badge(r.match_state)}</td><td>${esc(human(r.evidence_level))}</td><td>${esc(r.direct_evidence_count)}</td><td>${number(r.function_score)}</td><td>${esc(human(r.limitations))}</td></tr>`).join("")}</tbody></table></div>`;
+}
+function sourceForRow(r){return r.url||r.source_url||r.source_id||r.doi}
+function contentCards(c){return c.content.length?c.content.map(r=>`<div class="detail-card"><h4>${esc(human(r.matrix||r.sample_matrix||"含量证据"))}</h4><p><b>测定结果：</b>${esc(r.content_value||r.value||r.content_range)} ${esc(r.normalized_unit||r.unit)}</p><p><b>植物部位与提取：</b>${esc(human(r.plant_part))}；${esc(human(r.extraction_method))}</p><p><b>检测方法：</b>${esc(human(r.detection_method))}</p><p><b>证据可信度：</b>${esc(human(r.evidence_confidence))}</p><p><b>来源：</b>${link(sourceForRow(r),r.citation||sourceForRow(r)||"未记录可追溯来源")}</p></div>`).join(""):'<div class="empty">没有可用于质量计算的绝对含量证据</div>'}
+function commercialCards(c){return c.commercial.length?c.commercial.map(r=>`<div class="detail-card"><h4>${esc(human(r.topic||r.evidence_type||"商业证据"))}</h4><p><b>具体信息：</b>${esc(human(r.finding||r.summary))}</p><p><b>地区与日期：</b>${esc(human(r.geography||r.region))}；${esc(r.as_of||r.date)}</p><p><b>可追溯价格：</b>${esc([r.price,r.currency,r.unit].filter(Boolean).join(" "))}</p><p><b>局限：</b>${esc(human(r.limitation||r.limitations))}</p><p><b>来源：</b>${link(sourceForRow(r),r.citation||sourceForRow(r)||"未记录可追溯来源")}</p></div>`).join(""):'<div class="empty">没有可追溯商业证据，不能据此高估商业潜力</div>'}
+function renderCandidateDetail(){
+  const c=DATA.compounds.find(x=>x.name===selectedCandidate);if(!c){$("#candidate-detail").innerHTML='<div class="empty">请选择候选成分</div>';return}
+  const j=c.judgement||{};
+  $("#candidate-detail").innerHTML=`
+    <div style="display:flex;justify-content:space-between;gap:12px"><div><h2 style="margin:0">${esc(c.name)}</h2><span class="status info">排名 ${esc(c.score?.rank)}</span> <span class="status info">${esc(human(c.score?.recommendation))}</span></div><div class="score" style="font-size:24px">${number(c.score?.overall_score)} / 10</div></div>
+    <div class="tabs">
+      <button class="active" data-tab="functions">24项保健功能</button><button data-tab="summary">核心结论</button><button data-tab="studies">逐研究证据（${c.studies.length}）</button><button data-tab="content">含量与质量</button><button data-tab="commercial">商业与供应</button><button data-tab="risk">风险与建议</button>
+    </div>
+    <div class="tab-panel active" data-panel="functions">${functionTable(c)}</div>
+    <div class="tab-panel" data-panel="summary">
+      <div class="kv"><div><small>化学名称</small>${esc(c.name)}</div><div><small>CAS</small>${esc(c.identity?.cas)}</div><div><small>PubChem</small>${esc(c.identity?.pubchem_cid)}</div><div><small>化学类别</small>${esc(human(c.identity?.chemical_class))}</div><div><small>证据置信度</small>${pct(c.score?.evidence_confidence)}</div><div><small>身份复核</small>${c.identity?.needs_review?"需要人工复核":"当前无冲突标记"}</div></div>
+      <h3>评分组成</h3>${["plant_and_extract_evidence","content_and_marker_value","scientific_value","commercial_potential","development_feasibility","safety_and_regulatory_readiness"].map((k,i)=>{const labels=["植物与提取物证据","含量与标志物价值","科研价值","商业潜力","开发可行性","安全与法规准备度"],v=Number(c.score?.[k]||0);return`<div style="display:grid;grid-template-columns:150px 1fr 48px;gap:9px;align-items:center;margin:8px 0"><span>${labels[i]}</span><div class="bar"><i style="width:${Math.min(100,v*10)}%"></i></div><b>${v.toFixed(1)}</b></div>`}).join("")}
+      <p><b>最有力的支持证据：</b>${esc(human(j.strongest_support))}</p><p><b>最脆弱的假设：</b>${esc(human(j.weakest_assumption))}</p><p><b>缺失信息：</b>${esc(human(c.score?.missing_information))}</p>
+    </div>
+    <div class="tab-panel" data-panel="studies">${c.studies.map(studyCard).join("")||'<div class="empty">尚未写入逐研究证据</div>'}</div>
+    <div class="tab-panel" data-panel="content">${contentCards(c)}</div>
+    <div class="tab-panel" data-panel="commercial">${commercialCards(c)}</div>
+    <div class="tab-panel" data-panel="risk">
+      <div class="grid-3"><div class="detail-card"><small class="muted">评分建议</small><h3>${esc(human(j.score_based_recommendation))}</h3></div><div class="detail-card"><small class="muted">独立审判</small><h3>${esc(human(j.red_team_recommendation))}</h3></div><div class="detail-card"><small class="muted">最终建议</small><h3>${esc(human(j.final_decision||j.final_recommendation))}</h3></div></div>
+      ${(c.risks||[]).map(r=>`<div class="detail-card"><h4>${esc(human(r.category))} <span class="status ${r.level==="high"?"false":"unknown"}">${esc(human(r.level))}</span></h4><p><b>风险依据：</b>${esc(human(r.rationale))}</p><p><b>缓解措施：</b>${esc(human(r.mitigation))}</p></div>`).join("")}
+      <div class="callout"><b>优先实验：</b>${esc(human(j.priority_experiment))}<br><b>暂停或终止条件：</b>${esc(human(j.pause_or_stop_conditions))}</div>
+    </div>`;
+  $$("#candidate-detail .tabs button").forEach(b=>b.onclick=()=>{$$("#candidate-detail .tabs button").forEach(x=>x.classList.toggle("active",x===b));$$("#candidate-detail .tab-panel").forEach(p=>p.classList.toggle("active",p.dataset.panel===b.dataset.tab))});
+}
+$("#candidate-search").oninput=renderCandidateRows;$("#recommendation-filter").onchange=renderCandidateRows;
+
+const domains=[...new Set(DATA.studies.map(r=>r.domain).filter(Boolean))];
+$("#evidence-domain").innerHTML+=domains.map(x=>`<option value="${esc(x)}">${esc(human(x))}</option>`).join("");
+function renderStudies(){const q=$("#evidence-search").value.toLowerCase(),d=$("#evidence-domain").value;const rows=DATA.studies.filter(r=>[r.compound_name,r.citation,r.result,r.finding,r.summary].join(" ").toLowerCase().includes(q)&&(!d||r.domain===d));$("#study-list").innerHTML=rows.map(studyCard).join("")||'<div class="empty">没有匹配的逐研究证据</div>'}
+$("#evidence-search").oninput=renderStudies;$("#evidence-domain").onchange=renderStudies;
+
+const spec=DATA.specification||{};
+$("#extract-detail").innerHTML=`
+  <div class="kv"><div><small>产品名称</small>${esc(spec.product_name||"标准化提取物")}</div><div><small>目标路线</small>${esc(human(spec.target_route))}</div><div><small>目标功能或功效</small>${esc(human(spec.target_function_or_claim))}</div></div>
+  ${(spec.markers||[]).map(m=>`<details class="record"><summary>${esc(human(m.role))}：${esc(m.compound_name)}</summary><div><p><b>与产品路线的关系：</b>功效适配 ${number(m.route_specific_efficacy_score)}；安全适配 ${number(m.route_specific_safety_score)}</p><p><b>建议控制范围：</b>${esc(m.recommended_min_fraction)} 至 ${esc(m.recommended_max_fraction)}</p><p><b>建议检测方法：</b>${esc(human(m.analytical_method))}</p><p><b>选择理由：</b>${esc(human(m.selection_basis))}</p><p><b>主要局限：</b>${esc(human(m.limitations))}</p></div></details>`).join("")||'<div class="callout">当前证据不足以选择合格的标准化标志物组合。</div>'}`;
+
+const GATE_LABELS={
+  activity_function_match:"活性与允许功能匹配",health_function_match_state:"24项功能匹配",animal_or_human_evidence:"动物或人体证据",ingredient_suitable_for_food:"原料食用基础",safety_sufficient:"安全性充分",standardization_feasible:"标准化可行",commercially_meaningful:"商业化具有现实意义",
+  cosmetic_claim_match_state:"化妆品功效匹配",external_use_basis:"外用基础",cosmetic_safety_sufficient:"外用安全性充分",cosmetic_standardization_feasible:"化妆品标准化可行"
+};
+function routeGroup(group,title){
+  const checks=group?.checks||{}, sources=group?.evidence_sources||{};
+  return `<h4>${title}</h4>${Object.entries(checks).map(([k,v])=>`<div class="detail-card"><div style="display:flex;justify-content:space-between;gap:10px"><b>${esc(GATE_LABELS[k]||human(k))}</b>${badge(v)}</div><div style="margin-top:7px"><b>核查来源：</b>${sourceLinks(sources[k])}</div></div>`).join("")||'<div class="empty">尚未形成门槛判断</div>'}`;
+}
+$("#route-summary").innerHTML=`<div class="kv"><div><small>建议路线</small>${esc(human(route.selected_route))}</div><div><small>路线建议</small>${esc(human(route.recommendation))}</div><div><small>固定研究范围</small>用户指定24项功能</div></div><h4>保健食品拟评估功能</h4><p>${esc(human(arr(route.health_food?.matches).length?route.health_food.matches:["尚无明确匹配"]))}</p><h4>化妆品拟评估功效</h4><p>${esc(human(arr(route.cosmetic?.matches).length?route.cosmetic.matches:["尚无明确匹配"]))}</p><div class="callout">${esc(human(route.regulatory_catalog_differences?.note||"实时法规快照只用于提示差异，不会自动扩大固定研究范围。"))}</div>`;
+$("#route-gates").innerHTML=routeGroup(route.health_food,"保健食品门槛")+routeGroup(route.cosmetic,"化妆品门槛");
+
+function costTable(){
+  const scenarios=econ.scenarios||[];if(!scenarios.length)return "";
+  return `<div class="table-wrap"><table><thead><tr><th>情景</th><th>所需原料</th><th>生产批次</th><th>总成本</th><th>每kg成本</th><th>质量守恒</th></tr></thead><tbody>${scenarios.map(s=>`<tr><td>${esc(human(s.scenario))}</td><td>${number(s.raw_material_required_kg)} kg</td><td>${esc(s.total_batches)}</td><td>${number(s.total_cost)} ${esc(econ.currency)}</td><td>${number(s.cost_per_kg)} ${esc(econ.currency)}</td><td>${s.mass_balance?.passes?"通过":"未通过"}</td></tr>`).join("")}</tbody></table></div>`;
+}
+if((econ.scenarios||[]).length){
+  $("#economics-detail").innerHTML=`<div class="callout good"><b>结论等级：</b>${esc(human(econ.estimate_status))}。以下结果应结合参数来源和质量守恒状态审阅。</div>${costTable()}<h3>关键成本参数</h3>${(econ.key_cost_parameters||[]).map(x=>`<div class="detail-card"><b>${esc(x.parameter_label)}</b><p>参数增加10%时，每kg成本变化：${number(x.plus_10_percent_cost_per_kg_impact)}</p></div>`).join("")}`;
+}else{
+  const groups=econ.missing_information_groups||[];
+  $("#economics-detail").innerHTML=`<div class="callout bad"><b>当前不能计算可靠的单位成本。</b><br>目标产量为 ${esc(econ.target_output_kg||1000)} kg，但原料、工艺、产能或当地价格等关键依据尚不完整。本阶段结论为“${esc(human(econ.estimate_status))}”，不会给出虚假精确数字。</div><h3>需要补充的业务数据</h3><div class="gap-grid">${groups.map(g=>`<div class="gap-card"><h4>${esc(g.title)}</h4><p class="muted">${esc(g.why_it_matters)}</p><ul>${g.items.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")||'<div class="empty">缺失项尚未完成分类</div>'}</div>`;
+}
+
+function renderSources(){const q=$("#source-search").value.toLowerCase();const rows=DATA.sources.filter(r=>[r.title,r.url,human(r.source_type)].join(" ").toLowerCase().includes(q));$("#source-list").innerHTML=rows.map((r,i)=>`<div class="source-row"><span class="status info">${esc(human(r.source_type))}</span> <b>${i+1}. ${esc(r.title)}</b><br>${link(r.url,r.url)}</div>`).join("")||'<div class="empty">没有匹配来源</div>'}
+$("#source-search").oninput=renderSources;
+
+$("#footer").textContent=`本报告由QMarker Research Skill生成。联网状态：${human(web.web_access_status)}；研究状态：${human(web.research_status)}；检索截止日期：${raw(web.research_cutoff_date)}。证据表与原始来源优先于页面摘要。`;
+$$(".nav button").forEach(b=>b.onclick=()=>document.getElementById(b.dataset.target).scrollIntoView({behavior:"smooth"}));
+const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting)$$(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.target===e.target.id))}),{rootMargin:"-20% 0px -70% 0px"});$$("header[id],section[id]").forEach(s=>observer.observe(s));
+$("#download-btn").onclick=()=>{const blob=new Blob([JSON.stringify(DATA,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="qmarker_report_data.json";a.click();URL.revokeObjectURL(a.href)};
+functionMetrics();renderFunctionList();renderFunctionDetail();renderCandidateRows();renderCandidateDetail();renderStudies();renderSources();
+</script>
+</body>
+</html>

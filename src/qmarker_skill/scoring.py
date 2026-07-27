@@ -8,6 +8,7 @@ from .candidate_discovery import load_candidates
 from .compound_normalization import name_key, split_aliases
 from .content_evidence import load_content_evidence, summarize_content
 from .deep_research import audit_research, load_appraised_evidence
+from .health_functions import build_function_matrices, function_for_row, load_research_scope
 from .input_parser import load_aliases, load_project, map_columns, record_list
 from .utils import QMarkerError, dump_json, load_yaml, resolve_config, write_csv
 
@@ -214,18 +215,48 @@ def score_candidates(project: str | Path) -> list[dict[str, Any]]:
     appraised = load_appraised_evidence(project_path) if research_audit.get("configured") else []
     route_config = load_yaml(resolve_config(project_path, "product_route_rules.yaml"))
     depth_config = load_yaml(resolve_config(project_path, "research_depth.yaml"))
+    scope = load_research_scope(project_path)
+    function_matrices = build_function_matrices(
+        project_path,
+        candidates,
+        appraised,
+        activities,
+        record_list(context["inputs"].get("search_log")),
+    )
     ranking: list[dict[str, Any]] = []
     for candidate in candidates:
         supplied = score_by_key.get(name_key(candidate["canonical_name"]))
         candidate_activities = activity_for_candidate(candidate, activities)
         candidate_studies = _candidate_studies(candidate, appraised)
         commercial = _commercial_rows(context, candidate)
+        function_matrix = function_matrices[candidate["canonical_name"]]
+        matched_ids = {
+            row["function_id"] for row in function_matrix if row["match_state"] == "true"
+        }
+        scoped_activities = [
+            row for row in candidate_activities
+            if str(row.get("topic") or "").lower() == "safety"
+            or (
+                (function_for_row(row, scope) or {}).get("function_id") in matched_ids
+            )
+        ]
+        scoped_studies = [
+            row for row in candidate_studies
+            if row.get("domain") != "efficacy"
+            or (
+                (function_for_row(row, scope) or {}).get("function_id") in matched_ids
+            )
+        ]
+        scoped_commercial = [
+            row for row in commercial
+            if (function_for_row(row, scope) or {}).get("function_id") in matched_ids
+        ]
         scores, diagnostics = _auto_scores(
             candidate,
             content_summary[candidate["canonical_name"]],
-            candidate_activities,
-            candidate_studies,
-            commercial,
+            scoped_activities,
+            scoped_studies,
+            scoped_commercial,
             route_config,
         )
         missing = []
@@ -261,7 +292,7 @@ def score_candidates(project: str | Path) -> list[dict[str, Any]]:
             confidence_cap = min(confidence_cap, float(cap["evidence_confidence"]))
             missing.append("unambiguous_identity")
         evidence_presence = sum(1 for value in scores.values() if value > 0) / len(SCORE_FIELDS)
-        traceable = len(candidate.get("source_refs", [])) + len(candidate_studies) + len(commercial) + len([row for row in candidate_activities if row.get("source_verified_in_project")])
+        traceable = len(candidate.get("source_refs", [])) + len(scoped_studies) + len(scoped_commercial) + len([row for row in scoped_activities if row.get("source_verified_in_project")])
         source_confidence = min(1.0, traceable / 8)
         confidence = round(0.65 * evidence_presence + 0.35 * source_confidence, 3)
         compound_audit = next(
@@ -315,6 +346,19 @@ def score_candidates(project: str | Path) -> list[dict[str, Any]]:
                 "evidence_confidence": confidence,
                 "missing_information": sorted(set(missing)),
                 "recommendation": recommendation,
+                "health_food_function_match": bool(matched_ids),
+                "health_food_research_priority": round(
+                    max(
+                        [float(row["function_score"]) for row in function_matrix if row["match_state"] == "true"]
+                        or [0.0]
+                    ),
+                    3,
+                ),
+                "matched_health_functions": [
+                    row["official_function_name"]
+                    for row in function_matrix
+                    if row["match_state"] == "true"
+                ],
                 "deep_research_coverage": float(compound_audit.get("coverage", 0)) if compound_audit else None,
                 "deep_research_records": int(compound_audit.get("compound_specific_records", 0)) if compound_audit else None,
                 "needs_review": candidate.get("needs_review", False),
@@ -328,7 +372,15 @@ def score_candidates(project: str | Path) -> list[dict[str, Any]]:
                 **diagnostics,
             }
         )
-    ranking.sort(key=lambda row: (-row["overall_score"], -row["evidence_confidence"], row["canonical_name"].casefold()))
+    ranking.sort(
+        key=lambda row: (
+            -int(row["health_food_function_match"]),
+            -row["health_food_research_priority"],
+            -row["overall_score"],
+            -row["evidence_confidence"],
+            row["canonical_name"].casefold(),
+        )
+    )
     for index, row in enumerate(ranking, start=1):
         row["rank"] = index
     outputs = project_path / "outputs"
@@ -337,6 +389,7 @@ def score_candidates(project: str | Path) -> list[dict[str, Any]]:
         "rank", "canonical_name", *SCORE_FIELDS, "safety_readiness", "regulatory_readiness",
         "automated_evidence_score", "manual_expert_adjustment", "final_score", "overall_score",
         "evidence_confidence", "recommendation", "deep_research_coverage", "deep_research_records",
+        "health_food_function_match", "health_food_research_priority", "matched_health_functions",
         "missing_information", "needs_review", "has_related_species_evidence",
         "related_species_only_candidate", "related_species_candidate",
     ]

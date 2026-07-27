@@ -1,4 +1,4 @@
-version: 1
+version: 2
 detail_level: detailed
 citation_mode: inline_primary_source
 html:
@@ -14,12 +14,23 @@ charts:
   - product_route_gates
   - economics_scenarios
 interactions:
+  - project_judgement_and_full_report_tabs
+  - search_log_review
   - section_navigation
   - candidate_search_and_filter
   - candidate_detail_tabs
+  - fixed_24_function_matrix_filter
+  - activity_mechanism_details
+  - detailed_content_evidence
+  - detailed_commercial_evidence
+  - risk_and_judgement_details
+  - embedded_full_candidate_reports
   - evidence_search_and_filter
   - linked_candidate_selection
   - collapsible_study_details
+  - route_gate_source_review
+  - marker_suitability_details
+  - economics_scenarios_and_parameter_ledger
   - theme_toggle
   - print_view
   - embedded_data_download

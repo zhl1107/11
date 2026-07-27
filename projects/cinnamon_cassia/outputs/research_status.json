@@ -1,0 +1,73 @@
+{
+  "web_access_status": "live_search_available",
+  "web_access_verified": true,
+  "live_search_available": true,
+  "synthetic_fixture": false,
+  "research_status": "research_in_progress",
+  "verified_at": "2026-07-27",
+  "research_cutoff_date": "2026-07-27",
+  "capabilities_confirmed": [
+    "academic_sources",
+    "company_sites",
+    "databases",
+    "government_sites",
+    "open_result_pages",
+    "patent_pages",
+    "record_source_metadata",
+    "web_search"
+  ],
+  "missing_capabilities": [],
+  "verification_sources": [
+    {
+      "url": "https://www.frontiersin.org/journals/pharmacology/articles/10.3389/fphar.2022.906916/full",
+      "title": "Cinnamomum cassia (L.) J.Presl Alleviates Allergic Responses in Asthmatic Mice via Suppression of MAPKs and MMP-9",
+      "published_at": "2022",
+      "accessed": "2026-07-27",
+      "page_type": "academic_full_text"
+    },
+    {
+      "url": "https://pubchem.ncbi.nlm.nih.gov/compound/cinnamaldehyde",
+      "title": "Cinnamaldehyde | CID 637511",
+      "published_at": null,
+      "accessed": "2026-07-27",
+      "page_type": "database"
+    },
+    {
+      "url": "https://www.samr.gov.cn/cms_files/filemanager/1647978232/attach/20239/18ab87cb32744e16bb2cbd6953ae272d.pdf",
+      "title": "允许保健食品声称的保健功能目录 非营养素补充剂（2023年版）",
+      "published_at": "2023",
+      "accessed": "2026-07-27",
+      "page_type": "government_official"
+    },
+    {
+      "url": "https://patents.google.com/patent/CN112716999A/en",
+      "title": "CN112716999A - Preparation method of cinnamon extract, cinnamon extract and application",
+      "published_at": "2021-04-30",
+      "accessed": "2026-07-27",
+      "page_type": "patent"
+    },
+    {
+      "url": "https://www.sigmaaldrich.com/US/en/product/sial/phr3284",
+      "title": "Cinnamaldehyde Pharmaceutical Secondary Standard CRM",
+      "published_at": null,
+      "accessed": "2026-07-27",
+      "page_type": "company_product"
+    },
+    {
+      "url": "https://www.alibaba.com/countrysearch/CN/cinnamon-cassia-bark.html",
+      "title": "Cinnamon Cassia Bark China Trade",
+      "published_at": null,
+      "accessed": "2026-07-27",
+      "page_type": "market_listing"
+    }
+  ],
+  "verification_source_metadata_complete": true,
+  "incomplete_stages": [
+    "24_function_evidence_research",
+    "safety_research",
+    "current_regulatory_review",
+    "commercial_and_patent_research",
+    "price_and_cost_source_research"
+  ],
+  "status_note": "Live-Web capability is verified. This status authorizes research to continue; it does not mean that candidate, function, regulatory, commercial, or price research is complete."
+}

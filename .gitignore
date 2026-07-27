@@ -6,5 +6,7 @@ __pycache__/
 .tmp*/
 output/
 *.egg-info/
+build/
+dist/
 examples/demo_project/outputs/
 qa/
