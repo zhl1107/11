@@ -11,4 +11,9 @@ build/
 dist/
 examples/demo_project/outputs/
 projects/*/outputs/
+projects/*/inputs/search_runs.jsonl
+projects/*/inputs/search_results.jsonl
+projects/*/inputs/source_records.jsonl
+projects/*/inputs/web_access_attestations.jsonl
+projects/*/inputs/frozen_evidence_manifest.json
 qa/

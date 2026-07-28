@@ -133,6 +133,10 @@ def _source_record(item: dict[str, Any]) -> dict[str, Any]:
     related = item["related"]
     direct = as_bool(record.get("is_direct_evidence")) and not related
     return {
+        "project_id": record.get("project_id"),
+        "search_run_id": record.get("search_run_id"),
+        "result_id": record.get("result_id"),
+        "source_record_id": record.get("source_record_id"),
         "source_type": item["source_type"],
         "source_title": record.get("source_title") or record.get("citation"),
         "source_id": record.get("source_id") or record.get("source_ref"),

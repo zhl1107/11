@@ -3,15 +3,15 @@ name: qmarker-research-skill
 description: Conduct auditable deep research for plant or plant-extract quality markers from sparse project information through candidate discovery, source-linked study and commercial evidence extraction, evidence-driven scoring, sequential Top-N dossiers, China health-food/cosmetic route triage, standardized-extract marker selection, and preliminary 1000 kg mass-balance economics. Use when Codex must research a botanical, processed omics/component table, Q-marker, standardized extract, commercialization route, safety/regulatory evidence, or extract production feasibility from CSV, XLSX, JSON, YAML, or Markdown without inventing missing evidence.
 ---
 
-# QMarker Research Skill v1.5.1
+# QMarker Research Skill v1.6.0
 
 Use Codex browsing for research and the bundled `qmarker` CLI for deterministic validation, normalization, scoring, gating, mass balance, workbooks, and packaging. Python does not browse. Never imply that a CLI command has searched the internet.
 
 ## Mandatory live-Web gate
 
-For every real project, run `qmarker web-check --project <path>` before research. This creates a current-run challenge containing a random `verification_nonce`, `run_id`, `created_at`, and two-hour `expires_at`. The authoritative challenge lives in the ignored `.qmarker_runtime/` directory; a proof committed to the repository can never authorize a new run.
+For every real project, run `qmarker web-check --project <path>` before research. This creates a current-run challenge containing a random `verification_nonce`, `run_id`, immutable `web_run_id`, `created_at`, and two-hour `expires_at`. The authoritative challenge lives in the ignored `.qmarker_runtime/` directory; a proof committed to the repository can never authorize a new run.
 
-Codex must then use browsing in the current session, open substantive academic, database, government, patent, and company pages, and write the unchanged nonce, run ID, and expiry back to `inputs/web_access_status.json`. Set `verified_by_codex_browsing: true`, record `verified_at`, declare all verified capabilities, and store at least one opened page of each required type with URL, title, publication date when available, access date, page type, and `opened: true`. Do not invent this proof and do not copy a proof from an earlier session.
+Codex must then use browsing in the current session, open substantive academic, database, government, patent, and company pages, and write the unchanged nonce, run ID, Web run ID, project ID, and expiry back to `inputs/web_access_status.json`. Set `verified_by_codex_browsing: true`, record `verified_at`, declare all verified capabilities, and store at least one opened page of each required type with URL, title, publication date when available, access date, page type, and `opened: true`. Do not invent this proof and do not copy a proof from an earlier session. Once validated, the proof is appended immutably to `inputs/web_access_attestations.jsonl`.
 
 The real-project workflow may continue only when the current challenge and proof match, are unexpired, and produce `live_search_available: true`. An expired proof, nonce/run-ID mismatch, `web_access_unavailable`, or `cached_search_only` blocks evidence creation. When blocked, preserve `research_status: blocked_no_live_web_access`, list unfinished stages and local-only outputs, ask the user to enable network access, and stop. Never fill literature, regulation, patent, company, market, price, or cost-source gaps from model memory.
 
@@ -21,7 +21,15 @@ Use exactly one declared execution mode:
 - `frozen_evidence_recompute_mode`: source-bearing evidence explicitly frozen in `project.yaml` may be rescored and repackaged offline, but must not be extended or modified. Reports must say `derived_from_frozen_evidence` and show `original_research_cutoff_date`.
 - `synthetic_fixture_mode`: offline CI/demo data only; it must never be presented as live research.
 
-Every actual search must be written to `search_log` with `query`, `database_or_search_engine`, `searched_at`, non-negative integer `results_screened`, structured `included_sources`, `excluded_sources`, and `search_status`. Each included source must be an object with at least `url`, `title`, `opened`, `accessed`, and `source_type`. Only sources whose substantive page was opened and checked may enter the formal evidence ledger. Search-result pages, snippets, and free text such as “ranked result set” are never source records. A real-project search timestamp must be after the current live-Web verification.
+Keep `search_log` as a human-readable summary, but persist the complete search process in three append-only ledgers:
+
+- `inputs/search_runs.jsonl`: one record per actual query, with unique `search_run_id`, project ID, bound `web_run_id` and nonce, stage, candidate/extract, function, engine, timestamp, returned/screened counts, and status.
+- `inputs/search_results.jsonl`: one record for every returned result, including excluded, duplicate, not-opened, and pending results. Preserve rank, title, URL, metadata, screening decision, standardized exclusion reason, evidence links, and a content/metadata hash.
+- `inputs/source_records.jsonl`: one record for each opened substantive source admitted to extraction. Store metadata, structured extraction, a short verification note/hash, and an allowed local-file path when applicable; do not save copyrighted full text by default.
+
+Every formal candidate, study, commercial, content, regulatory, price, or other evidence record created from browsing must reverse-link `search_run_id`, `result_id`, and `source_record_id`. Save excluded results as carefully as included results. Only sources whose substantive page was opened and checked may enter `source_records` or formal evidence. Search-result pages, snippets, and free text such as “ranked result set” are never source records.
+
+Validate each historical search against the immutable attestation identified by its own `web_run_id`. A later proof must neither invalidate nor authorize an earlier search. An expired proof cannot authorize a new search, but searches timestamped inside that proof’s original validity window remain historically valid.
 
 Synthetic CI/demo projects may run offline only when explicitly marked `research_mode: synthetic_fixture` or with a synthetic demo notice. Their status must remain `synthetic_fixture_not_live_research`, never `research_complete`.
 
@@ -46,6 +54,14 @@ General anti-inflammatory, antimicrobial, antitumour, neuroprotective, or simila
 Keep `project_research_scope` separate from `current_regulatory_catalog_snapshot`. Update the latter from current official Chinese sources and report changes, but never allow a catalog update to expand the fixed project scope automatically.
 
 ## Required execution order
+
+### 0. Create or recover an isolated project
+
+1. Create a project with `qmarker project create --path <path> --name "<name>"` or register an existing project by running any project-aware command.
+2. Treat `project_id` as immutable. Every search task/run/result, source, evidence row, candidate, score, route result, marker, cost record, task, and run manifest must carry that ID.
+3. Never import an explicit foreign project ID. Cross-project reuse requires a separate reuse review of species, part, extraction, evidence object, function, directness, and cutoff; reused material is not automatically direct evidence.
+4. Use `qmarker project status` and `qmarker project resume` after interruption. Resume from actual outputs, task validation, and run history; do not repeat completed work.
+5. Use `qmarker project freeze` before offline recomputation. The freeze manifest hashes evidence, configs, and search ledgers. If any hash changes, stop with `blocked_frozen_evidence_modified`.
 
 ### 1. Inspect and freeze scope
 
@@ -83,9 +99,10 @@ For each candidate selected by this staged process:
 1. Run `qmarker research-plan --project <path> --compound "<name>"`.
 2. Search identity, content/process, efficacy, safety, regulatory, commercial, and patent domains. For each health function use the configured Chinese terms, English terms, endpoint terms, model terms, and exclusions together with compound names/aliases/identifiers and plant names/synonyms. Record searches, including negative searches and access barriers.
 3. Extract one row per study, official document, patent family, or commercial observation. Preserve positive, null, negative, contradictory, and adverse findings.
-4. Write Codex extraction files, then import them:
+4. Before importing evidence, write a search bundle containing `search_runs`, every `search_result`, and admitted `source_records`; import it first:
 
 ```bash
+qmarker import-research --project <path> --kind search_bundle --file <bundle.json>
 qmarker import-research --project <path> --kind study_evidence --file <file>
 qmarker import-research --project <path> --kind commercial_evidence --file <file>
 qmarker import-research --project <path> --kind search_log --file <file>
@@ -141,6 +158,15 @@ Information absent from the evidence ledger must remain visibly marked as missin
 ## Core commands
 
 ```bash
+qmarker project create --path <path> --name "project name"
+qmarker project list
+qmarker project status --project <path>
+qmarker project validate --project <path>
+qmarker project freeze --project <path>
+qmarker project archive --project <path>
+qmarker project clone --project <path> --target <new-path>
+qmarker project reuse-source --project <target> --from-project <source> --source-record-id <id> --plant-review "<review>" --plant-part-review "<review>" --extraction-review "<review>" --evidence-object-review "<review>" --function-review "<review>" --directness-review "<review>" --cutoff-review "<review>"
+qmarker project resume --project <path>
 qmarker inspect --project <path>
 qmarker web-check --project <path>
 qmarker discovery-plan --project <path>
@@ -148,6 +174,7 @@ qmarker import-discovery --project <path> --file <file>
 qmarker discover --project <path>
 qmarker research-plan --project <path> --compound "compound"
 qmarker import-research --project <path> --kind study_evidence --file <file>
+qmarker import-research --project <path> --kind search_bundle --file <bundle.json>
 qmarker evidence --project <path>
 qmarker score --project <path>
 qmarker next-task --project <path>
@@ -161,7 +188,7 @@ qmarker all --project <path>
 
 ## Non-negotiable evidence rules
 
-- Accept CSV, XLSX, JSON, YAML, and Markdown; reject unsupported raw analytical files with guidance.
+- Accept CSV, XLSX, JSON, JSONL, YAML, and Markdown; reject unsupported raw analytical files with guidance.
 - Never treat relative peak area as mass content or raw-plant content as extract content.
 - Never treat related-species data as direct target-plant evidence.
 - Distinguish `has_related_species_evidence` from `related_species_only_candidate`. Apply related-species caps only to the latter, and clear that state when direct target-plant evidence is added.

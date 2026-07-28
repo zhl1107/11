@@ -8,10 +8,10 @@ from typing import Any
 
 from openpyxl import load_workbook
 
-from .utils import QMarkerError, load_json, load_yaml, resolve_config, write_text
+from .utils import QMarkerError, load_json, load_yaml, read_jsonl, resolve_config, write_text
 
 
-SUPPORTED_SUFFIXES = {".csv", ".xlsx", ".json", ".yaml", ".yml", ".md", ".markdown"}
+SUPPORTED_SUFFIXES = {".csv", ".xlsx", ".json", ".jsonl", ".yaml", ".yml", ".md", ".markdown"}
 RAW_SUFFIXES = {".fastq", ".fq", ".fastq.gz", ".fq.gz", ".mzml", ".mzxml", ".raw", ".wiff", ".d"}
 
 
@@ -81,6 +81,8 @@ def load_file(path: Path) -> Any:
         return load_xlsx(path)
     if path.suffix.lower() == ".json":
         return load_json(path)
+    if path.suffix.lower() == ".jsonl":
+        return read_jsonl(path)
     if path.suffix.lower() in {".yaml", ".yml"}:
         return load_yaml(path)
     if path.suffix.lower() in {".md", ".markdown"}:
@@ -135,6 +137,10 @@ def load_project(project: str | Path) -> dict[str, Any]:
     if not manifest_path.exists():
         raise QMarkerError(f"未找到项目清单: {manifest_path}")
     manifest = load_yaml(manifest_path)
+    if not manifest.get("project_id"):
+        from .project_management import ensure_project_identity
+
+        manifest = ensure_project_identity(project_path)
     input_data: dict[str, Any] = {}
     for key, relative in (manifest.get("input_files") or {}).items():
         path = (project_path / str(relative)).resolve()

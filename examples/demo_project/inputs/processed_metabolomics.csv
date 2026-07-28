@@ -1,5 +1,4 @@
-metabolite,log2_fold_change,p_value,direction,source_id
-Veridic acid,1.2,0.01,up,DEMO-OMICS-PROCESSED-001
-Luminolide,0.7,0.04,up,DEMO-OMICS-PROCESSED-002
-Phytolexin Q,-0.5,0.08,down,DEMO-OMICS-PROCESSED-003
-
+﻿project_id,metabolite,log2_fold_change,p_value,direction,source_id
+PRJ-20260728-DEMO,Veridic acid,1.2,0.01,up,DEMO-OMICS-PROCESSED-001
+PRJ-20260728-DEMO,Luminolide,0.7,0.04,up,DEMO-OMICS-PROCESSED-002
+PRJ-20260728-DEMO,Phytolexin Q,-0.5,0.08,down,DEMO-OMICS-PROCESSED-003

@@ -1,11 +1,11 @@
 target_output_kg: 1000
 raw_marker_content_fraction: 0.012
 raw_material_price_per_kg: 18
-crude_extract_yield: 0.30
+crude_extract_yield: 0.3
 concentration_drying_yield: 0.75
-total_extract_yield: 0.20
+total_extract_yield: 0.2
 marker_recovery: 0.75
-target_marker_content_fraction: 0.030
+target_marker_content_fraction: 0.03
 batch_raw_capacity_kg: 2000
 batch_time_hours: 12
 personnel_count: 6
@@ -15,9 +15,9 @@ solvent_price_per_l: 6.0
 solvent_recovery_fraction: 0.85
 water_m3_per_kg_raw: 0.006
 water_price_per_m3: 4.0
-electricity_kwh_per_kg_raw: 0.60
-electricity_price_per_kwh: 0.80
-steam_kg_per_kg_raw: 0.80
+electricity_kwh_per_kg_raw: 0.6
+electricity_price_per_kwh: 0.8
+steam_kg_per_kg_raw: 0.8
 steam_price_per_kg: 0.35
 testing_cost_total: 60000
 packaging_cost_per_kg_output: 8.0
@@ -26,11 +26,12 @@ currency: CNY
 basis: Entirely synthetic demo prices and process assumptions; not a quotation.
 validated_at_scale: false
 equipment:
-  - equipment: extraction_vessel
-    minimum_batch_raw_capacity_kg: 2000
-  - equipment: solvent_recovery_system
-    gross_solvent_throughput_l_per_batch: 8000
-  - equipment: concentration_system
-    duty_basis: synthetic_demo
-  - equipment: spray_dryer
-    duty_basis: synthetic_demo
+- equipment: extraction_vessel
+  minimum_batch_raw_capacity_kg: 2000
+- equipment: solvent_recovery_system
+  gross_solvent_throughput_l_per_batch: 8000
+- equipment: concentration_system
+  duty_basis: synthetic_demo
+- equipment: spray_dryer
+  duty_basis: synthetic_demo
+project_id: PRJ-20260728-DEMO

@@ -236,9 +236,12 @@ def run_economics(project: str | Path) -> dict[str, Any]:
     raw = dict(raw)
     raw.setdefault("target_output_kg", config.get("default_target_output_kg", 1000))
     ledger = _parameter_ledger(raw)
+    for parameter in ledger:
+        parameter["project_id"] = context["manifest"].get("project_id")
     missing = [key for key in REQUIRED if raw.get(key) in (None, "")]
     if missing:
         result = {
+            "project_id": context["manifest"].get("project_id"),
             "estimate_status": "information_insufficient",
             "target_output_kg": float(raw["target_output_kg"]),
             "missing_parameters": missing,
@@ -270,6 +273,7 @@ def run_economics(project: str | Path) -> dict[str, Any]:
     ]
     estimate_status, grade_gaps = _estimate_grade(raw, config, ledger)
     result = {
+        "project_id": context["manifest"].get("project_id"),
         "estimate_status": estimate_status,
         "currency": raw.get("currency") or "CNY",
         "basis": raw.get("basis") or "user_supplied_or_project_fixture_inputs",

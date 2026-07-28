@@ -1,27 +1,28 @@
 product_name: Verdantia ficta leaf standardized extract (synthetic demo)
-target_extract_yield: 0.20
+target_extract_yield: 0.2
 target_route: cosmetic
 target_function_or_claim: soothing
 markers:
-  - compound_name: Veridic acid
-    role: primary_efficacy_marker
-    recommended_min_fraction: 0.028
-    recommended_max_fraction: 0.032
-    analytical_method: validated_HPLC_required
-    selection_basis: synthetic demo ranking, absolute content, and activity fixture
-  - compound_name: Luminolide
-    role: supporting_quality_marker
-    recommended_min_fraction: 0.006
-    recommended_max_fraction: 0.010
-    analytical_method: validated_LC_UV_required
-    selection_basis: synthetic demo identity and batch consistency fixture
+- compound_name: Veridic acid
+  role: primary_efficacy_marker
+  recommended_min_fraction: 0.028
+  recommended_max_fraction: 0.032
+  analytical_method: validated_HPLC_required
+  selection_basis: synthetic demo ranking, absolute content, and activity fixture
+- compound_name: Luminolide
+  role: supporting_quality_marker
+  recommended_min_fraction: 0.006
+  recommended_max_fraction: 0.01
+  analytical_method: validated_LC_UV_required
+  selection_basis: synthetic demo identity and batch consistency fixture
 basic_quality_controls:
-  - botanical_identity
-  - extract_identity_fingerprint
-  - marker_assay
-  - moisture
-  - ash
-  - residual_solvents
-  - microbial_limits
-  - heavy_metals
-  - pesticide_residues
+- botanical_identity
+- extract_identity_fingerprint
+- marker_assay
+- moisture
+- ash
+- residual_solvents
+- microbial_limits
+- heavy_metals
+- pesticide_residues
+project_id: PRJ-20260728-DEMO

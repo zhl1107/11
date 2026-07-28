@@ -1,11 +1,71 @@
 {
   "evidence": [
-    {"compound_name": "Veridic acid", "topic": "activity", "evidence_type": "animal", "summary": "Synthetic demo record: reduced a predefined irritation endpoint in a fictional model.", "health_direction": "soothing", "source_id": "DEMO-ACT-001-SYNTHETIC"},
-    {"compound_name": "Veridic acid", "topic": "mechanism", "evidence_type": "cell", "summary": "Synthetic demo record: modulated a fictional oxidative-stress pathway.", "health_direction": "antioxidant", "source_id": "DEMO-ACT-002-SYNTHETIC"},
-    {"compound_name": "Veridic acid", "topic": "safety", "evidence_type": "cell", "summary": "Synthetic demo screening record; not sufficient for human or product safety.", "source_id": "DEMO-SAFE-001-SYNTHETIC"},
-    {"compound_name": "Luminolide", "topic": "activity", "evidence_type": "animal", "evidence_level": "animal", "summary": "Synthetic demo record: improved the predefined antioxidant endpoint in a fictional animal model.", "health_direction": "antioxidant", "function_id": "HF02", "function_evidence_role": "compound_direct_function_evidence", "evidence_object_type": "compound", "directness": "direct", "function_endpoint": "predefined oxidative damage biomarker", "appraisal_status": "usable_with_caution", "quality_score": 0.52, "source_id": "DEMO-ACT-003-SYNTHETIC"},
-    {"compound_name": "Sylvanone", "topic": "pathway", "evidence_type": "network_pharmacology", "summary": "Synthetic low-level prediction only.", "source_id": "DEMO-PRED-001-SYNTHETIC"},
-    {"compound_name": "Verdol glycoside", "topic": "activity", "evidence_type": "biochemical", "summary": "Synthetic biochemical assay record.", "source_id": "DEMO-ACT-004-SYNTHETIC"},
-    {"compound_name": "Resinol B", "topic": "activity", "evidence_type": "cell", "summary": "Synthetic literature fixture.", "source_id": "DEMO-LIT-ACT-001-SYNTHETIC"}
+    {
+      "compound_name": "Veridic acid",
+      "topic": "activity",
+      "evidence_type": "animal",
+      "summary": "Synthetic demo record: reduced a predefined irritation endpoint in a fictional model.",
+      "health_direction": "soothing",
+      "source_id": "DEMO-ACT-001-SYNTHETIC",
+      "project_id": "PRJ-20260728-DEMO"
+    },
+    {
+      "compound_name": "Veridic acid",
+      "topic": "mechanism",
+      "evidence_type": "cell",
+      "summary": "Synthetic demo record: modulated a fictional oxidative-stress pathway.",
+      "health_direction": "antioxidant",
+      "source_id": "DEMO-ACT-002-SYNTHETIC",
+      "project_id": "PRJ-20260728-DEMO"
+    },
+    {
+      "compound_name": "Veridic acid",
+      "topic": "safety",
+      "evidence_type": "cell",
+      "summary": "Synthetic demo screening record; not sufficient for human or product safety.",
+      "source_id": "DEMO-SAFE-001-SYNTHETIC",
+      "project_id": "PRJ-20260728-DEMO"
+    },
+    {
+      "compound_name": "Luminolide",
+      "topic": "activity",
+      "evidence_type": "animal",
+      "evidence_level": "animal",
+      "summary": "Synthetic demo record: improved the predefined antioxidant endpoint in a fictional animal model.",
+      "health_direction": "antioxidant",
+      "function_id": "HF02",
+      "function_evidence_role": "compound_direct_function_evidence",
+      "evidence_object_type": "compound",
+      "directness": "direct",
+      "function_endpoint": "predefined oxidative damage biomarker",
+      "appraisal_status": "usable_with_caution",
+      "quality_score": 0.52,
+      "source_id": "DEMO-ACT-003-SYNTHETIC",
+      "project_id": "PRJ-20260728-DEMO"
+    },
+    {
+      "compound_name": "Sylvanone",
+      "topic": "pathway",
+      "evidence_type": "network_pharmacology",
+      "summary": "Synthetic low-level prediction only.",
+      "source_id": "DEMO-PRED-001-SYNTHETIC",
+      "project_id": "PRJ-20260728-DEMO"
+    },
+    {
+      "compound_name": "Verdol glycoside",
+      "topic": "activity",
+      "evidence_type": "biochemical",
+      "summary": "Synthetic biochemical assay record.",
+      "source_id": "DEMO-ACT-004-SYNTHETIC",
+      "project_id": "PRJ-20260728-DEMO"
+    },
+    {
+      "compound_name": "Resinol B",
+      "topic": "activity",
+      "evidence_type": "cell",
+      "summary": "Synthetic literature fixture.",
+      "source_id": "DEMO-LIT-ACT-001-SYNTHETIC",
+      "project_id": "PRJ-20260728-DEMO"
+    }
   ]
 }

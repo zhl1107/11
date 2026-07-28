@@ -20,7 +20,7 @@ REQUIRED_FILES = {
     "identity.json", "content_evidence.csv", "study_evidence.csv", "commercial_evidence.csv", "technical_report.md", "commercial_report.md",
     "risk_register.csv", "judgement.md", "judgement.json", "health_function_matrix.csv", "health_function_matrix.json",
 }
-VALIDATION_VERSION = 5
+VALIDATION_VERSION = 6
 RISK_FIELDS = {"category", "level", "rationale", "mitigation"}
 
 
@@ -61,6 +61,21 @@ def _validate_function_matrix(
         row["function_id"]: row["official_function_name"] for row in scope["functions"]
     }
     errors: list[str] = []
+    from .research_ledger import audit_search_ledger
+    from .web_access import is_synthetic_fixture
+
+    require_ledger = not is_synthetic_fixture(project_path)
+    ledger_audit = audit_search_ledger(project_path)
+    search_runs = record_list(load_project(project_path)["inputs"].get("search_runs"))
+    valid_search_run_ids = (
+        {
+            str(item.get("search_run_id"))
+            for item in search_runs
+            if item.get("search_status") != "legacy_summary_only"
+        }
+        if ledger_audit["status"] == "pass"
+        else set()
+    )
     if len(matrix) != 24 or len({row.get("function_id") for row in matrix}) != 24:
         errors.append("function_matrix_must_have_exactly_24_unique_rows")
         return False, errors
@@ -130,7 +145,11 @@ def _validate_function_matrix(
                 == function_id
                 and compound_name.casefold()
                 in f"{search.get('compound_name', '')} {search.get('query', '')} {search.get('scope', '')}".casefold()
-                and complete_negative_search(search)
+                and complete_negative_search(
+                    search,
+                    require_ledger=require_ledger,
+                    valid_search_run_ids=valid_search_run_ids,
+                )
             ]
             if not negative or score != 0:
                 errors.append(f"{function_id}:false_without_complete_negative_search")
@@ -191,6 +210,25 @@ def validate_compound_package(project: str | Path, compound_name: str, directory
         if commercial_rows
         else "information_missing:commercial_research" in commercial_text
     )
+    from .research_ledger import assert_evidence_provenance
+    from .utils import QMarkerError
+    from .web_access import is_synthetic_fixture
+
+    provenance_rows = [
+        row
+        for row in [*studies, *commercial_rows]
+        if row.get("url") or row.get("source_url") or row.get("source_id")
+    ]
+    try:
+        assert_evidence_provenance(
+            project_path,
+            provenance_rows,
+            allow_legacy=is_synthetic_fixture(project_path),
+        )
+    except QMarkerError:
+        checks["evidence_provenance_traceable"] = False
+    else:
+        checks["evidence_provenance_traceable"] = True
     audit_path = project_path / "outputs" / "evidence_coverage.json"
     checks["evidence_audit_executed"] = audit_path.exists()
     audit = json.loads(audit_path.read_text(encoding="utf-8")) if audit_path.exists() else {}

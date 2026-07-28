@@ -469,6 +469,7 @@ def evaluate_product_route(project: str | Path) -> dict[str, Any]:
         route, recommendation = "collect_more_evidence", "collect_more_evidence"
 
     result = {
+        "project_id": context["manifest"].get("project_id"),
         "selected_route": route,
         "recommendation": recommendation,
         "selected_function": selected_function,

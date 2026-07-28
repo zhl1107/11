@@ -25,6 +25,7 @@ ACCESS_FACTOR = {"full_text": 1.0, "official_full_text": 1.0, "abstract_only": 0
 BIAS_FACTOR = {"low": 1.0, "some_concerns": 0.82, "high": 0.55, "not_applicable": 0.9}
 
 REQUIRED_STUDY_FIELDS = [
+    "project_id",
     "study_id",
     "citation",
     "year",
@@ -54,6 +55,9 @@ REQUIRED_STUDY_FIELDS = [
 ]
 STUDY_FIELDS = [
     *REQUIRED_STUDY_FIELDS,
+    "search_run_id",
+    "result_id",
+    "source_record_id",
     "source_type",
     "finding_direction",
     "independent_group",
@@ -70,7 +74,11 @@ STUDY_FIELDS = [
 ]
 APPRAISAL_FIELDS = ["quality_score", "appraisal_status", "appraisal_warnings"]
 SEARCH_FIELDS = [
+    "project_id",
     "search_id",
+    "search_run_id",
+    "web_run_id",
+    "verification_nonce",
     "query",
     "database_or_search_engine",
     "searched_at",
@@ -165,11 +173,8 @@ def validate_search_row(
         errors.append("searched_at_invalid")
     elif searched_at > datetime.now(timezone.utc):
         errors.append("searched_at_in_future")
-    verified_at = _parse_search_datetime(live_verified_at)
-    if not synthetic_fixture and verified_at and (
-        searched_at is None or searched_at < verified_at
-    ):
-        errors.append("searched_before_current_web_verification")
+    # Historical searches are checked against their bound immutable attestation,
+    # never against whichever live-Web proof happens to be newest.
 
     included = parse_source_records(
         row.get("included_sources") or row.get("included")
@@ -276,13 +281,22 @@ def audit_research(project: str | Path) -> dict[str, Any]:
     configured = "study_evidence" in context["inputs"] or "search_log" in context["inputs"]
     config = load_yaml(resolve_config(project_path, "research_depth.yaml"))
     required_domains = [str(item) for item in config.get("required_domains", sorted(DOMAINS))]
-    raw_studies = _load_declared_rows(context, "study_evidence")
-    studies = [_appraise(dict(row), config) for row in raw_studies]
-    search_rows = _load_declared_rows(context, "search_log")
     from .web_access import is_synthetic_fixture, web_access_status
 
+    synthetic = is_synthetic_fixture(project_path)
+    project_id = context["manifest"].get("project_id")
+    raw_studies = _load_declared_rows(context, "study_evidence")
+    if synthetic:
+        for row in raw_studies:
+            if not row.get("project_id"):
+                row["project_id"] = project_id
+    studies = [_appraise(dict(row), config) for row in raw_studies]
+    search_rows = _load_declared_rows(context, "search_log")
     web = web_access_status(project_path)
     for row in search_rows:
+        if synthetic:
+            if not row.get("project_id"):
+                row["project_id"] = project_id
         row["database_or_search_engine"] = row.get("database_or_search_engine") or row.get("database")
         row["searched_at"] = row.get("searched_at") or row.get("date_searched")
         row["included_sources"] = row.get("included_sources") or row.get("included")
@@ -311,10 +325,14 @@ def audit_research(project: str | Path) -> dict[str, Any]:
             f"search_{index}:{error}"
             for error in validate_search_row(
                 row,
-                synthetic_fixture=is_synthetic_fixture(project_path),
+                synthetic_fixture=synthetic,
                 live_verified_at=web.get("verified_at"),
             )
         )
+    from .research_ledger import audit_search_ledger
+
+    ledger_audit = audit_search_ledger(project_path)
+    search_errors.extend(ledger_audit["errors"])
 
     duplicate_ids = sorted(study_id for study_id, count in Counter(str(row.get("study_id") or "") for row in studies).items() if study_id and count > 1)
     errors = []
@@ -357,6 +375,7 @@ def audit_research(project: str | Path) -> dict[str, Any]:
         "gates": gates,
         "errors": errors,
         "searches_logged": len(search_rows),
+        "search_ledger": ledger_audit,
     }
     outputs = project_path / "outputs"
     write_csv(outputs / "study_evidence.csv", studies, [*STUDY_FIELDS, *APPRAISAL_FIELDS])

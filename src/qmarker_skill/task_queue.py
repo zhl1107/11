@@ -19,6 +19,9 @@ def queue_path(project: str | Path) -> Path:
 
 def initialize_queue(project: str | Path, *, force: bool = False) -> dict[str, Any]:
     path = queue_path(project)
+    from .project_management import ensure_project_identity
+
+    project_id = ensure_project_identity(project)["project_id"]
     ranking = load_ranking(project)
     previous = load_json(path) if path.exists() and not force else {"tasks": []}
     previous_by_name = {task["compound_name"]: task for task in previous.get("tasks", [])}
@@ -34,6 +37,7 @@ def initialize_queue(project: str | Path, *, force: bool = False) -> dict[str, A
             status = "needs_review"
         tasks.append(
             {
+                "project_id": project_id,
                 "rank": row["rank"],
                 "compound_name": row["canonical_name"],
                 "status": status,
@@ -43,7 +47,13 @@ def initialize_queue(project: str | Path, *, force: bool = False) -> dict[str, A
                 "validation": old.get("validation"),
             }
         )
-    queue = {"version": 1, "created_at": previous.get("created_at") or _now(), "updated_at": _now(), "tasks": tasks}
+    queue = {
+        "version": 2,
+        "project_id": project_id,
+        "created_at": previous.get("created_at") or _now(),
+        "updated_at": _now(),
+        "tasks": tasks,
+    }
     dump_json(path, queue)
     return queue
 

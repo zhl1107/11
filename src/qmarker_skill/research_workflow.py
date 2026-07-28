@@ -20,7 +20,8 @@ from .web_access import is_synthetic_fixture, web_access_status
 
 
 DISCOVERY_FIELDS = [
-    "record_id", "compound_name", "canonical_name", "alias", "inchikey", "cas", "pubchem_cid", "formula",
+    "project_id", "record_id", "search_run_id", "result_id", "source_record_id",
+    "compound_name", "canonical_name", "alias", "inchikey", "cas", "pubchem_cid", "formula",
     "molecular_weight", "chemical_class", "reference_standard_available", "reference_standard_supplier",
     "reference_standard_grade", "reference_standard_source", "source_type", "source_title", "source_id", "doi",
     "source_url", "target_plant", "plant_part", "extraction_method", "is_direct_evidence",
@@ -28,7 +29,8 @@ DISCOVERY_FIELDS = [
 ]
 
 COMMERCIAL_FIELDS = [
-    "commercial_id", "compound_name", "topic", "summary", "observation_type", "company_or_product",
+    "project_id", "commercial_id", "search_run_id", "result_id", "source_record_id",
+    "compound_name", "topic", "summary", "observation_type", "company_or_product",
     "geography", "grade", "quantity_basis", "price", "currency", "unit", "source_title", "source_url",
     "source_id", "as_of", "accessed", "limitation",
 ]
@@ -80,12 +82,25 @@ def create_discovery_plan(project: str | Path) -> dict[str, Any]:
     output = project_path / "outputs" / "research_tasks"
     output.mkdir(parents=True, exist_ok=True)
     result = {
+        "project_id": context["manifest"].get("project_id"),
         "workflow": "codex_online_discovery",
         "network_execution": "required_by_codex_not_python",
         "web_access": web,
         "plant": plant,
         "tasks": tasks,
         "writeback_file": "inputs/discovery_candidates.csv",
+        "search_persistence": {
+            "search_runs": "inputs/search_runs.jsonl",
+            "search_results": "inputs/search_results.jsonl",
+            "source_records": "inputs/source_records.jsonl",
+            "require_every_returned_result": True,
+            "require_exclusion_reason": True,
+            "evidence_reverse_reference_fields": [
+                "search_run_id",
+                "result_id",
+                "source_record_id",
+            ],
+        },
         "required_fields": DISCOVERY_FIELDS,
         "rules": [
             "Do not use search-result snippets as evidence.",
@@ -155,7 +170,24 @@ def import_discovery_results(project: str | Path, source: str | Path | None = No
         raise QMarkerError(f"Discovery writeback file does not exist: {source_path}")
     aliases = load_aliases(project_path)
     rows = map_columns(record_list(load_file(source_path)), aliases)
+    from .project_management import ensure_project_identity
+    from .research_ledger import assert_evidence_provenance
+
+    project_id = ensure_project_identity(project_path)["project_id"]
+    synthetic = is_synthetic_fixture(project_path)
+    for row in rows:
+        if not row.get("project_id"):
+            row["project_id"] = project_id
+            row["legacy_information_missing"] = ["project_id"]
+        if row.get("project_id") != project_id:
+            raise QMarkerError("Discovery import project_id mismatch")
     normalized = [_normalize_discovery_row(row, index) for index, row in enumerate(rows, start=1)]
+    assert_evidence_provenance(
+        project_path,
+        normalized,
+        allow_legacy=synthetic
+        or any(row.get("legacy_information_missing") for row in rows),
+    )
     destination = project_path / "inputs" / "discovery_candidates.csv"
     existing: list[dict[str, Any]] = []
     if destination.exists() and source_path != destination:
@@ -167,7 +199,14 @@ def import_discovery_results(project: str | Path, source: str | Path | None = No
     write_csv(destination, list(merged.values()), DISCOVERY_FIELDS)
     _save_manifest_input(project_path, "discovery_candidates", "inputs/discovery_candidates.csv")
     candidates = discover_candidates(project_path)
-    return {"imported_source_records": len(normalized), "candidate_count": len(candidates), "output": str(destination)}
+    return {
+        "imported_source_records": len(normalized),
+        "imported_record_ids": [
+            str(row.get("record_id")) for row in normalized if row.get("record_id")
+        ],
+        "candidate_count": len(candidates),
+        "output": str(destination),
+    }
 
 
 def create_compound_research_plan(project: str | Path, compound_name: str) -> dict[str, Any]:
@@ -278,6 +317,7 @@ def create_compound_research_plan(project: str | Path, compound_name: str) -> di
     directory = project_path / "outputs" / "research_tasks" / slugify(compound_name)
     directory.mkdir(parents=True, exist_ok=True)
     plan = {
+        "project_id": context["manifest"].get("project_id"),
         "compound_name": compound_name,
         "web_access": web,
         "research_scope": {
@@ -319,6 +359,19 @@ def create_compound_research_plan(project: str | Path, compound_name: str) -> di
         "study_fields": STUDY_FIELDS,
         "commercial_fields": COMMERCIAL_FIELDS,
         "search_fields": SEARCH_FIELDS,
+        "search_persistence": {
+            "search_runs": "inputs/search_runs.jsonl",
+            "search_results": "inputs/search_results.jsonl",
+            "source_records": "inputs/source_records.jsonl",
+            "import_command": "qmarker import-research --kind search_bundle",
+            "rules": [
+                "Create one unique search_run_id per actual query.",
+                "Save every returned result, including excluded and not-opened results.",
+                "Only opened substantive pages may become source_records.",
+                "Every formal evidence row must cite search_run_id, result_id, and source_record_id.",
+                "Do not save copyrighted full text unless local storage is permitted.",
+            ],
+        },
         "prohibitions": [
             "search snippets are not evidence",
             "unsourced statements remain information_missing",
@@ -358,6 +411,18 @@ def import_research_results(project: str | Path, source: str | Path, kind: str) 
     project_path = Path(project).resolve()
     source_path = Path(source).resolve()
     rows = record_list(load_file(source_path))
+    from .project_management import ensure_project_identity
+    from .research_ledger import assert_evidence_provenance
+
+    project_id = ensure_project_identity(project_path)["project_id"]
+    synthetic = is_synthetic_fixture(project_path)
+    for row in rows:
+        if not row.get("project_id") and synthetic:
+            row["project_id"] = project_id
+        if row.get("project_id") != project_id:
+            raise QMarkerError(f"{kind} import project_id mismatch")
+    if kind in {"study_evidence", "commercial_evidence"}:
+        assert_evidence_provenance(project_path, rows, allow_legacy=synthetic)
     if kind == "search_log":
         web = web_access_status(project_path)
         for row in rows:
@@ -373,8 +438,7 @@ def import_research_results(project: str | Path, source: str | Path, kind: str) 
             for index, row in enumerate(rows, start=1)
             for error in validate_search_row(
                 row,
-                synthetic_fixture=is_synthetic_fixture(project_path),
-                live_verified_at=web.get("verified_at"),
+                synthetic_fixture=synthetic,
             )
         ]
         if search_errors:
@@ -392,4 +456,12 @@ def import_research_results(project: str | Path, source: str | Path, kind: str) 
     destination = project_path / relative
     imported = _append_records(destination, rows, fields, identity_fields)
     _save_manifest_input(project_path, kind, relative)
-    return {"kind": kind, "imported_records": imported, "output": str(destination)}
+    id_field = identity_fields[0]
+    return {
+        "kind": kind,
+        "imported_records": imported,
+        "imported_record_ids": [
+            str(row.get(id_field)) for row in rows if row.get(id_field)
+        ],
+        "output": str(destination),
+    }
