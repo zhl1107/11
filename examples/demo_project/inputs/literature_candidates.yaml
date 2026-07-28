@@ -1,11 +1,12 @@
 compounds:
-  - compound_name: Resinol B
-    source_type: literature_reported
-    source_id: DEMO-LIT-001-SYNTHETIC
-    chemical_class: lignan
-  - compound_name: Kinasein
-    source_type: related_species_inferred
-    source_id: DEMO-LIT-RELATED-001-SYNTHETIC
-    chemical_class: alkaloid
-    needs_review: true
-
+- compound_name: Resinol B
+  source_type: literature_reported
+  source_id: DEMO-LIT-001-SYNTHETIC
+  chemical_class: lignan
+  project_id: PRJ-20260728-DEMO
+- compound_name: Kinasein
+  source_type: related_species_inferred
+  source_id: DEMO-LIT-RELATED-001-SYNTHETIC
+  chemical_class: alkaloid
+  needs_review: true
+  project_id: PRJ-20260728-DEMO

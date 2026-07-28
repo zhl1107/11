@@ -226,7 +226,12 @@ def _structured_source_field(value: Any) -> bool:
     return False
 
 
-def complete_negative_search(row: dict[str, Any]) -> bool:
+def complete_negative_search(
+    row: dict[str, Any],
+    *,
+    require_ledger: bool = False,
+    valid_search_run_ids: set[str] | None = None,
+) -> bool:
     status = str(row.get("search_status") or row.get("status") or "").strip().lower()
     required = (
         "query",
@@ -239,12 +244,17 @@ def complete_negative_search(row: dict[str, Any]) -> bool:
         screened = int(row.get("results_screened"))
     except (TypeError, ValueError):
         return False
-    return (
+    complete = (
         status in COMPLETE_NO_MATCH
         and screened >= 0
         and all(row.get(field) not in (None, "") for field in required)
         and _structured_source_field(row.get("included_sources"))
     )
+    if require_ledger:
+        return complete and str(row.get("search_run_id") or "") in (
+            valid_search_run_ids or set()
+        )
+    return complete
 
 
 def _searches_for_function(
@@ -270,6 +280,8 @@ def _matrix_record(
     object_type: str,
     compound_keys: set[str] | None,
     prioritized: bool,
+    require_search_ledger: bool = False,
+    valid_search_run_ids: set[str] | None = None,
 ) -> dict[str, Any]:
     direct = [
         row
@@ -291,7 +303,15 @@ def _matrix_record(
         or str(row.get("evidence_level") or row.get("evidence_type") or "").lower()
         in LOW_ONLY_LEVELS
     ]
-    negative_searches = [row for row in searches if complete_negative_search(row)]
+    negative_searches = [
+        row
+        for row in searches
+        if complete_negative_search(
+            row,
+            require_ledger=require_search_ledger,
+            valid_search_run_ids=valid_search_run_ids,
+        )
+    ]
     any_signal = bool(
         [
             row
@@ -403,6 +423,22 @@ def build_function_matrices(
     scope = load_research_scope(project_path)
     if search_rows is None:
         search_rows = record_list(load_project(project_path)["inputs"].get("search_log"))
+    from .research_ledger import audit_search_ledger
+    from .web_access import is_synthetic_fixture
+
+    require_search_ledger = not is_synthetic_fixture(project_path)
+    ledger_audit = audit_search_ledger(project_path)
+    valid_search_run_ids = (
+        {
+            str(row.get("search_run_id"))
+            for row in record_list(
+                load_project(project_path)["inputs"].get("search_runs")
+            )
+            if row.get("search_status") != "legacy_summary_only"
+        }
+        if ledger_audit["status"] == "pass"
+        else set()
+    )
     screening_top_m = int(scope.get("screening_top_m", 20))
     prioritized_keys = {
         name_key(name)
@@ -450,6 +486,8 @@ def build_function_matrices(
                 object_type="compound",
                 compound_keys=keys,
                 prioritized=name_key(name) in prioritized_keys or bool(linked),
+                require_search_ledger=require_search_ledger,
+                valid_search_run_ids=valid_search_run_ids,
             )
             matrix.append(record)
             all_rows.append(record)
@@ -491,6 +529,8 @@ def build_function_matrices(
                 object_type=object_type,
                 compound_keys=None,
                 prioritized=True,
+                require_search_ledger=require_search_ledger,
+                valid_search_run_ids=valid_search_run_ids,
             )
         )
     outputs = project_path / "outputs"

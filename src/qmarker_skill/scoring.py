@@ -389,6 +389,7 @@ def score_candidates(project: str | Path) -> list[dict[str, Any]]:
                 recommendation = "collect_more_evidence"
         ranking.append(
             {
+                "project_id": context["manifest"].get("project_id"),
                 "canonical_name": candidate["canonical_name"],
                 **{field: round(scores[field], 3) for field in SCORE_FIELDS},
                 "automated_evidence_score": automated_overall,
@@ -462,7 +463,7 @@ def score_candidates(project: str | Path) -> list[dict[str, Any]]:
         row["cosmetic_rank"] = index
     dump_json(outputs / "cosmetic_candidate_ranking.json", cosmetic_ranking)
     fields = [
-        "rank", "canonical_name", *SCORE_FIELDS, "safety_readiness", "regulatory_readiness",
+        "project_id", "rank", "canonical_name", *SCORE_FIELDS, "safety_readiness", "regulatory_readiness",
         "automated_evidence_score", "manual_expert_adjustment", "final_score", "overall_score",
         "evidence_confidence", "recommendation", "deep_research_coverage", "deep_research_records",
         "health_food_function_match", "health_food_research_priority", "matched_health_functions",

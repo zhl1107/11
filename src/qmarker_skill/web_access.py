@@ -9,7 +9,15 @@ from typing import Any
 import yaml
 
 from .input_parser import load_project, record_list
-from .utils import QMarkerError, dump_json, load_json, write_text
+from .utils import (
+    QMarkerError,
+    canonical_hash,
+    dump_json,
+    load_json,
+    read_jsonl,
+    write_jsonl,
+    write_text,
+)
 
 
 LIVE_RESEARCH_MODE = "live_research_mode"
@@ -75,10 +83,13 @@ def create_web_access_challenge(
     project_path = Path(project).resolve()
     if research_mode(project_path) != LIVE_RESEARCH_MODE:
         raise QMarkerError("web-check is only used in live_research_mode.")
+    project_id = load_project(project_path)["manifest"].get("project_id")
     now = _now()
     challenge = {
+        "project_id": project_id,
         "verification_nonce": secrets.token_urlsafe(24),
         "run_id": str(uuid.uuid4()),
+        "web_run_id": f"WEB-{uuid.uuid4()}",
         "created_at": _iso(now),
         "expires_at": _iso(now + timedelta(hours=max(1, int(ttl_hours)))),
         "verification_status": "awaiting_codex_browsing",
@@ -87,7 +98,8 @@ def create_web_access_challenge(
         "required_capabilities": sorted(REQUIRED_CAPABILITIES),
         "instructions": (
             "Codex must browse in this session, open substantive academic, database, government, "
-            "patent, and company pages, then write the same nonce and run_id to inputs/web_access_status.json."
+            "patent, and company pages, then write the same nonce, run_id, and web_run_id "
+            "to inputs/web_access_status.json."
         ),
     }
     runtime_path = _challenge_path(project_path)
@@ -138,6 +150,17 @@ def _frozen_evidence_status(project: str | Path) -> dict[str, Any]:
         "original_research_cutoff_date"
     )
     declared_frozen = frozen.get("evidence_frozen") is True
+    frozen_manifest_path = Path(project).resolve() / "inputs" / "frozen_evidence_manifest.json"
+    if declared_frozen and not frozen_manifest_path.exists():
+        # One-time compatibility migration for v1.5 projects that explicitly
+        # declared a freeze but predate the cryptographic manifest.
+        from .project_management import freeze_project
+
+        freeze_project(project)
+        context = load_project(project)
+        manifest = context["manifest"]
+        frozen = manifest.get("frozen_evidence") or {}
+        cutoff = frozen.get("original_research_cutoff_date")
     evidence_rows = [
         *record_list(context["inputs"].get("study_evidence")),
         *record_list(context["inputs"].get("content_evidence")),
@@ -150,8 +173,18 @@ def _frozen_evidence_status(project: str | Path) -> dict[str, Any]:
         or row.get("doi")
         for row in evidence_rows
     )
-    valid = bool(declared_frozen and cutoff and source_bearing)
+    from .project_management import validate_frozen_manifest
+
+    integrity = validate_frozen_manifest(project)
+    valid = bool(declared_frozen and cutoff and source_bearing and integrity["valid"])
+    failures = []
+    if not declared_frozen or not cutoff or not source_bearing:
+        failures.append(
+            "frozen evidence requires evidence_frozen=true, original_research_cutoff_date, and source-bearing evidence"
+        )
+    failures.extend(integrity.get("errors") or [])
     return {
+        "project_id": manifest.get("project_id"),
         "research_mode": FROZEN_EVIDENCE_RECOMPUTE_MODE,
         "web_access_status": "frozen_evidence_recompute",
         "web_access_verified": False,
@@ -159,14 +192,16 @@ def _frozen_evidence_status(project: str | Path) -> dict[str, Any]:
         "allow_evidence_mutation": False,
         "allow_deterministic_recompute": valid,
         "research_status": (
-            "derived_from_frozen_evidence" if valid else "blocked_invalid_frozen_evidence"
+            "derived_from_frozen_evidence"
+            if valid
+            else "blocked_frozen_evidence_modified"
+            if any("modified" in item or "integrity" in item for item in failures)
+            else "blocked_invalid_frozen_evidence"
         ),
         "derived_from_frozen_evidence": valid,
         "original_research_cutoff_date": cutoff,
         "research_cutoff_date": cutoff,
-        "verification_failures": [] if valid else [
-            "frozen evidence requires evidence_frozen=true, original_research_cutoff_date, and source-bearing evidence"
-        ],
+        "verification_failures": failures,
     }
 
 
@@ -176,6 +211,7 @@ def web_access_status(project: str | Path) -> dict[str, Any]:
     mode = research_mode(project_path)
     if mode == SYNTHETIC_FIXTURE_MODE:
         result = {
+            "project_id": context["manifest"].get("project_id"),
             "research_mode": mode,
             "web_access_status": "synthetic_fixture_offline",
             "web_access_verified": False,
@@ -233,12 +269,18 @@ def web_access_status(project: str | Path) -> dict[str, Any]:
         failures.append("missing_verification_nonce")
     if not declared.get("run_id"):
         failures.append("missing_run_id")
+    if not declared.get("web_run_id"):
+        failures.append("missing_web_run_id")
     if challenge and declared.get("verification_nonce") != challenge.get(
         "verification_nonce"
     ):
         failures.append("verification_nonce_mismatch")
     if challenge and declared.get("run_id") != challenge.get("run_id"):
         failures.append("run_id_mismatch")
+    if challenge and declared.get("web_run_id") != challenge.get("web_run_id"):
+        failures.append("web_run_id_mismatch")
+    if declared.get("project_id") != context["manifest"].get("project_id"):
+        failures.append("project_id_mismatch")
     if declared.get("verified_by_codex_browsing") is not True:
         failures.append("not_verified_by_codex_browsing")
     if declared.get("verification_status") != "web_access_verified":
@@ -259,7 +301,30 @@ def web_access_status(project: str | Path) -> dict[str, Any]:
         failures.append("expires_at_mismatch")
     if not expires_at or now >= expires_at:
         failures.append("verification_expired")
+    attestation = {
+        "project_id": context["manifest"].get("project_id"),
+        "web_run_id": declared.get("web_run_id"),
+        "verification_nonce": declared.get("verification_nonce"),
+        "run_id": declared.get("run_id"),
+        "verified_at": declared.get("verified_at"),
+        "expires_at": declared.get("expires_at"),
+        "verification_sources": verification_sources,
+    }
+    attestation["proof_hash"] = canonical_hash(attestation)
+    attestation_path = project_path / "inputs" / "web_access_attestations.jsonl"
+    existing = read_jsonl(attestation_path)
+    if any(
+        row.get("web_run_id") == attestation["web_run_id"]
+        and row.get("proof_hash") != attestation["proof_hash"]
+        for row in existing
+    ):
+        failures.append("immutable_attestation_conflict")
     verified = not failures
+    if verified:
+        if not any(
+            row.get("proof_hash") == attestation["proof_hash"] for row in existing
+        ):
+            write_jsonl(attestation_path, [*existing, attestation])
     declared_mode = str(declared.get("access_mode") or "").strip()
     reported_access_status = (
         "live_search_available"
@@ -269,6 +334,7 @@ def web_access_status(project: str | Path) -> dict[str, Any]:
         else "web_access_unavailable"
     )
     result = {
+        "project_id": context["manifest"].get("project_id"),
         "research_mode": mode,
         "web_access_status": reported_access_status,
         "web_access_verified": verified,
@@ -281,6 +347,7 @@ def web_access_status(project: str | Path) -> dict[str, Any]:
         ),
         "verification_nonce": declared.get("verification_nonce"),
         "run_id": declared.get("run_id"),
+        "web_run_id": declared.get("web_run_id"),
         "verified_at": declared.get("verified_at"),
         "expires_at": declared.get("expires_at"),
         "verified_by_codex_browsing": declared.get("verified_by_codex_browsing")

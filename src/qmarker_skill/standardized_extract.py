@@ -493,6 +493,7 @@ def design_standardized_extract(project: str | Path) -> dict[str, Any]:
     else:
         status = "draft_requires_method_safety_and_batch_validation"
     specification = {
+        "project_id": context["manifest"].get("project_id"),
         "product_name": configured.get("product_name")
         or f"{context['manifest'].get('plant', {}).get('name', 'Plant')} standardized extract",
         "target_extract_yield": configured.get("target_extract_yield"),

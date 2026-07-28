@@ -1,6 +1,12 @@
+project_id: PRJ-20260728-DEMO
 project_name: Verdantia ficta leaf extract QMarker demo
-demo_notice: All names, evidence, identifiers, values, prices, and organizations in this project are synthetic test fixtures.
-research_mode: synthetic_fixture
+created_at: '2026-07-28T00:00:00+00:00'
+updated_at: '2026-07-28T05:49:52.841422+00:00'
+project_status: completed
+current_stage: completed
+demo_notice: All names, evidence, identifiers, values, prices, and organizations in
+  this project are synthetic test fixtures.
+research_mode: synthetic_fixture_mode
 research_cutoff_date: 2026-07-22
 plant:
   name: Verdantia ficta
@@ -18,3 +24,7 @@ input_files:
   standardized_extract: inputs/standardized_extract.yaml
   cost_parameters: inputs/cost_parameters.yaml
   search_log: inputs/search_log.csv
+  search_runs: inputs/search_runs.jsonl
+  search_results: inputs/search_results.jsonl
+  source_records: inputs/source_records.jsonl
+  web_access_attestations: inputs/web_access_attestations.jsonl

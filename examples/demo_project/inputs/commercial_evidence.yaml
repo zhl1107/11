@@ -1,22 +1,26 @@
 records:
-  - compound_name: Veridic acid
-    topic: applications
-    summary: Synthetic demo concept for a soothing cosmetic extract.
-    source_id: DEMO-MKT-001-SYNTHETIC
-    as_of: synthetic_demo
-  - compound_name: Veridic acid
-    topic: product_forms
-    summary: Synthetic demo serum and cream concepts; no real product claim.
-    source_id: DEMO-MKT-002-SYNTHETIC
-    as_of: synthetic_demo
-  - compound_name: Veridic acid
-    topic: commercialization_difficulty
-    summary: Synthetic demo assumes marker stability and supply variability require validation.
-    source_id: DEMO-MKT-003-SYNTHETIC
-    as_of: synthetic_demo
-  - compound_name: Luminolide
-    topic: substitutes
-    summary: Synthetic demo alternative marker scenario.
-    source_id: DEMO-MKT-004-SYNTHETIC
-    as_of: synthetic_demo
-
+- compound_name: Veridic acid
+  topic: applications
+  summary: Synthetic demo concept for a soothing cosmetic extract.
+  source_id: DEMO-MKT-001-SYNTHETIC
+  as_of: synthetic_demo
+  project_id: PRJ-20260728-DEMO
+- compound_name: Veridic acid
+  topic: product_forms
+  summary: Synthetic demo serum and cream concepts; no real product claim.
+  source_id: DEMO-MKT-002-SYNTHETIC
+  as_of: synthetic_demo
+  project_id: PRJ-20260728-DEMO
+- compound_name: Veridic acid
+  topic: commercialization_difficulty
+  summary: Synthetic demo assumes marker stability and supply variability require
+    validation.
+  source_id: DEMO-MKT-003-SYNTHETIC
+  as_of: synthetic_demo
+  project_id: PRJ-20260728-DEMO
+- compound_name: Luminolide
+  topic: substitutes
+  summary: Synthetic demo alternative marker scenario.
+  source_id: DEMO-MKT-004-SYNTHETIC
+  as_of: synthetic_demo
+  project_id: PRJ-20260728-DEMO

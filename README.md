@@ -1,6 +1,6 @@
-# QMarker Research Skill v1.5.1
+# QMarker Research Skill v1.6.0
 
-## v1.5 的核心用途与研究边界
+## v1.6 的核心用途与研究边界
 
 QMarker Research Skill 用于把“植物/提取物 + 已有实验资料”转化为可审阅的质量标志物研究项目。Codex负责实时联网检索并打开论文、数据库、政府官网、企业官网和专利页面；Python只负责可重复的清洗、去重、证据审计、评分、排序、路线门控、标志物选择、物料衡算和报告生成。
 
@@ -14,6 +14,12 @@ QMarker Research Skill 用于把“植物/提取物 + 已有实验资料”转�
 - `frozen_evidence_recompute_mode`：允许离线重新评分、计算成本和生成报告，但只能使用已经冻结且带来源的证据，报告会标注 `derived_from_frozen_evidence` 和原始研究截止日期；
 - `synthetic_fixture_mode`：仅用于离线测试和演示，不代表真实联网调研。
 
+v1.6新增了研究持久化和多项目管理。每个项目都有不可变的 `project_id`，并登记在用户目录的 `~/.qmarker/projects.json`。搜索不再只保存一行摘要：每次查询、每条返回结果、纳入/排除决定、排除原因、打开后的来源记录及其最终证据去向分别保存到 `search_runs.jsonl`、`search_results.jsonl` 和 `source_records.jsonl`。正式证据通过 `search_run_id`、`result_id` 和 `source_record_id` 反向追踪到具体检索。
+
+每次有效联网验证会追加到 `web_access_attestations.jsonl`，每次搜索绑定实际使用的 `web_run_id`。历史搜索按当时的联网证明审计，不会因后来创建新证明而失效；过期证明只是不再允许新增搜索，不会抹掉其有效期内已经完成的历史检索。
+
+每次项目CLI运行都会生成 `outputs/runs/<run_id>/run_manifest.json`，记录命令、版本、输入和配置哈希、创建/修改文件、导入记录以及错误。`qmarker project resume`依据这些运行记录、已有输出和任务队列恢复到下一阶段，不重复已完成任务。
+
 科研活性、保健食品功能市场匹配、保健食品主排序、保健食品路线和主功效标志物严格限定在用户指定的24项保健食品功能。候选发现仍覆盖植物的主要成分，不会因功能范围而漏掉化学成分；但范围外的抗炎、抗菌、抗肿瘤或神经保护等宽泛活性，只有在明确连接到某一项允许功能时才能作为辅助机制，不能独立得分。基础商业可行性和化妆品商业潜力单独计算，不会因为缺少24项功能证据而自动归零。每个候选都会生成完整的24项功能匹配矩阵。
 
 24项调研分阶段执行：先做身份、存在性、含量和工艺预筛，再做植物/提取物层面的24项快速筛查；只对 `screening_top_m` 内或已有可信线索的候选做完整24项深度调研，最后仅对 `deep_research_top_n` 做逐研究审计。未进入深度调研的功能保持“尚未调研”，不会被伪装成阴性结果。
@@ -24,7 +30,7 @@ QMarker Research Skill 用于把“植物/提取物 + 已有实验资料”转�
 
 ### 面向科研人员的交互式HTML
 
-v1.5.1的交互式HTML使用独立的人类阅读层，不显示Markdown原文、内部字段名、序列化字典或未翻译的状态值。页面首先汇报固定24项保健食品功能：每项功能都可展开查看候选成分的匹配状态、证据等级、直接证据数量、机制、局限和来源。候选详情默认打开24项功能矩阵，再按需查看逐研究证据、身份与含量、商业资料、风险和独立审判。
+交互式HTML使用独立的人类阅读层，不显示Markdown原文、内部字段名、序列化字典或未翻译的状态值。页面首先汇报固定24项保健食品功能：每项功能都可展开查看候选成分的匹配状态、证据等级、直接证据数量、机制、局限和来源。候选详情默认打开24项功能矩阵，再按需查看逐研究证据、身份与含量、商业资料、风险和独立审判。
 
 成本资料不足时，页面不会罗列程序变量或输出虚假单位成本，而是按“原料与规格、提取工艺、产能、人工、溶剂、能源、检测包装与环保”等业务类别说明还需补充什么、为什么重要。页面中的筛选和展开只用于导航与审阅，不会提高证据等级；没有来源或尚未调研的信息仍明确显示为信息不足。
 
@@ -84,12 +90,19 @@ QMarker Research Skill 可以从很少的项目信息开始，逐步完成：
 - 提取工艺参数；
 - 原料、设备、人工、能源、检测、包装和环保成本资料。
 
-支持 CSV、Excel、JSON、YAML 和 Markdown。v1 不处理 FASTQ、mzML、原始质谱文件或厂商仪器原始数据；遇到这类文件时会要求先提供处理后的结果表。
+支持 CSV、Excel、JSON、JSONL、YAML 和 Markdown。v1 不处理 FASTQ、mzML、原始质谱文件或厂商仪器原始数据；遇到这类文件时会要求先提供处理后的结果表。
 
 最小项目配置示例：
 
 ```yaml
+project_id: PRJ-20260728-XXXX
 project_name: 某植物根部提取物研究
+created_at: 2026-07-28T10:00:00+08:00
+updated_at: 2026-07-28T10:00:00+08:00
+project_status: created
+current_stage: created
+research_mode: live_research_mode
+research_cutoff_date:
 plant:
   name: 植物接受名
   synonyms: [植物同义名]
@@ -107,7 +120,10 @@ input_files: {}
 - `candidate_pool.csv`：标准化、去重后的候选成分池；
 - `candidate_ranking.xlsx`：证据评分、置信度、推荐和排名；
 - `study_evidence.csv`、`commercial_evidence.csv`、`search_log.csv`：逐研究、逐商业观察和检索记录；
+- `inputs/search_runs.jsonl`、`search_results.jsonl`、`source_records.jsonl`：逐次查询、逐条结果和正式来源台账；
+- `inputs/web_access_attestations.jsonl`：不可变的历史联网证明；
 - `task_queue.json`：Top N 连续调研状态和恢复信息；
+- `runs/<run_id>/run_manifest.json`：每次CLI运行的输入、配置、文件变化和错误记录；
 - `compounds/`：每个成分的身份、含量、科研、商业、风险、审判和验证文件；
 - `product_route_report.md`：保健食品、化妆品或其他路线的三态判断；
 - `standardized_extract_specification.xlsx`：标志物组合和标准化提取物建议；
@@ -151,6 +167,15 @@ qmarker all --project examples/demo_project
 ## 核心命令
 
 ```bash
+qmarker project create --path <项目目录> --name "项目名称" --plant-name "植物名" --plant-part "部位" --extraction-method "提取方式"
+qmarker project list
+qmarker project status --project <项目目录>
+qmarker project validate --project <项目目录>
+qmarker project freeze --project <项目目录>
+qmarker project archive --project <项目目录>
+qmarker project clone --project <项目目录> --target <新项目目录>
+qmarker project reuse-source --project <目标项目> --from-project <来源项目> --source-record-id <来源记录ID> --plant-review "<复核>" --plant-part-review "<复核>" --extraction-review "<复核>" --evidence-object-review "<复核>" --function-review "<复核>" --directness-review "<复核>" --cutoff-review "<复核>"
+qmarker project resume --project <项目目录>
 qmarker inspect --project <项目目录>
 qmarker web-check --project <项目目录>
 qmarker discovery-plan --project <项目目录>
@@ -158,6 +183,7 @@ qmarker import-discovery --project <项目目录> --file <候选检索结果>
 qmarker discover --project <项目目录>
 qmarker research-plan --project <项目目录> --compound "成分名称"
 qmarker import-research --project <项目目录> --kind study_evidence --file <证据文件>
+qmarker import-research --project <项目目录> --kind search_bundle --file <完整检索台账文件>
 qmarker evidence --project <项目目录>
 qmarker score --project <项目目录>
 qmarker next-task --project <项目目录>
@@ -170,6 +196,14 @@ qmarker all --project <项目目录>
 ```
 
 真实项目不是简单执行一次 `qmarker all` 就自动完成联网调研。Codex 会按照 `SKILL.md` 依次执行候选发现计划、打开来源、写回证据、运行审计、研究 Top N、验证成分报告，最后再生成完整项目报告。
+
+### 冻结、恢复与旧项目迁移
+
+- `qmarker project freeze`生成 `inputs/frozen_evidence_manifest.json`，保存证据文件、关键配置和检索台账的SHA-256。冻结后只允许离线复算；任一受保护文件变化都会阻止继续生成结论。
+- `qmarker project resume`会把中断时遗留的 `running` 任务转为 `needs_review`，保留已完成任务，再给出下一条应执行的命令。
+- `qmarker project validate`会迁移旧版 `search_log.csv`、`web_access_status.json` 和 `task_queue.json`。原文件先复制到 `outputs/migrations/originals/`，迁移报告写入 `outputs/migration_report.*`。旧日志无法恢复逐条结果时会标为 `legacy_summary_only` 和 `legacy_information_missing`，不会伪造历史搜索结果。
+- `qmarker project clone`只复制项目结构和配置，创建新的项目ID；证据和检索台账不会直接复制。跨项目来源必须重新审查，不能自动成为新项目的直接证据。
+- `projects/*/inputs/` 下的大型检索台账和冻结清单默认不提交到Git；它们仍保存在本地项目中。需要团队共享时，应使用受控的数据包或Release，并注意企业报价、许可文献和个人信息的访问权限。
 
 ## 关键证据与决策原则
 
