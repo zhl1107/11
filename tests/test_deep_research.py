@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import json
 from pathlib import Path
 
 import yaml
@@ -73,7 +74,28 @@ def _write_deep_inputs(project: Path, *, invalid: bool = False) -> None:
         writer.writeheader()
         writer.writerows(rows)
     search = {field: "recorded" for field in SEARCH_FIELDS}
-    search.update({"search_id": "S-01", "database": "test", "query": "test query", "date_searched": "2026-07-21"})
+    search.update(
+        {
+            "search_id": "S-01",
+            "database_or_search_engine": "synthetic test index",
+            "query": "test query",
+            "searched_at": "2026-07-21",
+            "results_screened": "12",
+            "included_sources": json.dumps(
+                [
+                    {
+                        "url": "https://example.org/study/1",
+                        "title": "Synthetic evidence page",
+                        "opened": True,
+                        "accessed": "2026-07-21",
+                        "source_type": "synthetic_fixture",
+                    }
+                ]
+            ),
+            "excluded_sources": "[]",
+            "search_status": "complete",
+        }
+    )
     with (project / "inputs" / "search_log.csv").open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=SEARCH_FIELDS)
         writer.writeheader()

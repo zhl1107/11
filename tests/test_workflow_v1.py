@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 import pytest
+import yaml
 
 from qmarker_skill.candidate_discovery import discover_candidates
 from qmarker_skill.compound_normalization import merge_candidates
@@ -366,11 +367,23 @@ def test_red_team_can_override_high_score_recommendation() -> None:
 
 def test_research_results_import_is_idempotent(tmp_path: Path) -> None:
     project = _plant_only(tmp_path)
+    manifest = yaml.safe_load((project / "project.yaml").read_text(encoding="utf-8"))
+    manifest["research_mode"] = "synthetic_fixture"
+    manifest["demo_notice"] = "Synthetic fixture used for import idempotency."
+    (project / "project.yaml").write_text(
+        yaml.safe_dump(manifest, sort_keys=False), encoding="utf-8"
+    )
     source = project / "search.json"
     row = {
         "search_id": "S-001", "database": "Synthetic index", "query": "synthetic query",
         "date_searched": "2026-07-22", "scope": "safety", "results_screened": 3,
-        "included": 1, "exclusions": "two irrelevant", "notes": "synthetic fixture",
+        "included": [{
+            "url": "https://example.org/source",
+            "title": "Synthetic opened source",
+            "opened": True,
+            "accessed": "2026-07-22",
+            "source_type": "synthetic_fixture",
+        }], "exclusions": "two irrelevant", "notes": "synthetic fixture",
         "status": "complete", "source_url": "https://example.org/search-method",
     }
     source.write_text(json.dumps([row]), encoding="utf-8")

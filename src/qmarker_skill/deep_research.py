@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import json
 from collections import Counter
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -59,6 +61,12 @@ STUDY_FIELDS = [
     "function_id",
     "official_function_name",
     "function_evidence_role",
+    "evidence_object_type",
+    "evidence_object_name",
+    "function_endpoint",
+    "product_route",
+    "regulatory_route_support_state",
+    "search_status",
 ]
 APPRAISAL_FIELDS = ["quality_score", "appraisal_status", "appraisal_warnings"]
 SEARCH_FIELDS = [
@@ -82,6 +90,13 @@ SEARCH_FIELDS = [
     "exclusions",
     "status",
 ]
+SEARCH_RESULT_PATTERNS = (
+    "google.com/search",
+    "scholar.google.",
+    "bing.com/search",
+    "search.yahoo.com",
+    "pubmed.ncbi.nlm.nih.gov/?term=",
+)
 PRIMARY_LEVELS = {
     "randomized_controlled_trial",
     "controlled_human_trial",
@@ -96,6 +111,93 @@ HUMAN_LEVELS = {"randomized_controlled_trial", "controlled_human_trial", "observ
 
 def _is_present(value: Any) -> bool:
     return value is not None and str(value).strip() != ""
+
+
+def parse_source_records(value: Any) -> list[dict[str, Any]]:
+    if value in (None, ""):
+        return []
+    parsed = value
+    if isinstance(value, str):
+        try:
+            parsed = json.loads(value)
+        except json.JSONDecodeError:
+            return []
+    if isinstance(parsed, dict):
+        parsed = [parsed]
+    if not isinstance(parsed, list):
+        return []
+    return [item for item in parsed if isinstance(item, dict)]
+
+
+def _parse_search_datetime(value: Any) -> datetime | None:
+    text = str(value or "").strip()
+    if not text:
+        return None
+    try:
+        parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        try:
+            parsed = datetime.combine(date.fromisoformat(text), datetime.min.time())
+        except ValueError:
+            return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def validate_search_row(
+    row: dict[str, Any],
+    *,
+    synthetic_fixture: bool,
+    live_verified_at: Any = None,
+) -> list[str]:
+    errors: list[str] = []
+    try:
+        screened = int(row.get("results_screened"))
+        if screened < 0:
+            raise ValueError
+    except (TypeError, ValueError):
+        errors.append("results_screened_not_nonnegative_integer")
+    searched_at = _parse_search_datetime(
+        row.get("searched_at") or row.get("date_searched")
+    )
+    if searched_at is None:
+        errors.append("searched_at_invalid")
+    elif searched_at > datetime.now(timezone.utc):
+        errors.append("searched_at_in_future")
+    verified_at = _parse_search_datetime(live_verified_at)
+    if not synthetic_fixture and verified_at and (
+        searched_at is None or searched_at < verified_at
+    ):
+        errors.append("searched_before_current_web_verification")
+
+    included = parse_source_records(
+        row.get("included_sources") or row.get("included")
+    )
+    status = str(row.get("search_status") or row.get("status") or "").lower()
+    requires_included = status not in {
+        "searched_no_eligible_match",
+        "complete_no_eligible_match",
+    }
+    if requires_included and not included:
+        errors.append("included_sources_not_structured")
+    for index, source in enumerate(included, start=1):
+        url = str(source.get("url") or "")
+        if not url.startswith(("https://", "http://")):
+            errors.append(f"included_source_{index}:url_missing")
+        if any(pattern in url.lower() for pattern in SEARCH_RESULT_PATTERNS):
+            errors.append(f"included_source_{index}:search_result_page")
+        for field in ("title", "accessed", "source_type"):
+            if not source.get(field):
+                errors.append(f"included_source_{index}:{field}_missing")
+        if source.get("opened") is not True:
+            errors.append(f"included_source_{index}:not_opened")
+    if not synthetic_fixture and not included and status not in {
+        "searched_no_eligible_match",
+        "complete_no_eligible_match",
+    }:
+        errors.append("real_search_has_no_opened_source")
+    return errors
 
 
 def _appraise(row: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
@@ -119,7 +221,7 @@ def _appraise(row: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
     if url and not (url.startswith("https://") or url.startswith("http://") or url.startswith("doi:")):
         warnings.append("url_not_direct")
     lowered_url = url.lower()
-    if any(pattern in lowered_url for pattern in ("google.com/search", "scholar.google.", "bing.com/search", "search.yahoo.com", "pubmed.ncbi.nlm.nih.gov/?term=")):
+    if any(pattern in lowered_url for pattern in SEARCH_RESULT_PATTERNS):
         warnings.append("search_result_url_not_evidence")
     level = str(row.get("evidence_level") or "unspecified")
     level_weight = float(config.get("evidence_level_weight", {}).get(level, config.get("evidence_level_weight", {}).get("unspecified", 0.05)))
@@ -177,6 +279,9 @@ def audit_research(project: str | Path) -> dict[str, Any]:
     raw_studies = _load_declared_rows(context, "study_evidence")
     studies = [_appraise(dict(row), config) for row in raw_studies]
     search_rows = _load_declared_rows(context, "search_log")
+    from .web_access import is_synthetic_fixture, web_access_status
+
+    web = web_access_status(project_path)
     for row in search_rows:
         row["database_or_search_engine"] = row.get("database_or_search_engine") or row.get("database")
         row["searched_at"] = row.get("searched_at") or row.get("date_searched")
@@ -202,6 +307,14 @@ def audit_research(project: str | Path) -> dict[str, Any]:
         ]
         if missing_search:
             search_errors.append(f"search_{index}:missing:" + ",".join(missing_search))
+        search_errors.extend(
+            f"search_{index}:{error}"
+            for error in validate_search_row(
+                row,
+                synthetic_fixture=is_synthetic_fixture(project_path),
+                live_verified_at=web.get("verified_at"),
+            )
+        )
 
     duplicate_ids = sorted(study_id for study_id, count in Counter(str(row.get("study_id") or "") for row in studies).items() if study_id and count > 1)
     errors = []

@@ -2,76 +2,208 @@ research_scope:
   mode: fixed_health_function_allowlist
   scope_version: user_defined_24_functions
   allow_other_health_functions: false
+  screening_top_m: 20
+  deep_research_top_n: 5
+  scope_source:
+    authorities:
+      - 国家市场监督管理总局
+      - 国家卫生健康委员会
+      - 国家中医药管理局
+    document_title: 允许保健食品声称的保健功能目录
+    version: 2023年版非营养素补充剂
+    official_url: https://www.samr.gov.cn/cms_files/filemanager/1647978232/attach/20239/18ab87cb32744e16bb2cbd6953ae272d.pdf
+    fixed_by_user: true
+    note: 当前法规目录变化不得自动扩大项目范围
   functions:
     - function_id: HF01
       official_function_name: 有助于增强免疫力
       aliases: [增强免疫力, immune support]
+      search_terms_zh: [免疫力, 免疫功能, 免疫调节]
+      search_terms_en: [immune function, immune support, immunomodulation]
+      endpoint_terms: [antibody response, cytokines, immune cell activity]
+      model_terms: [human, clinical, animal, cell]
+      exclusion_terms: [infection treatment only, molecular docking only]
     - function_id: HF02
       official_function_name: 有助于抗氧化
       aliases: [抗氧化, antioxidant]
+      search_terms_zh: [抗氧化, 氧化应激, 自由基]
+      search_terms_en: [antioxidant, oxidative stress, free radical]
+      endpoint_terms: [total antioxidant capacity, MDA, SOD, oxidative damage]
+      model_terms: [human, clinical, animal, cell]
+      exclusion_terms: [chemical assay only, docking only]
     - function_id: HF03
       official_function_name: 辅助改善记忆
       aliases: [改善记忆, memory]
+      search_terms_zh: [记忆, 学习记忆, 认知]
+      search_terms_en: [memory, learning, cognition]
+      endpoint_terms: [memory test, cognitive score, maze performance]
+      model_terms: [human, clinical, animal]
+      exclusion_terms: [neuroprotection without memory endpoint]
     - function_id: HF04
       official_function_name: 缓解视觉疲劳
       aliases: [视觉疲劳, visual fatigue]
+      search_terms_zh: [视觉疲劳, 眼疲劳]
+      search_terms_en: [visual fatigue, eye strain]
+      endpoint_terms: [visual fatigue score, accommodation, critical flicker fusion]
+      model_terms: [human, clinical]
+      exclusion_terms: [retinal mechanism only]
     - function_id: HF05
       official_function_name: 清咽润喉
       aliases: [清咽, 润喉, throat soothing]
+      search_terms_zh: [清咽, 润喉, 咽部不适]
+      search_terms_en: [throat soothing, pharyngeal discomfort, sore throat]
+      endpoint_terms: [throat symptom score, hoarseness, cough frequency]
+      model_terms: [human, clinical, animal]
+      exclusion_terms: [antimicrobial assay only]
     - function_id: HF06
       official_function_name: 有助于改善睡眠
       aliases: [改善睡眠, sleep]
+      search_terms_zh: [睡眠, 改善睡眠, 失眠]
+      search_terms_en: [sleep quality, insomnia, sleep improvement]
+      endpoint_terms: [PSQI, sleep latency, sleep duration]
+      model_terms: [human, clinical, animal]
+      exclusion_terms: [sedation mechanism only]
     - function_id: HF07
       official_function_name: 缓解体力疲劳
       aliases: [体力疲劳, physical fatigue]
+      search_terms_zh: [体力疲劳, 抗疲劳, 运动耐力]
+      search_terms_en: [physical fatigue, exercise endurance, anti-fatigue]
+      endpoint_terms: [time to exhaustion, lactate, fatigue score]
+      model_terms: [human, clinical, animal]
+      exclusion_terms: [cell viability only]
     - function_id: HF08
       official_function_name: 耐缺氧
       aliases: [耐缺氧, hypoxia tolerance]
+      search_terms_zh: [耐缺氧, 缺氧耐受]
+      search_terms_en: [hypoxia tolerance, anoxia tolerance]
+      endpoint_terms: [survival time under hypoxia, oxygen saturation]
+      model_terms: [human, animal]
+      exclusion_terms: [hypoxia pathway prediction only]
     - function_id: HF09
       official_function_name: 有助于控制体内脂肪
       aliases: [控制体内脂肪, body fat control]
+      search_terms_zh: [体内脂肪, 体脂, 脂肪控制]
+      search_terms_en: [body fat, adiposity, fat mass]
+      endpoint_terms: [body fat percentage, fat mass, waist circumference]
+      model_terms: [human, clinical, animal]
+      exclusion_terms: [lipase assay only]
     - function_id: HF10
       official_function_name: 有助于改善骨密度
       aliases: [改善骨密度, bone density]
+      search_terms_zh: [骨密度, 骨量]
+      search_terms_en: [bone mineral density, bone mass]
+      endpoint_terms: [BMD, bone mineral content, micro-CT]
+      model_terms: [human, clinical, animal]
+      exclusion_terms: [osteoblast assay only]
     - function_id: HF11
       official_function_name: 改善缺铁性贫血
       aliases: [缺铁性贫血, iron deficiency anemia]
+      search_terms_zh: [缺铁性贫血, 血红蛋白, 铁状态]
+      search_terms_en: [iron deficiency anemia, hemoglobin, iron status]
+      endpoint_terms: [hemoglobin, ferritin, transferrin saturation]
+      model_terms: [human, clinical, animal]
+      exclusion_terms: [non-iron anemia]
     - function_id: HF12
       official_function_name: 有助于改善痤疮
       aliases: [改善痤疮, acne]
+      search_terms_zh: [痤疮, 粉刺]
+      search_terms_en: [acne, acne vulgaris]
+      endpoint_terms: [lesion count, acne severity, sebum]
+      model_terms: [human, clinical]
+      exclusion_terms: [antibacterial assay only]
     - function_id: HF13
       official_function_name: 有助于改善黄褐斑
       aliases: [改善黄褐斑, chloasma]
+      search_terms_zh: [黄褐斑, 色斑]
+      search_terms_en: [chloasma, melasma]
+      endpoint_terms: [MASI, pigmentation index, melanin index]
+      model_terms: [human, clinical]
+      exclusion_terms: [tyrosinase assay only]
     - function_id: HF14
       official_function_name: 有助于改善皮肤水分状况
       aliases: [皮肤水分, skin moisture]
+      search_terms_zh: [皮肤水分, 皮肤保湿]
+      search_terms_en: [skin moisture, skin hydration]
+      endpoint_terms: [corneometer, transepidermal water loss, skin hydration]
+      model_terms: [human, clinical]
+      exclusion_terms: [formulation humectancy only]
     - function_id: HF15
       official_function_name: 有助于调节肠道菌群
       aliases: [调节肠道菌群, gut microbiota]
+      search_terms_zh: [肠道菌群, 肠道微生物]
+      search_terms_en: [gut microbiota, intestinal microbiome]
+      endpoint_terms: [microbiota composition, alpha diversity, SCFA]
+      model_terms: [human, clinical, animal]
+      exclusion_terms: [single strain inhibition only]
     - function_id: HF16
       official_function_name: 有助于消化
       aliases: [有助于消化, digestion]
+      search_terms_zh: [消化, 消化功能]
+      search_terms_en: [digestion, digestive function]
+      endpoint_terms: [gastric emptying, digestive symptom score, enzyme activity]
+      model_terms: [human, clinical, animal]
+      exclusion_terms: [enzyme docking only]
     - function_id: HF17
       official_function_name: 有助于润肠通便
       aliases: [润肠通便, bowel movement]
+      search_terms_zh: [润肠通便, 排便, 便秘]
+      search_terms_en: [bowel movement, constipation, stool frequency]
+      endpoint_terms: [defecation frequency, stool consistency, transit time]
+      model_terms: [human, clinical, animal]
+      exclusion_terms: [smooth muscle assay only]
     - function_id: HF18
       official_function_name: 辅助保护胃黏膜
       aliases: [保护胃黏膜, gastric mucosa]
+      search_terms_zh: [胃黏膜保护, 胃损伤]
+      search_terms_en: [gastric mucosal protection, gastric injury]
+      endpoint_terms: [ulcer index, mucosal lesion, gastric histology]
+      model_terms: [human, clinical, animal]
+      exclusion_terms: [anti-inflammatory mechanism only]
     - function_id: HF19
       official_function_name: 有助于维持血脂（胆固醇、甘油三酯）健康水平
       aliases: [维持血脂健康水平, 血脂, lipid health, cholesterol, triglyceride]
+      search_terms_zh: [血脂, 胆固醇, 甘油三酯]
+      search_terms_en: [blood lipids, cholesterol, triglycerides, lipid profile]
+      endpoint_terms: [LDL-C, HDL-C, total cholesterol, triglycerides]
+      model_terms: [human, clinical, animal]
+      exclusion_terms: [lipid enzyme assay only]
     - function_id: HF20
       official_function_name: 有助于维持血糖健康水平
       aliases: [维持血糖健康水平, 血糖, blood glucose]
+      search_terms_zh: [血糖, 糖代谢, 胰岛素抵抗]
+      search_terms_en: [blood glucose, glycemic control, insulin resistance]
+      endpoint_terms: [fasting glucose, HbA1c, OGTT, HOMA-IR]
+      model_terms: [human, clinical, animal]
+      exclusion_terms: [glucose uptake assay only]
     - function_id: HF21
       official_function_name: 有助于血压维持健康水平
       aliases: [维持血压健康水平, 血压, blood pressure]
+      search_terms_zh: [血压, 收缩压, 舒张压]
+      search_terms_en: [blood pressure, systolic pressure, diastolic pressure]
+      endpoint_terms: [SBP, DBP, ambulatory blood pressure]
+      model_terms: [human, clinical, animal]
+      exclusion_terms: [ACE inhibition assay only]
     - function_id: HF22
       official_function_name: 对化学性肝损伤有辅助保护作用
       aliases: [化学性肝损伤, chemical liver injury]
+      search_terms_zh: [化学性肝损伤, 肝保护]
+      search_terms_en: [chemical liver injury, hepatoprotection]
+      endpoint_terms: [ALT, AST, liver histology, oxidative liver damage]
+      model_terms: [human, clinical, animal]
+      exclusion_terms: [non-chemical liver disease only]
     - function_id: HF23
       official_function_name: 对电离辐射危害有辅助保护作用
       aliases: [电离辐射危害, ionizing radiation]
+      search_terms_zh: [电离辐射, 辐射损伤]
+      search_terms_en: [ionizing radiation, radiation injury]
+      endpoint_terms: [DNA damage, micronucleus, survival after irradiation]
+      model_terms: [human, animal, cell]
+      exclusion_terms: [UV radiation only]
     - function_id: HF24
       official_function_name: 有助于排铅
       aliases: [排铅, lead excretion]
+      search_terms_zh: [排铅, 铅暴露, 血铅]
+      search_terms_en: [lead excretion, lead exposure, blood lead]
+      endpoint_terms: [blood lead, urinary lead, fecal lead]
+      model_terms: [human, clinical, animal]
+      exclusion_terms: [in vitro chelation only]

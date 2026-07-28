@@ -618,6 +618,8 @@ def _detailed_markdown(project_path: Path, summary: dict[str, Any]) -> list[str]
         f"- 联网状态：`{web.get('web_access_status')}`",
         f"- 研究状态：`{web.get('research_status')}`",
         f"- 检索截止日期：{_plain(web.get('research_cutoff_date'))}",
+        f"- 是否源自冻结证据：{_plain(web.get('derived_from_frozen_evidence'))}",
+        f"- 原始研究截止日期：{_plain(web.get('original_research_cutoff_date'))}",
         f"- 搜索日志数量：{audit.get('searches_logged', 0)}",
         "- 固定研究范围：`user_defined_24_functions`；范围外健康功能不进入评分或排序。",
         f"- 深度调研审计状态：`{_plain(audit.get('status'))}`",
@@ -835,6 +837,8 @@ def generate_detailed_docx(project: str | Path, summary: dict[str, Any]) -> Path
     _docx_labeled_paragraph(doc, "联网状态：", web.get("web_access_status"))
     _docx_labeled_paragraph(doc, "研究状态：", web.get("research_status"))
     _docx_labeled_paragraph(doc, "检索截止日期：", web.get("research_cutoff_date"))
+    _docx_labeled_paragraph(doc, "是否源自冻结证据：", web.get("derived_from_frozen_evidence"))
+    _docx_labeled_paragraph(doc, "原始研究截止日期：", web.get("original_research_cutoff_date"))
     _docx_labeled_paragraph(doc, "固定研究范围：", "user_defined_24_functions（范围外功能不进入评分或排序）")
     _docx_labeled_paragraph(doc, "深度调研状态：", audit.get("status"))
     _docx_labeled_paragraph(doc, "检索与证据记录：", f"检索 {audit.get('searches_logged', 0)}；纳入 {project_audit.get('included_records', 0)}；可用 {project_audit.get('usable_records', 0)}")

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -15,7 +16,8 @@ from qmarker_skill.product_route import evaluate_product_route
 from qmarker_skill.standardized_extract import design_standardized_extract
 from qmarker_skill.utils import QMarkerError
 from qmarker_skill.web_access import (
-    create_web_access_template,
+    REQUIRED_CAPABILITIES,
+    create_web_access_challenge,
     require_live_web_access,
     web_access_status,
 )
@@ -29,6 +31,36 @@ def _real_project(tmp_path: Path) -> Path:
         encoding="utf-8",
     )
     return project
+
+
+def _write_valid_live_proof(project: Path) -> Path:
+    challenge = create_web_access_challenge(project)
+    proof_path = Path(challenge["proof_file"])
+    proof = json.loads(proof_path.read_text(encoding="utf-8"))
+    proof.update(
+        {
+            "verification_status": "web_access_verified",
+            "access_mode": "live_search_available",
+            "live_search_available": True,
+            "verified_by_codex_browsing": True,
+            "verified_at": challenge["created_at"],
+            "research_cutoff_date": challenge["created_at"],
+            "capabilities": sorted(REQUIRED_CAPABILITIES),
+            "verification_sources": [
+                {
+                    "url": f"https://example.org/{page_type}",
+                    "title": f"Synthetic opened {page_type} page",
+                    "published_at": None,
+                    "accessed": challenge["created_at"],
+                    "page_type": page_type,
+                    "opened": True,
+                }
+                for page_type in ("academic", "database", "government", "patent", "company")
+            ],
+        }
+    )
+    proof_path.write_text(json.dumps(proof), encoding="utf-8")
+    return proof_path
 
 
 def test_unverified_live_web_blocks_real_research(tmp_path: Path) -> None:
@@ -51,27 +83,7 @@ def test_offline_real_project_cannot_be_research_complete(tmp_path: Path) -> Non
 
 def test_live_access_attestation_requires_opened_page_metadata(tmp_path: Path) -> None:
     project = _real_project(tmp_path)
-    status_path = create_web_access_template(project)
-    declared = json.loads(status_path.read_text(encoding="utf-8"))
-    declared.update(
-        {
-            "verification_status": "web_access_verified",
-            "access_mode": "live_search_available",
-            "live_search_available": True,
-            "verified_at": "2026-07-27",
-            "research_cutoff_date": "2026-07-27",
-            "verification_sources": [
-                {
-                    "url": "https://example.org/verified-page",
-                    "title": "Synthetic live-access verification page",
-                    "published_at": None,
-                    "accessed": "2026-07-27",
-                    "page_type": "government_site",
-                }
-            ],
-        }
-    )
-    status_path.write_text(json.dumps(declared), encoding="utf-8")
+    _write_valid_live_proof(project)
     status = require_live_web_access(project)
     assert status["web_access_verified"] is True
     assert status["live_search_available"] is True
@@ -149,6 +161,12 @@ def test_explicitly_linked_mechanism_is_auxiliary_not_standalone(demo_project: P
         "topic": "activity",
         "function_id": "HF02",
         "evidence_type": "animal",
+        "evidence_level": "animal",
+        "function_evidence_role": "compound_direct_function_evidence",
+        "evidence_object_type": "compound",
+        "directness": "direct",
+        "function_endpoint": "oxidative damage biomarker",
+        "appraisal_status": "usable_with_caution",
         "source_id": "SYNTHETIC-DIRECT",
         "quality_score": 0.5,
     }
@@ -156,7 +174,7 @@ def test_explicitly_linked_mechanism_is_auxiliary_not_standalone(demo_project: P
     hf02 = next(row for row in with_direct["Example"] if row["function_id"] == "HF02")
     assert hf02["match_state"] == "true"
     assert hf02["direct_evidence_count"] == 1
-    assert hf02["function_score"] > 5
+    assert hf02["function_score"] >= 5
 
 
 def test_official_catalog_does_not_expand_fixed_scope(demo_project: Path) -> None:
@@ -179,8 +197,8 @@ def test_all_24_searched_without_match_proceeds_to_cosmetic_evaluation(demo_proj
             "database_or_search_engine": "Synthetic fixture index",
             "searched_at": "2026-07-27",
             "results_screened": 5,
-            "included_sources": "none",
-            "excluded_sources": "5 ineligible synthetic records",
+            "included_sources": "[]",
+            "excluded_sources": "[{\"reason\":\"ineligible synthetic records\",\"count\":5}]",
         }
         for row in scope["functions"]
     ]

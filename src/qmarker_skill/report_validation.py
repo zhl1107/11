@@ -5,6 +5,14 @@ import json
 from pathlib import Path
 from typing import Any
 
+from .compound_normalization import name_key
+from .health_functions import (
+    complete_negative_search,
+    function_for_row,
+    is_direct_function_evidence,
+    load_research_scope,
+)
+from .input_parser import load_project, record_list
 from .utils import dump_json, load_yaml
 
 
@@ -12,13 +20,126 @@ REQUIRED_FILES = {
     "identity.json", "content_evidence.csv", "study_evidence.csv", "commercial_evidence.csv", "technical_report.md", "commercial_report.md",
     "risk_register.csv", "judgement.md", "judgement.json", "health_function_matrix.csv", "health_function_matrix.json",
 }
-VALIDATION_VERSION = 4
+VALIDATION_VERSION = 5
 RISK_FIELDS = {"category", "level", "rationale", "mitigation"}
 
 
 def _read_csv(path: Path) -> list[dict[str, str]]:
     with path.open("r", encoding="utf-8-sig", newline="") as handle:
         return list(csv.DictReader(handle))
+
+
+def _json_list(value: Any) -> list[Any]:
+    if isinstance(value, list):
+        return value
+    if not value:
+        return []
+    try:
+        parsed = json.loads(str(value))
+    except json.JSONDecodeError:
+        return [str(value)]
+    return parsed if isinstance(parsed, list) else []
+
+
+def _float(value: Any) -> float:
+    try:
+        return float(value or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _validate_function_matrix(
+    project_path: Path,
+    compound_name: str,
+    matrix: list[dict[str, Any]],
+    studies: list[dict[str, Any]],
+    searches: list[dict[str, Any]],
+    identity: dict[str, Any],
+) -> tuple[bool, list[str]]:
+    scope = load_research_scope(project_path)
+    expected = {
+        row["function_id"]: row["official_function_name"] for row in scope["functions"]
+    }
+    errors: list[str] = []
+    if len(matrix) != 24 or len({row.get("function_id") for row in matrix}) != 24:
+        errors.append("function_matrix_must_have_exactly_24_unique_rows")
+        return False, errors
+    if any(
+        row.get("function_id") not in expected
+        or row.get("official_function_name") != expected.get(row.get("function_id"))
+        for row in matrix
+    ):
+        errors.append("function_matrix_contains_wrong_or_out_of_scope_function")
+
+    compound_keys = {
+        name_key(compound_name),
+        *[name_key(alias) for alias in identity.get("aliases", [])],
+    }
+    for row in matrix:
+        function_id = str(row.get("function_id") or "")
+        state = str(
+            row.get("health_function_support_state")
+            or row.get("match_state")
+            or ""
+        )
+        score = _float(row.get("function_score"))
+        row_studies = [
+            study
+            for study in studies
+            if (function_for_row(study, scope) or {}).get("function_id")
+            == function_id
+        ]
+        direct = [
+            study
+            for study in row_studies
+            if is_direct_function_evidence(
+                study, object_type="compound", compound_keys=compound_keys
+            )
+        ]
+        declared_direct = int(_float(row.get("direct_evidence_count")))
+        key_sources = {str(item) for item in _json_list(row.get("key_sources"))}
+        actual_sources = {
+            str(
+                study.get("url")
+                or study.get("source_url")
+                or study.get("doi")
+                or study.get("source_id")
+                or study.get("study_id")
+            )
+            for study in direct
+            if (
+                study.get("url")
+                or study.get("source_url")
+                or study.get("doi")
+                or study.get("source_id")
+                or study.get("study_id")
+            )
+        }
+        if declared_direct != len(direct):
+            errors.append(f"{function_id}:direct_evidence_count_mismatch")
+        if state == "true":
+            if not direct or declared_direct <= 0 or not key_sources or score <= 0:
+                errors.append(f"{function_id}:invalid_true_state")
+            if key_sources and not key_sources <= actual_sources:
+                errors.append(f"{function_id}:key_source_not_in_direct_evidence")
+        elif state == "false":
+            negative = [
+                search
+                for search in searches
+                if (function_for_row(search, scope) or {}).get("function_id")
+                == function_id
+                and compound_name.casefold()
+                in f"{search.get('compound_name', '')} {search.get('query', '')} {search.get('scope', '')}".casefold()
+                and complete_negative_search(search)
+            ]
+            if not negative or score != 0:
+                errors.append(f"{function_id}:false_without_complete_negative_search")
+        elif state == "unknown":
+            if score != 0:
+                errors.append(f"{function_id}:unknown_must_score_zero")
+        else:
+            errors.append(f"{function_id}:invalid_state")
+    return not errors, errors
 
 
 def validate_compound_package(project: str | Path, compound_name: str, directory: str | Path | None = None) -> dict[str, Any]:
@@ -58,6 +179,11 @@ def validate_compound_package(project: str | Path, compound_name: str, directory
     checks["relative_signal_excluded"] = relative_safe
 
     studies = _read_csv(directory_path / "study_evidence.csv") if (directory_path / "study_evidence.csv").exists() else []
+    project_inputs = load_project(project_path)["inputs"]
+    function_evidence_rows = [
+        *studies,
+        *record_list(project_inputs.get("activity_evidence")),
+    ]
     traceable_studies = [row for row in studies if row.get("url")]
     checks["technical_sources_or_gap"] = bool(traceable_studies) or "information_missing:technical_research" in technical
     checks["commercial_sources_or_gap"] = (
@@ -76,12 +202,21 @@ def validate_compound_package(project: str | Path, compound_name: str, directory
         if compound_name.casefold() in f"{row.get('query', '')} {row.get('scope', '')}".casefold()
     ]
     checks["search_log_executed"] = bool(audit.get("gates", {}).get("search_log_present")) and bool(manifest.get("demo_notice") or compound_search)
-    function_matrix = _read_csv(directory_path / "health_function_matrix.csv") if (directory_path / "health_function_matrix.csv").exists() else []
-    checks["fixed_24_function_matrix_complete"] = (
-        len(function_matrix) == 24
-        and len({row.get("function_id") for row in function_matrix}) == 24
-        and all(row.get("match_state") in {"true", "false", "unknown"} for row in function_matrix)
+    function_matrix = (
+        _read_csv(directory_path / "health_function_matrix.csv")
+        if (directory_path / "health_function_matrix.csv").exists()
+        else []
     )
+    matrix_valid, matrix_errors = _validate_function_matrix(
+        project_path,
+        compound_name,
+        function_matrix,
+        function_evidence_rows,
+        search_rows,
+        identity,
+    )
+    checks["fixed_24_function_matrix_complete"] = matrix_valid
+    details.extend(matrix_errors)
 
     risks = _read_csv(directory_path / "risk_register.csv") if (directory_path / "risk_register.csv").exists() else []
     checks["risk_register_complete"] = bool(risks) and all(RISK_FIELDS <= set(row) and all(row.get(field) for field in RISK_FIELDS) for row in risks)

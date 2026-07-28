@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from .report_validation import VALIDATION_VERSION
 from .scoring import load_ranking
 from .utils import QMarkerError, dump_json, load_json
 
@@ -26,7 +27,10 @@ def initialize_queue(project: str | Path, *, force: bool = False) -> dict[str, A
         old = previous_by_name.get(row["canonical_name"], {})
         status = old.get("status", "pending")
         validation = old.get("validation") or {}
-        if status == "completed" and (validation.get("status") != "pass" or int(validation.get("validation_version", 0)) < 2):
+        if status == "completed" and (
+            validation.get("status") != "pass"
+            or int(validation.get("validation_version", 0)) < VALIDATION_VERSION
+        ):
             status = "needs_review"
         tasks.append(
             {
@@ -94,7 +98,7 @@ def run_queue(
                 break
         else:
             validation = validator(project, task["compound_name"], package)
-            validation.setdefault("validation_version", 2)
+            validation.setdefault("validation_version", VALIDATION_VERSION)
             task["validation"] = validation
             if validation.get("status") == "pass":
                 task["status"] = "completed"

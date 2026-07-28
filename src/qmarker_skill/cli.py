@@ -29,7 +29,10 @@ from .scoring import score_candidates
 from .standardized_extract import design_standardized_extract
 from .task_queue import run_queue
 from .utils import QMarkerError, json_default
-from .web_access import create_web_access_template, require_live_web_access, web_access_status
+from .web_access import (
+    create_web_access_challenge,
+    require_research_access,
+)
 
 
 def _project(value: str) -> Path:
@@ -40,7 +43,7 @@ def _project(value: str) -> Path:
 
 
 def _run_research(args: argparse.Namespace) -> dict:
-    require_live_web_access(args.project)
+    require_research_access(args.project, evidence_mutation=False)
     require_valid_research(args.project)
     return run_queue(
         args.project,
@@ -52,7 +55,7 @@ def _run_research(args: argparse.Namespace) -> dict:
 
 
 def command_all(project: Path, *, skip_failed: bool = False) -> dict:
-    web = require_live_web_access(project)
+    web = require_research_access(project, evidence_mutation=False)
     quality = inspect_project(project)
     candidates = discover_candidates(project)
     if not candidates:
@@ -85,7 +88,7 @@ def command_all(project: Path, *, skip_failed: bool = False) -> dict:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="qmarker", description="QMarker Research Skill v1.5.0")
+    parser = argparse.ArgumentParser(prog="qmarker", description="QMarker Research Skill v1.5.1")
     sub = parser.add_subparsers(dest="command", required=True)
     for name in ("inspect", "web-check", "discover", "discovery-plan", "evidence", "score", "route", "economics", "report", "all", "next-task"):
         command = sub.add_parser(name)
@@ -124,49 +127,49 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "inspect":
             result = inspect_project(args.project)
         elif args.command == "web-check":
-            create_web_access_template(args.project)
-            result = web_access_status(args.project)
+            result = create_web_access_challenge(args.project)
         elif args.command == "discover":
-            require_live_web_access(args.project)
+            require_research_access(args.project, evidence_mutation=False)
             result = {"candidates": len(discover_candidates(args.project))}
         elif args.command == "discovery-plan":
-            require_live_web_access(args.project)
+            require_research_access(args.project, evidence_mutation=True)
             result = create_discovery_plan(args.project)
         elif args.command == "import-discovery":
-            require_live_web_access(args.project)
+            require_research_access(args.project, evidence_mutation=True)
             result = import_discovery_results(args.project, args.file)
         elif args.command == "research-plan":
-            require_live_web_access(args.project)
+            require_research_access(args.project, evidence_mutation=True)
             result = create_compound_research_plan(args.project, args.compound)
         elif args.command == "import-research":
-            require_live_web_access(args.project)
+            require_research_access(args.project, evidence_mutation=True)
             result = import_research_results(args.project, args.file, args.kind)
         elif args.command == "next-task":
-            require_live_web_access(args.project)
+            require_research_access(args.project, evidence_mutation=True)
             result = next_research_task(args.project)
         elif args.command == "evidence":
+            require_research_access(args.project, evidence_mutation=False)
             result = audit_research(args.project)
         elif args.command == "score":
-            require_live_web_access(args.project)
+            require_research_access(args.project, evidence_mutation=False)
             ranking = score_candidates(args.project)
             generate_ranking_workbook(args.project)
             result = {"ranked": len(ranking)}
         elif args.command in {"research", "resume"}:
             result = _run_research(args)
         elif args.command == "route":
-            require_live_web_access(args.project)
+            require_research_access(args.project, evidence_mutation=False)
             route = evaluate_product_route(args.project)
             specification = design_standardized_extract(args.project)
             generate_specification_workbook(args.project, specification)
             result = {"route": route, "specification": specification}
         elif args.command == "economics":
-            require_live_web_access(args.project)
+            require_research_access(args.project, evidence_mutation=False)
             economics = run_economics(args.project)
             if economics.get("scenarios"):
                 generate_economics_workbooks(args.project, economics)
             result = economics
         elif args.command == "report":
-            require_live_web_access(args.project)
+            require_research_access(args.project, evidence_mutation=False)
             route = evaluate_product_route(args.project)
             specification = design_standardized_extract(args.project)
             economics = run_economics(args.project)

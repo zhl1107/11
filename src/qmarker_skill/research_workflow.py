@@ -8,14 +8,15 @@ from typing import Any
 import yaml
 
 from .candidate_discovery import discover_candidates
+from .candidate_discovery import load_candidates
 from .compound_normalization import SOURCE_TYPES, name_key
-from .deep_research import SEARCH_FIELDS, STUDY_FIELDS
+from .deep_research import SEARCH_FIELDS, STUDY_FIELDS, validate_search_row
 from .input_parser import load_aliases, load_file, load_project, map_columns, record_list
-from .health_functions import load_research_scope
+from .health_functions import load_function_matrices, load_research_scope
 from .scoring import load_ranking
 from .task_queue import load_queue
-from .utils import QMarkerError, as_bool, dump_json, slugify, write_csv, write_text
-from .web_access import require_live_web_access
+from .utils import QMarkerError, as_bool, dump_json, load_json, slugify, write_csv, write_text
+from .web_access import is_synthetic_fixture, web_access_status
 
 
 DISCOVERY_FIELDS = [
@@ -175,31 +176,102 @@ def create_compound_research_plan(project: str | Path, compound_name: str) -> di
     context = load_project(project)
     project_path: Path = context["path"]
     plant = context["manifest"].get("plant") or {}
-    base = f'"{compound_name}"'
+    candidates = load_candidates(project_path)
+    candidate = next(
+        (
+            row
+            for row in candidates
+            if name_key(row.get("canonical_name")) == name_key(compound_name)
+        ),
+        {"canonical_name": compound_name, "aliases": []},
+    )
+    identity_terms = [
+        candidate.get("canonical_name"),
+        *(candidate.get("aliases") or []),
+        candidate.get("cas"),
+        candidate.get("pubchem_cid"),
+        candidate.get("inchikey"),
+    ]
+    identity_query = " OR ".join(
+        f'"{str(term).strip()}"'
+        for term in identity_terms
+        if str(term or "").strip()
+    )
+    base = f"({identity_query})"
+    plant_query = " OR ".join(
+        f'"{term}"' for term in _plant_terms(context)
+    ) or '"plant_name_missing"'
     queries = {
-        "identity_and_quality": f"{base} identity CAS PubChem analytical standard {plant.get('name') or ''}",
-        "content_and_process": f"{base} content {plant.get('name') or ''} {plant.get('part') or ''} {plant.get('extraction_method') or ''}",
+        "identity_and_quality": f"{base} identity CAS PubChem analytical standard ({plant_query})",
+        "content_and_process": f"{base} content ({plant_query}) {plant.get('part') or ''} {plant.get('extraction_method') or ''}",
         "safety": f"{base} toxicity genotoxicity adverse event irritation sensitization exposure dose",
-        "regulatory": f"{base} {plant.get('name') or ''} China official ingredient catalogue regulation claim",
+        "regulatory": f"{base} ({plant_query}) China official ingredient catalogue regulation claim",
         "commercial": f"{base} product supplier competitor price grade quantity market application",
         "patent": f"{base} extract process patent claims family legal status",
     }
     tasks = [
-        {"domain": domain, "query": query, "status": "pending", "writeback": "inputs/study_evidence.csv" if domain not in {"commercial"} else "inputs/commercial_evidence.csv"}
+        {
+            "domain": domain,
+            "research_stage": (
+                1 if domain in {"identity_and_quality", "content_and_process"} else 3
+            ),
+            "query": query,
+            "status": "pending",
+            "writeback": (
+                "inputs/study_evidence.csv"
+                if domain not in {"commercial"}
+                else "inputs/commercial_evidence.csv"
+            ),
+        }
         for domain, query in queries.items()
     ]
     scope = load_research_scope(project_path)
+    ranking_path = project_path / "outputs" / "candidate_ranking.json"
+    ranking = load_json(ranking_path) if ranking_path.exists() else []
+    rank = next(
+        (
+            int(row.get("rank"))
+            for row in ranking
+            if name_key(row.get("canonical_name")) == name_key(compound_name)
+        ),
+        len(ranking) + 1,
+    )
+    matrices = load_function_matrices(project_path)
+    existing_matrix = next(
+        (
+            matrix
+            for name, matrix in matrices.items()
+            if name_key(name) == name_key(compound_name)
+        ),
+        [],
+    )
+    credible_signal = any(
+        row.get("research_signal_state") == "true" for row in existing_matrix
+    )
+    screening_top_m = int(scope.get("screening_top_m", 20))
+    deep_research_top_n = int(scope.get("deep_research_top_n", 5))
+    prioritized = rank <= screening_top_m or credible_signal
+    if not prioritized:
+        for task in tasks:
+            if task["research_stage"] == 3:
+                task["status"] = "screening_not_prioritized"
     for function in scope["functions"]:
+        zh = " OR ".join(f'"{term}"' for term in function["search_terms_zh"])
+        en = " OR ".join(f'"{term}"' for term in function["search_terms_en"])
+        endpoints = " OR ".join(f'"{term}"' for term in function["endpoint_terms"])
+        models = " OR ".join(f'"{term}"' for term in function["model_terms"])
+        exclusions = " ".join(f'-"{term}"' for term in function["exclusion_terms"])
         tasks.append(
             {
                 "domain": "efficacy",
+                "research_stage": 3,
                 "function_id": function["function_id"],
                 "official_function_name": function["official_function_name"],
                 "query": (
-                    f'{base} "{function["official_function_name"]}" '
-                    "mechanism cell animal human clinical negative null result"
+                    f"{base} ({plant_query}) ({zh} OR {en}) "
+                    f"({endpoints}) ({models}) {exclusions}"
                 ),
-                "status": "pending",
+                "status": "pending" if prioritized else "screening_not_prioritized",
                 "writeback": "inputs/study_evidence.csv",
             }
         )
@@ -213,7 +285,35 @@ def create_compound_research_plan(project: str | Path, compound_name: str) -> di
             "scope_version": scope["scope_version"],
             "allow_other_health_functions": scope["allow_other_health_functions"],
             "function_count": len(scope["functions"]),
+            "screening_top_m": screening_top_m,
+            "deep_research_top_n": deep_research_top_n,
         },
+        "candidate_rank": rank,
+        "credible_function_signal": credible_signal,
+        "full_24_function_research_prioritized": prioritized,
+        "final_top_n_audit_required": rank <= deep_research_top_n,
+        "stages": [
+            {
+                "stage": 1,
+                "name": "identity_presence_content_process_prescreen",
+                "status": "required",
+            },
+            {
+                "stage": 2,
+                "name": "plant_or_extract_24_function_screening",
+                "status": "project_level_required",
+            },
+            {
+                "stage": 3,
+                "name": "candidate_24_function_deep_research",
+                "status": "required" if prioritized else "screening_not_prioritized",
+            },
+            {
+                "stage": 4,
+                "name": "top_n_study_level_audit",
+                "status": "required" if rank <= deep_research_top_n else "not_top_n",
+            },
+        ],
         "workflow": ["search", "open_source", "extract_study_record", "log_search", "audit", "generate_report", "validate_package"],
         "tasks": tasks,
         "study_fields": STUDY_FIELDS,
@@ -259,12 +359,28 @@ def import_research_results(project: str | Path, source: str | Path, kind: str) 
     source_path = Path(source).resolve()
     rows = record_list(load_file(source_path))
     if kind == "search_log":
+        web = web_access_status(project_path)
         for row in rows:
             row["database_or_search_engine"] = row.get("database_or_search_engine") or row.get("database")
             row["searched_at"] = row.get("searched_at") or row.get("date_searched")
-            row["included_sources"] = row.get("included_sources") or row.get("included")
-            row["excluded_sources"] = row.get("excluded_sources") or row.get("exclusions")
+            if "included_sources" not in row or row.get("included_sources") in (None, ""):
+                row["included_sources"] = row.get("included")
+            if "excluded_sources" not in row or row.get("excluded_sources") in (None, ""):
+                row["excluded_sources"] = row.get("exclusions")
             row["search_status"] = row.get("search_status") or row.get("status")
+        search_errors = [
+            f"row_{index}:{error}"
+            for index, row in enumerate(rows, start=1)
+            for error in validate_search_row(
+                row,
+                synthetic_fixture=is_synthetic_fixture(project_path),
+                live_verified_at=web.get("verified_at"),
+            )
+        ]
+        if search_errors:
+            raise QMarkerError(
+                "Invalid search_log: " + "; ".join(search_errors)
+            )
     definitions = {
         "study_evidence": (STUDY_FIELDS, ("study_id",), "inputs/study_evidence.csv"),
         "commercial_evidence": (COMMERCIAL_FIELDS, ("commercial_id", "source_url"), "inputs/commercial_evidence.csv"),

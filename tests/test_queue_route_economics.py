@@ -73,27 +73,52 @@ def test_route_requires_regulatory_review_without_health_function_config(demo_pr
 
 
 def _write_route_case(project: Path, *, cosmetic_safety: bool) -> None:
+    from qmarker_skill.health_functions import load_research_scope
+
+    selected_function = load_research_scope(project)["functions"][1]["official_function_name"]
+    selected_id = load_research_scope(project)["functions"][1]["function_id"]
     config = project / "config"
     config.mkdir(exist_ok=True)
     (config / "product_route_rules.yaml").write_text(
-        """metadata:\n  jurisdiction: China\n  as_of: 2026-07-01\n  official_source: https://example.org/official-fixture\n  status: verified\nallowed_health_functions: [allowed_function]\ncosmetic_claims: [soothing]\nminimums:\n  health_food:\n    evidence_maturity: animal\n  cosmetic:\n    evidence_maturity: cell\n""",
+        yaml.safe_dump(
+            {
+                "metadata": {
+                    "jurisdiction": "China",
+                    "as_of": "2026-07-01",
+                    "official_source": "https://example.org/official-fixture",
+                    "status": "verified",
+                },
+                "allowed_health_functions": [selected_function],
+                "cosmetic_claims": ["soothing"],
+            },
+            allow_unicode=True,
+            sort_keys=False,
+        ),
         encoding="utf-8",
     )
     route_path = project / "inputs" / "route_evidence.yaml"
     route_path.write_text(
         yaml.safe_dump({
-            "health_function_matches": ["not_allowed"],
+            "selected_function": selected_function,
+            "candidate_or_extract": "extract",
+            "function_routes": [{
+                "selected_function": selected_function,
+                "candidate_or_extract": "extract",
+                "product_route": "health_food",
+                "function_match_state": False,
+                "search_status": "searched_no_eligible_match",
+                "sources": ["https://example.org/complete-function-search"],
+                "function_specific_regulatory_status": False,
+                "regulatory_sources": ["https://example.org/regulatory-review"],
+            }],
             "cosmetic_claim_matches": ["soothing"],
-            "evidence_maturity": "animal",
             "food_suitability": False,
             "safety_readiness": False,
             "topical_safety": cosmetic_safety,
             "standardization_feasible": True,
             "commercial_meaningful": True,
             "evidence_sources": {
-                "health_function_matches": ["https://example.org/activity"],
                 "cosmetic_claim_matches": ["https://example.org/activity"],
-                "evidence_maturity": ["https://example.org/activity"],
                 "food_suitability": ["https://example.org/food"],
                 "safety_readiness": ["https://example.org/safety"],
                 "topical_safety": ["https://example.org/topical"],
@@ -101,6 +126,34 @@ def _write_route_case(project: Path, *, cosmetic_safety: bool) -> None:
                 "commercial_meaningful": ["https://example.org/commercial"],
             },
         }, sort_keys=False),
+        encoding="utf-8",
+    )
+    search_path = project / "inputs" / "route_search.json"
+    search_path.write_text(
+        json.dumps(
+            [
+                {
+                    "compound_name": "whole_extract",
+                    "function_id": selected_id,
+                    "official_function_name": selected_function,
+                    "search_status": "searched_no_eligible_match",
+                    "query": f"whole extract {selected_function}",
+                    "database_or_search_engine": "synthetic fixture index",
+                    "searched_at": "2026-07-27",
+                    "results_screened": 5,
+                    "included_sources": [],
+                    "excluded_sources": [{"reason": "not eligible", "count": 5}],
+                }
+            ],
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    manifest_path = project / "project.yaml"
+    manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8"))
+    manifest.setdefault("input_files", {})["search_log"] = "inputs/route_search.json"
+    manifest_path.write_text(
+        yaml.safe_dump(manifest, allow_unicode=True, sort_keys=False),
         encoding="utf-8",
     )
 
@@ -126,9 +179,6 @@ def test_complete_sourced_search_with_no_match_is_false(demo_project: Path) -> N
     route_path = demo_project / "inputs" / "route_evidence.yaml"
     evidence = yaml.safe_load(route_path.read_text(encoding="utf-8"))
     evidence.update({
-        "health_function_matches": [],
-        "health_function_match_state": False,
-        "health_function_search_status": "searched_no_eligible_match",
         "cosmetic_claim_matches": [],
         "cosmetic_claim_match_state": False,
         "cosmetic_claim_search_status": "searched_no_eligible_match",

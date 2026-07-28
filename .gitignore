@@ -3,10 +3,12 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .playwright-cli/
+.qmarker_runtime/
 .tmp*/
 output/
 *.egg-info/
 build/
 dist/
 examples/demo_project/outputs/
+projects/*/outputs/
 qa/

@@ -128,7 +128,12 @@ def _auto_scores(
     studies: list[dict[str, Any]],
     commercial: list[dict[str, Any]],
     regulatory_config: dict[str, Any],
+    *,
+    health_function_commercial: list[dict[str, Any]] | None = None,
+    cosmetic_commercial: list[dict[str, Any]] | None = None,
 ) -> tuple[dict[str, float], dict[str, Any]]:
+    health_function_commercial = health_function_commercial or []
+    cosmetic_commercial = cosmetic_commercial or []
     sources = candidate.get("source_records") or []
     direct = [row for row in sources if row.get("is_direct_evidence") and not row.get("is_related_species")]
     direct_types = {str(row.get("source_type")) for row in direct}
@@ -174,7 +179,37 @@ def _auto_scores(
     if commercial_studies:
         topics.update(str(row.get("domain")) for row in commercial_studies)
     traceable_records = len(commercial) + len(commercial_studies)
-    commercial_score = 0.0 if not traceable_records else _clamp(1.5 + min(4.5, len(topics) * 0.75) + min(1.5, max(0, traceable_records - 1) * 0.25))
+    base_commercial = (
+        0.0
+        if not traceable_records
+        else _clamp(
+            1.5
+            + min(4.5, len(topics) * 0.75)
+            + min(1.5, max(0, traceable_records - 1) * 0.25)
+        )
+    )
+    health_topics = {
+        str(row.get("topic") or row.get("observation_type") or "health_food_market")
+        for row in health_function_commercial
+    }
+    health_market_fit = (
+        0.0
+        if not health_function_commercial
+        else _clamp(2.0 + min(5.0, len(health_topics) * 1.2))
+    )
+    cosmetic_topics = {
+        str(row.get("topic") or row.get("observation_type") or "cosmetic_market")
+        for row in cosmetic_commercial
+    }
+    cosmetic_market = (
+        0.0
+        if not cosmetic_commercial
+        else _clamp(2.0 + min(5.0, len(cosmetic_topics) * 1.2))
+    )
+    commercial_score = _clamp(base_commercial * 0.65 + health_market_fit * 0.35)
+    cosmetic_commercial_potential = _clamp(
+        base_commercial * 0.60 + cosmetic_market * 0.40
+    )
 
     process_score, process_meta = _study_score(studies, "content_and_process")
     development_score = _clamp((2.5 if quantitative else 0.0) + (1.5 if any(row.get("analytical_method") for row in quantitative) else 0.0) + process_score * 0.45)
@@ -195,6 +230,9 @@ def _auto_scores(
         "regulatory_evidence": regulatory_meta,
         "process_evidence": process_meta,
         "commercial_traceable_records": traceable_records,
+        "base_commercial_feasibility": round(base_commercial, 3),
+        "health_food_function_market_fit": round(health_market_fit, 3),
+        "cosmetic_commercial_potential": round(cosmetic_commercial_potential, 3),
     }
     return scores, diagnostics
 
@@ -251,13 +289,28 @@ def score_candidates(project: str | Path) -> list[dict[str, Any]]:
             row for row in commercial
             if (function_for_row(row, scope) or {}).get("function_id") in matched_ids
         ]
+        cosmetic_claims = {
+            str(item).casefold()
+            for item in route_config.get("cosmetic_claims", [])
+        }
+        cosmetic_commercial = [
+            row
+            for row in commercial
+            if str(row.get("product_route") or "").casefold() == "cosmetic"
+            or any(
+                claim in f"{row.get('topic', '')} {row.get('summary', '')}".casefold()
+                for claim in cosmetic_claims
+            )
+        ]
         scores, diagnostics = _auto_scores(
             candidate,
             content_summary[candidate["canonical_name"]],
             scoped_activities,
             scoped_studies,
-            scoped_commercial,
+            commercial,
             route_config,
+            health_function_commercial=scoped_commercial,
+            cosmetic_commercial=cosmetic_commercial,
         )
         missing = []
         manual_adjustments = {field: 0.0 for field in SCORE_FIELDS}
@@ -385,11 +438,36 @@ def score_candidates(project: str | Path) -> list[dict[str, Any]]:
         row["rank"] = index
     outputs = project_path / "outputs"
     dump_json(outputs / "candidate_ranking.json", ranking)
+    screening_top_m = int(scope.get("screening_top_m", 20))
+    build_function_matrices(
+        project_path,
+        candidates,
+        appraised,
+        activities,
+        record_list(context["inputs"].get("search_log")),
+        priority_names=[
+            row["canonical_name"] for row in ranking[:screening_top_m]
+        ],
+    )
+    cosmetic_ranking = sorted(
+        ranking,
+        key=lambda row: (
+            -float(row.get("cosmetic_commercial_potential") or 0),
+            -float(row.get("base_commercial_feasibility") or 0),
+            -float(row.get("evidence_confidence") or 0),
+            str(row.get("canonical_name") or "").casefold(),
+        ),
+    )
+    for index, row in enumerate(cosmetic_ranking, start=1):
+        row["cosmetic_rank"] = index
+    dump_json(outputs / "cosmetic_candidate_ranking.json", cosmetic_ranking)
     fields = [
         "rank", "canonical_name", *SCORE_FIELDS, "safety_readiness", "regulatory_readiness",
         "automated_evidence_score", "manual_expert_adjustment", "final_score", "overall_score",
         "evidence_confidence", "recommendation", "deep_research_coverage", "deep_research_records",
         "health_food_function_match", "health_food_research_priority", "matched_health_functions",
+        "base_commercial_feasibility", "health_food_function_market_fit",
+        "cosmetic_commercial_potential",
         "missing_information", "needs_review", "has_related_species_evidence",
         "related_species_only_candidate", "related_species_candidate",
     ]
