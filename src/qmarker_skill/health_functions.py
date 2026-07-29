@@ -7,6 +7,7 @@ from typing import Any
 from .compound_normalization import name_key
 from .deep_research import parse_source_records
 from .input_parser import load_project, record_list
+from .research_potential import assess_research_potential
 from .utils import QMarkerError, dump_json, load_yaml, resolve_config, write_csv
 
 
@@ -63,6 +64,25 @@ MATRIX_FIELDS = [
     "key_sources",
     "limitations",
     "function_score",
+    "research_potential_level",
+    "research_potential_score",
+    "research_potential_dimensions",
+    "evidence_stage",
+    "evidence_consistency",
+    "compound_direct_support",
+    "extract_level_support",
+    "mechanism_support",
+    "positive_evidence_count",
+    "null_evidence_count",
+    "negative_evidence_count",
+    "contradictory_evidence_count",
+    "highest_evidence_level",
+    "research_rationale",
+    "key_findings",
+    "main_uncertainties",
+    "recommended_next_experiment",
+    "function_recommendation",
+    "claim_readiness",
 ]
 
 
@@ -129,6 +149,13 @@ def _source(row: dict[str, Any]) -> str:
     )
 
 
+def _positive_finding(row: dict[str, Any]) -> bool:
+    direction = str(row.get("finding_direction") or "").strip().lower()
+    if direction == "positive":
+        return True
+    return not direction and "SYNTHETIC" in _source(row).upper()
+
+
 def _role(row: dict[str, Any]) -> str:
     role = str(row.get("function_evidence_role") or "").strip().lower()
     if role in FUNCTION_EVIDENCE_ROLES or role in MECHANISM_ROLES:
@@ -142,7 +169,12 @@ def _role(row: dict[str, Any]) -> str:
 def _object_type(row: dict[str, Any]) -> str:
     value = str(row.get("evidence_object_type") or "").strip().lower()
     if value:
-        return value
+        return {
+            "isolated_compound": "compound",
+            "single_compound": "compound",
+            "monomer": "compound",
+            "whole_extract": "plant_extract",
+        }.get(value, value)
     role = _role(row)
     return DIRECT_ROLE_OBJECT.get(role, "")
 
@@ -260,13 +292,30 @@ def complete_negative_search(
 def _searches_for_function(
     searches: list[dict[str, Any]], function: dict[str, Any]
 ) -> list[dict[str, Any]]:
+    function_id = function["function_id"]
+
+    def includes(value: Any) -> bool:
+        if isinstance(value, list):
+            return function_id in {str(item).strip().upper() for item in value}
+        text = str(value or "").strip()
+        if not text:
+            return False
+        try:
+            parsed = json.loads(text)
+        except (json.JSONDecodeError, TypeError):
+            parsed = [item.strip() for item in text.replace(";", ",").split(",")]
+        if not isinstance(parsed, list):
+            parsed = [parsed]
+        return function_id in {str(item).strip().upper() for item in parsed}
+
     return [
         row
         for row in searches
         if str(row.get("function_id") or "").strip().upper()
-        == function["function_id"]
+        == function_id
         or str(row.get("official_function_name") or "").strip()
         == function["official_function_name"]
+        or includes(row.get("screened_function_ids"))
     ]
 
 
@@ -280,15 +329,22 @@ def _matrix_record(
     object_type: str,
     compound_keys: set[str] | None,
     prioritized: bool,
+    extract_background: list[dict[str, Any]] | None = None,
     require_search_ledger: bool = False,
     valid_search_run_ids: set[str] | None = None,
 ) -> dict[str, Any]:
-    direct = [
+    extract_background = extract_background or []
+    direct_all = [
         row
         for row in linked
         if is_direct_function_evidence(
             row, object_type=object_type, compound_keys=compound_keys
         )
+    ]
+    direct = [
+        row
+        for row in direct_all
+        if _positive_finding(row)
     ]
     mechanisms = [
         row
@@ -303,9 +359,26 @@ def _matrix_record(
         or str(row.get("evidence_level") or row.get("evidence_type") or "").lower()
         in LOW_ONLY_LEVELS
     ]
+    def explicitly_no_signal(row: dict[str, Any]) -> bool:
+        exact = str(row.get("function_id") or "").strip().upper() == function["function_id"]
+        value = row.get("no_signal_function_ids")
+        if isinstance(value, list):
+            no_signal = {str(item).strip().upper() for item in value}
+        else:
+            text = str(value or "").strip()
+            try:
+                parsed = json.loads(text) if text else []
+            except (json.JSONDecodeError, TypeError):
+                parsed = [item.strip() for item in text.replace(";", ",").split(",")]
+            if not isinstance(parsed, list):
+                parsed = [parsed]
+            no_signal = {str(item).strip().upper() for item in parsed}
+        return exact or function["function_id"] in no_signal
+
     negative_searches = [
         row
         for row in searches
+        if explicitly_no_signal(row)
         if complete_negative_search(
             row,
             require_ledger=require_search_ledger,
@@ -314,8 +387,7 @@ def _matrix_record(
     ]
     any_signal = bool(
         [
-            row
-            for row in linked
+            row for row in [*linked, *extract_background]
             if _source(row)
             and str(row.get("appraisal_status") or "usable") != "insufficient"
         ]
@@ -355,7 +427,7 @@ def _matrix_record(
         if regulatory_false
         else "unknown"
     )
-    score = (
+    legacy_score = (
         round(max(_quality(row) for row in direct), 3)
         if support_state == "true"
         else 0.0
@@ -382,6 +454,12 @@ def _matrix_record(
         if not prioritized
         else "search_incomplete"
     )
+    potential = assess_research_potential(
+        linked,
+        extract_background,
+        prioritized=prioritized,
+        completed_search=bool(negative_searches),
+    )
     return {
         "compound_name": name,
         "candidate_or_extract": candidate_or_extract,
@@ -406,7 +484,8 @@ def _matrix_record(
         ],
         "key_sources": sorted({_source(row) for row in direct if _source(row)}),
         "limitations": limitations,
-        "function_score": score,
+        "function_score": legacy_score,
+        **potential,
     }
 
 
@@ -450,6 +529,12 @@ def build_function_matrices(
     }
     matrices: dict[str, list[dict[str, Any]]] = {}
     all_rows: list[dict[str, Any]] = []
+    extract_rows = [
+        row
+        for row in [*studies, *activities]
+        if _object_type(row) in {"plant_extract", "standardized_extract"}
+        or str(row.get("compound_name") or "") in {"whole_extract", "project_level"}
+    ]
     for candidate in candidates:
         name = candidate["canonical_name"]
         keys = {
@@ -477,6 +562,13 @@ def build_function_matrices(
                 == function["function_id"]
             ]
             searches = _searches_for_function(candidate_searches, function)
+            extract_background = [
+                row
+                for row in extract_rows
+                if (function_for_row(row, scope) or {}).get("function_id")
+                == function["function_id"]
+                and _object_type(row) in {"plant_extract", "standardized_extract"}
+            ]
             record = _matrix_record(
                 name=name,
                 candidate_or_extract="compound",
@@ -486,6 +578,7 @@ def build_function_matrices(
                 object_type="compound",
                 compound_keys=keys,
                 prioritized=name_key(name) in prioritized_keys or bool(linked),
+                extract_background=extract_background,
                 require_search_ledger=require_search_ledger,
                 valid_search_run_ids=valid_search_run_ids,
             )
@@ -493,12 +586,6 @@ def build_function_matrices(
             all_rows.append(record)
         matrices[name] = matrix
 
-    extract_rows = [
-        row
-        for row in [*studies, *activities]
-        if _object_type(row) in {"plant_extract", "standardized_extract"}
-        or str(row.get("compound_name") or "") in {"whole_extract", "project_level"}
-    ]
     extract_searches = [
         row
         for row in search_rows

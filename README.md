@@ -1,6 +1,44 @@
-# QMarker Research Skill v1.6.0
+# QMarker Research Skill v1.7.2
 
-## v1.6 的核心用途与研究边界
+## Evidence-Complete Research Report
+
+Version 1.7.2 adds a compound-by-compound 24-function relevance scan followed
+by signal-driven deep searches. Reports now foreground distinct research
+decisions, concrete experimental data extracted from full text, abstracts and
+patents, and a clickable claim-to-evidence graph. No-result and incomplete
+cells are hidden from the main narrative by default and remain available in
+the complete technical appendix.
+
+Commercial research is again a required evidence module. Compound standards,
+extract products, suppliers, specifications, purity, public prices, patents,
+raw-material markets and official quality standards are stored with dates and
+source links. The interactive report uses Chinese display fields and measures
+the actually rendered visible-English ratio instead of merely scanning source
+code.
+
+## Research Potential Reframing
+
+The primary output is now an auditable assessment of each candidate compound's
+research potential across the fixed 24 health functions. Research potential is
+scored independently from claim readiness, regulation, safety, Q-marker
+suitability, commercialization, batch content, and economics.
+
+Each compound×function cell reports a five-level human-facing potential
+judgement, a 0–10 score, evidence stage and consistency, compound/extract/
+mechanism support boundaries, positive/null/negative/contradictory counts,
+uncertainties, sources, and the next recommended experiment.
+
+The workflow produces three separate rankings:
+
+1. `research_potential_ranking` for scientific opportunity;
+2. `qmarker_suitability_ranking` for quality-marker use;
+3. `product_development_readiness_ranking` for product, regulatory, safety,
+   scale-up, commercial, and cost readiness.
+
+Missing product-development evidence never clears research potential and never
+creates a default research `stop` recommendation.
+
+## v1.6 的联网审计与研究边界（继续保留）
 
 QMarker Research Skill 用于把“植物/提取物 + 已有实验资料”转化为可审阅的质量标志物研究项目。Codex负责实时联网检索并打开论文、数据库、政府官网、企业官网和专利页面；Python只负责可重复的清洗、去重、证据审计、评分、排序、路线门控、标志物选择、物料衡算和报告生成。
 

@@ -22,6 +22,35 @@ evidence_rules:
   diminishing_returns: true
   efficacy_does_not_count_for_safety: true
   commercial_requires_traceable_source: true
+research_potential:
+  scale: 0_to_10
+  weights:
+    evidence_strength: 0.25
+    evidence_directness: 0.15
+    evidence_consistency: 0.15
+    target_function_relevance: 0.15
+    compound_extract_linkage: 0.10
+    replication: 0.05
+    novelty_and_gap_value: 0.10
+    experimental_feasibility: 0.05
+  levels:
+    - high_priority
+    - promising
+    - early_signal
+    - no_clear_signal
+    - not_yet_researched
+  finding_directions:
+    - positive
+    - null
+    - negative
+    - contradictory
+    - adverse
+    - not_classified
+  independence_rules:
+    claim_readiness_does_not_control_research_potential: true
+    regulatory_readiness_does_not_control_research_potential: true
+    commercial_evidence_does_not_control_research_potential: true
+    batch_content_does_not_control_research_potential: true
 marker_selection:
   batch_stability:
     minimum_batches: 3

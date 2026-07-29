@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -17,7 +18,12 @@ from .activity_research import activity_for_candidate, load_activity_evidence
 from .candidate_discovery import load_candidates
 from .compound_normalization import name_key
 from .content_evidence import load_content_evidence
-from .deep_research import APPRAISAL_FIELDS, STUDY_FIELDS, load_appraised_evidence
+from .deep_research import (
+    APPRAISAL_FIELDS,
+    STUDY_FIELDS,
+    audit_research,
+    load_appraised_evidence,
+)
 from .input_parser import load_project, record_list
 from .health_functions import (
     MATRIX_FIELDS,
@@ -416,14 +422,15 @@ def _configure_document(doc: Document) -> None:
         style.paragraph_format.space_after = Pt(after)
     header = section.header.paragraphs[0]
     header.alignment = WD_ALIGN_PARAGRAPH.LEFT
-    _set_font(header.add_run("QMarker Research | Preliminary Project Report"), size=9, color="666666")
+    _set_font(header.add_run("Q-Marker研究｜循证完整报告"), size=9, color="666666")
     footer = section.footer.paragraphs[0]
     footer.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    run = footer.add_run("Page ")
+    run = footer.add_run("第 ")
     _set_font(run, size=9, color="666666")
     field = OxmlElement("w:fldSimple")
     field.set(qn("w:instr"), "PAGE")
     footer._p.append(field)
+    _set_font(footer.add_run(" 页"), size=9, color="666666")
 
 
 def generate_final_docx(project: str | Path, summary: dict[str, Any]) -> Path:
@@ -1005,6 +1012,1129 @@ def generate_detailed_docx(project: str | Path, summary: dict[str, Any]) -> Path
     return output
 
 
+_PUBLIC_LABELS = {
+    "high_priority": "优先深入研究",
+    "promising": "具有较好潜力",
+    "early_signal": "存在早期线索",
+    "no_clear_signal": "暂未发现明确线索",
+    "not_yet_researched": "尚未完成调研",
+    "primary_research_target": "首要研究对象",
+    "priority_advancement_target": "重点推进对象",
+    "worth_validating": "值得验证",
+    "low_priority_reserve": "低优先级储备",
+    "not_recommended_for_investment": "暂不建议投入",
+    "first_choice_direction": "首选研究方向",
+    "priority_validation_direction": "重点验证方向",
+    "worth_supplementary_validation": "值得补充验证",
+    "not_current_priority": "目前不建议优先",
+    "do_not_continue": "不支持继续投入",
+    "consistent_positive": "结果方向一致且以阳性为主",
+    "mixed": "阳性与无显著结果并存",
+    "inconsistent": "结果存在矛盾或反向信号",
+    "no_positive_result": "当前未见阳性结果",
+    "insufficient_evidence": "证据不足，尚不能判断一致性",
+    "evidence_synthesis": "系统综述或Meta分析",
+    "human": "人体研究",
+    "animal": "动物研究",
+    "cell": "细胞研究",
+    "biochemical": "生化机制研究",
+    "mechanistic_hypothesis": "机制假设或计算预测",
+    "limited_disclosure": "专利或申请人有限披露",
+    "not_available": "尚无可用证据层级",
+    "systematic_review": "系统综述",
+    "meta_analysis": "Meta分析",
+    "randomized_controlled_trial": "随机对照人体研究",
+    "controlled_human_trial": "对照人体研究",
+    "human_clinical": "人体临床研究",
+    "human_observational": "观察性人体研究",
+    "observational_human": "观察性人体研究",
+    "animal": "动物研究",
+    "cell": "细胞研究",
+    "biochemical": "生化研究",
+    "network_pharmacology": "网络药理学",
+    "molecular_docking": "分子对接",
+    "database_prediction": "数据库预测",
+    "patent": "专利申请人数据",
+    "information_missing": "信息不足",
+    "insufficient": "资料不足",
+    "preliminary": "仅达到初步准备状态",
+    "positive": "阳性",
+    "null": "无显著结果",
+    "negative": "阴性",
+    "contradictory": "矛盾",
+    "adverse": "不利结果",
+    "not_classified": "尚未分类",
+    "regulatory_review_required": "尚需法规核查",
+    "collect_more_evidence": "需要补充产品开发证据",
+    "research_only": "当前仅适合作为科研储备",
+    "pause": "产品开发暂缓",
+    "stop": "产品开发停止",
+    "prioritize": "产品开发优先推进",
+    "validate_then_proceed": "完成验证后推进产品开发",
+    "information_insufficient": "尚不具备可靠成本测算条件",
+    "pre_feasibility_estimate": "仅达到预可行性估算",
+    "decision_grade": "达到决策级估算",
+    "live_search_available": "实时联网检索已验证",
+    "research_in_progress": "调研持续进行",
+    "research_complete": "本轮调研已完成",
+    "draft_requires_route_and_efficacy_validation": "规格草案仍需产品路线与功效验证",
+    "whole_extract": "陈皮或陈皮提取物",
+    "plant_extract": "植物提取物",
+    "compound": "候选单体",
+    "mechanism": "机制证据",
+}
+
+_MISSING_LABELS = {
+    "content_and_marker_value": "缺少目标样品的批次含量数据",
+    "scientific_value": "该成分的直接功效研究较少",
+    "safety_evidence": "尚未完成安全性资料整理",
+    "safety_and_regulatory_readiness": "安全与法规资料仍不完整",
+    "regulatory_evidence": "尚未核查当前法规状态",
+    "traceable_commercial_evidence": "尚未获得可追溯的市场资料",
+    "commercial_potential": "商业证据尚未完成整理",
+    "development_feasibility": "工艺放大与开发可行性资料不足",
+    "same_species_validation": "仍需完成目标植物同物种验证",
+    "unambiguous_identity": "成分身份仍需进一步确认",
+}
+
+
+def _public(value: Any) -> str:
+    if value in (None, "", [], {}):
+        return "信息不足"
+    if isinstance(value, bool):
+        return "是" if value else "否"
+    if isinstance(value, list):
+        return "；".join(_public(item) for item in value)
+    if isinstance(value, dict):
+        return "；".join(f"{_public(key)}：{_public(item)}" for key, item in value.items())
+    text = str(value)
+    return _PUBLIC_LABELS.get(text, _MISSING_LABELS.get(text, text))
+
+
+def _public_missing(values: list[Any]) -> str:
+    translated = []
+    for item in values or []:
+        text = str(item)
+        if text.startswith("deep_research:"):
+            domain = text.split(":", 1)[1]
+            translated.append(
+                {
+                    "minimum_compound_records": "该成分的研究记录数量仍不足",
+                    "commercial": "商业资料尚未完成整理",
+                    "safety": "安全资料尚未完成整理",
+                    "regulatory": "法规资料尚未完成整理",
+                    "content_and_process": "含量与工艺资料尚未完成整理",
+                    "efficacy": "功效研究资料尚未完成整理",
+                    "patent": "专利资料尚未完成整理",
+                    "identity_and_quality": "身份与质量资料尚未完成整理",
+                }.get(domain, "该方向仍需要继续调研")
+            )
+        else:
+            translated.append(_MISSING_LABELS.get(text, "该方向仍需要继续调研"))
+    return "；".join(dict.fromkeys(translated)) or "未记录重大信息缺口"
+
+
+def _top_cells(matrix: list[dict[str, Any]], limit: int = 5) -> list[dict[str, Any]]:
+    signal = [
+        row
+        for row in matrix
+        if row.get("research_potential_level")
+        in {"high_priority", "promising", "early_signal"}
+    ]
+    return sorted(
+        signal or matrix,
+        key=lambda row: -float(row.get("research_potential_score") or 0),
+    )[:limit]
+
+
+def _featured_candidates(
+    ranking: list[dict[str, Any]], limit: int = 6
+) -> list[dict[str, Any]]:
+    featured = list(ranking[:limit])
+    requested_case_names = {"hesperidin", "nobiletin", "tangeretin"}
+    for row in ranking:
+        if str(row.get("canonical_name") or "").casefold() not in requested_case_names:
+            continue
+        if row in featured:
+            continue
+        if len(featured) >= limit:
+            featured[-1] = row
+        else:
+            featured.append(row)
+    return featured
+
+
+_COMPOUND_DISPLAY = {
+    "hesperidin": "Hesperidin（橙皮苷）",
+    "nobiletin": "Nobiletin（川陈皮素）",
+    "tangeretin": "Tangeretin（橘皮素）",
+    "naringin": "Naringin（柚皮苷）",
+    "heptamethoxyflavone": "3,5,6,7,8,3',4'-Heptamethoxyflavone",
+    "5-demethylnobiletin": "5-Hydroxy-6,7,8,3',4'-pentamethoxyflavone（5DN）",
+    "whole_extract": "陈皮或陈皮提取物",
+    "project_level": "项目整体",
+}
+
+
+def _compound_display(value: Any) -> str:
+    text = str(value or "")
+    return _COMPOUND_DISPLAY.get(text.casefold(), text)
+
+
+def _load_evidence_complete(project_path: Path) -> dict[str, Any]:
+    from .evidence_reporting import generate_evidence_complete_artifacts
+
+    return generate_evidence_complete_artifacts(project_path)
+
+
+def _claim_reference(
+    claims: list[dict[str, Any]],
+    compound: str,
+    *,
+    claim_type: str,
+    function_id: str = "",
+) -> str:
+    for claim in claims:
+        if (
+            name_key(claim.get("compound_name")) == name_key(compound)
+            and claim.get("claim_type") == claim_type
+            and (not function_id or claim.get("function_id") == function_id)
+        ):
+            claim_id = str(claim.get("claim_id") or "")
+            urls = claim.get("source_urls") or []
+            return f" [{claim_id}]({urls[0]})" if urls else f" [{claim_id}]"
+    return ""
+
+
+def _claim_suffix(claim: dict[str, Any]) -> str:
+    urls = claim.get("source_urls") or []
+    claim_id = str(claim.get("claim_id") or "")
+    return f" [{claim_id}]({urls[0]})" if urls else f" [{claim_id}]"
+
+
+def _meaningful_function_ids(
+    matrices: dict[str, list[dict[str, Any]]], compounds: list[str]
+) -> list[str]:
+    ordered: list[str] = []
+    for compound in compounds:
+        for cell in _top_cells(matrices.get(compound, []), 6):
+            function_id = str(cell.get("function_id") or "")
+            if (
+                function_id
+                and cell.get("research_potential_level")
+                in {"high_priority", "promising", "early_signal"}
+                and function_id not in ordered
+            ):
+                ordered.append(function_id)
+    return ordered
+
+
+def _executive_summary_lines(project_path: Path, summary: dict[str, Any]) -> list[str]:
+    context = load_project(project_path)
+    ranking = load_ranking(project_path)
+    matrices = load_function_matrices(project_path)
+    evidence_complete = _load_evidence_complete(project_path)
+    claims = evidence_complete["claims"]
+    key_data = evidence_complete["key_experimental_data"]
+    commercial = evidence_complete["commercial_research"]
+    name = context["manifest"].get("project_name") or "植物候选成分研究"
+    lines = [
+        f"# {name}执行摘要",
+        "",
+        "## 1. 最重要的研究发现",
+        "",
+        "本摘要首先回答哪些成分和功能方向最值得研究。研究潜力不等于功能宣称成立；不能宣称，也不等于没有科研价值。",
+        "",
+    ]
+    featured = _featured_candidates(ranking)
+    for row in featured:
+        compound = str(row.get("canonical_name"))
+        cells = _top_cells(matrices.get(compound, []))
+        directions = "；".join(
+            f"{cell.get('official_function_name')}（{_public(cell.get('function_recommendation'))}，"
+            f"{_public(cell.get('highest_evidence_level'))}）"
+            for cell in cells
+        )
+        lines.append(
+            f"- **{_compound_display(compound)}**：当前排名第{row.get('rank')}，科研潜力 "
+            f"{float(row.get('research_potential_score') or 0):.2f}/10，明确建议“"
+            f"{_public(row.get('research_recommendation'))}”。优先方向：{directions or '当前没有进入优先列表的功能方向'}。"
+            f"{_claim_reference(claims, compound, claim_type='candidate_ranking')}"
+        )
+    top_names = [str(row.get("canonical_name")) for row in featured]
+    meaningful_ids = _meaningful_function_ids(matrices, top_names)
+    function_lookup = {
+        str(row.get("function_id")): row
+        for row in (matrices.get(top_names[0], []) if top_names else [])
+    }
+    lines.extend(
+        [
+            "",
+            "## 2. 有证据的成分×功能潜力总览",
+            "",
+            "正文只展示已经形成研究信号的方向；全部24项检索状态见详细报告技术附录。",
+            "",
+            "| 功能 | " + " | ".join(_compound_display(item) for item in top_names) + " |",
+            "|---|" + "|".join(["---"] * len(top_names)) + "|",
+        ]
+    )
+    for function_id in meaningful_ids:
+        function = function_lookup.get(function_id, {})
+        cells = []
+        for compound in top_names:
+            row = next(
+                (item for item in matrices.get(compound, []) if item.get("function_id") == function_id),
+                {},
+            )
+            level = row.get("research_potential_level")
+            cells.append(
+                _public(row.get("function_recommendation"))
+                if level in {"high_priority", "promising", "early_signal"}
+                else "—"
+            )
+        lines.append(
+            f"| {function.get('official_function_name')} | " + " | ".join(cells) + " |"
+        )
+    lines.extend(["", "## 3. 关键实验数据", ""])
+    lines.extend(
+        [
+            "| 成分 | 功能 | 模型/人群 | 剂量 | 时间 | 主要结果 | 统计学 | 数据来源 |",
+            "|---|---|---|---|---|---|---|---|",
+        ]
+    )
+    featured_keys = {name_key(item) for item in top_names}
+    for datum in [
+        row for row in key_data if name_key(row.get("compound_name")) in featured_keys
+    ][:12]:
+        reference = (
+            f"[{datum.get('evidence_id')}]({datum.get('source_url')})"
+            if datum.get("source_url")
+            else str(datum.get("evidence_id") or "")
+        )
+        lines.append(
+            f"| {_compound_display(datum.get('compound_name'))} | {datum.get('official_function_name')} | "
+            f"{_public(datum.get('model_or_population'))} | {_public(datum.get('dose_or_concentration'))} | "
+            f"{_public(datum.get('duration'))} | {_public(datum.get('numeric_result'))} | "
+            f"{_public(datum.get('statistical_result'))} | {datum.get('data_access_level_zh')}；{reference} |"
+        )
+    lines.extend(["", "## 4. 重点成分分析", ""])
+    for row in featured:
+        compound = str(row.get("canonical_name"))
+        lines.extend([f"### {_compound_display(compound)}", ""])
+        for cell in _top_cells(matrices.get(compound, []), 3):
+            ref = _claim_reference(
+                claims,
+                compound,
+                claim_type="function_priority",
+                function_id=str(cell.get("function_id") or ""),
+            )
+            lines.extend(
+                [
+                    f"- **{cell.get('official_function_name')}**：{_public(cell.get('function_recommendation'))}，"
+                    f"{float(cell.get('research_potential_score') or 0):.2f}/10；"
+                    f"证据对象：单体直接支持{'有' if cell.get('compound_direct_support') else '无'}、"
+                    f"提取物背景支持{'有' if cell.get('extract_level_support') else '无'}、"
+                    f"机制支持{'有' if cell.get('mechanism_support') else '无'}。{ref}",
+                    f"  判断理由：{cell.get('research_rationale')}",
+                    f"  主要不确定性：{_public(cell.get('main_uncertainties'))}",
+                    f"  推荐实验：{cell.get('recommended_next_experiment')}",
+                ]
+            )
+        lines.append("")
+    experiment_claims = [
+        claim
+        for claim in claims
+        if claim.get("claim_type") == "recommended_experiment"
+        and claim.get("claim_text_zh")
+    ][:8]
+    lines.extend(
+        [
+            "## 5. 研究策略建议",
+            "",
+            *[
+                f"- {claim.get('claim_text_zh')}{_claim_suffix(claim)}"
+                for claim in experiment_claims
+            ],
+            "",
+            "## 6. 商业机会与产品开发附加评估",
+            "",
+        ]
+    )
+    for item in commercial[:6]:
+        source = (
+            f"[查看来源]({item.get('source_url')})"
+            if item.get("source_url")
+            else "本次未获得公开链接"
+        )
+        lines.append(
+            f"- **{_compound_display(item.get('compound_name'))}**：{item.get('finding_zh')} "
+            f"{source}"
+        )
+    lines.append("")
+    for row in featured:
+        lines.append(
+            f"- {_compound_display(row.get('canonical_name'))}：Q-Marker适用性 "
+            f"{float(row.get('qmarker_suitability_score') or 0):.2f}/10；产品开发准备度 "
+            f"{float(row.get('product_development_readiness_score') or 0):.2f}/10。"
+        )
+    lines.extend(
+        [
+            "",
+            "功能宣称、法规准入、规格冻结和成本测算需要各自的额外证据。上述不足不改变科研潜力排序，也不会把科研候选自动判为停止。",
+        ]
+    )
+    return lines
+
+
+def _research_detailed_markdown(
+    project_path: Path, summary: dict[str, Any]
+) -> list[str]:
+    context = load_project(project_path)
+    ranking = load_ranking(project_path)
+    matrices = load_function_matrices(project_path)
+    evidence_complete = _load_evidence_complete(project_path)
+    claims = evidence_complete["claims"]
+    key_data = evidence_complete["key_experimental_data"]
+    commercial_findings = evidence_complete["commercial_research"]
+    studies = _scoped_studies(project_path, load_appraised_evidence(project_path))
+    audit = audit_research(project_path)
+    web = web_access_status(project_path)
+    route = summary.get("route") or {}
+    specification = summary.get("specification") or {}
+    economics = summary.get("economics") or {}
+    plant = context["manifest"].get("plant") or {}
+    name = context["manifest"].get("project_name") or "植物候选成分研究"
+    lines = [
+        f"# {name}详细研究报告",
+        "",
+        "> 本报告以24项健康功能中的研究潜力为主线。研究潜力、Q-Marker适用性与产品开发准备度相互独立；机制、细胞及提取物证据可以构成早期线索，但不能单独支持功能宣称。",
+        "",
+        "## 1. 项目概览",
+        "",
+        f"- 目标植物：{_public(plant.get('name'))}",
+        f"- 使用部位：{_public(plant.get('part'))}",
+        f"- 起始材料与提取边界：{_public(plant.get('extraction_method'))}",
+        f"- 候选成分数量：{len(ranking)}",
+        f"- 检索截止日期：{_public(web.get('research_cutoff_date'))}",
+        f"- 联网状态：{_public(web.get('web_access_status'))}",
+        f"- 当前检索状态：{_public(web.get('research_status'))}",
+        "",
+        "## 2. 核心研究发现",
+        "",
+    ]
+    featured = _featured_candidates(ranking)
+    for row in featured:
+        compound = str(row.get("canonical_name"))
+        cells = _top_cells(matrices.get(compound, []))
+        lines.append(
+            f"- **{_compound_display(compound)}**（当前排名第{row.get('rank')}，"
+            f"{float(row.get('research_potential_score') or 0):.2f}/10，"
+            f"{_public(row.get('research_recommendation'))}）："
+            + "；".join(
+                f"{cell.get('official_function_name')}—{_public(cell.get('function_recommendation'))}"
+                for cell in cells
+            )
+            + _claim_reference(claims, compound, claim_type="candidate_ranking")
+        )
+    top_names = [str(row.get("canonical_name")) for row in featured]
+    full_function_rows = matrices.get(top_names[0], []) if top_names else []
+    meaningful_ids = _meaningful_function_ids(matrices, top_names)
+    function_rows = [
+        row for row in full_function_rows if row.get("function_id") in meaningful_ids
+    ]
+    lines.extend(
+        [
+            "",
+            "## 3. 有证据的功能潜力总览",
+            "",
+            "正文隐藏未发现证据和未完成的技术项；全部24项检索覆盖见第12节技术附录。",
+            "",
+            "| 功能 | " + " | ".join(_compound_display(item) for item in top_names) + " |",
+            "|---|" + "|".join(["---"] * len(top_names)) + "|",
+        ]
+    )
+    for function in function_rows:
+        values = []
+        for compound in top_names:
+            cell = next(
+                (
+                    item for item in matrices.get(compound, [])
+                    if item.get("function_id") == function.get("function_id")
+                ),
+                {},
+            )
+            values.append(
+                (
+                    f"{_public(cell.get('function_recommendation'))} "
+                    f"({float(cell.get('research_potential_score') or 0):.1f})"
+                    if cell.get("research_potential_level")
+                    in {"high_priority", "promising", "early_signal"}
+                    else "—"
+                )
+            )
+        lines.append(
+            f"| {function.get('official_function_name')} | " + " | ".join(values) + " |"
+        )
+    lines.extend(
+        [
+            "",
+            "## 4. 候选成分科研潜力排名",
+            "",
+            "| 排名 | 候选成分 | 科研潜力分 | 最值得研究的功能 | 最高证据层级 | 证据一致性 | 建议 |",
+            "|---:|---|---:|---|---|---|---|",
+        ]
+    )
+    for row in ranking:
+        top_function = (row.get("top_research_directions") or [{}])[0].get(
+            "official_function_name", "当前没有进入优先列表的功能方向"
+        )
+        lines.append(
+            f"| {row.get('rank')} | {_compound_display(row.get('canonical_name'))} | "
+            f"{float(row.get('research_potential_score') or 0):.2f} | {top_function} | "
+            f"{_public(row.get('highest_evidence_level'))} | "
+            f"{_public(row.get('evidence_consistency'))} | "
+            f"{_public(row.get('research_recommendation'))} |"
+        )
+    lines.extend(["", "## 5. 每个重点成分的功能方向分析", ""])
+    for row in featured:
+        compound = str(row.get("canonical_name"))
+        lines.extend(
+            [
+                f"### {_compound_display(compound)}",
+                "",
+                f"科研潜力分：{float(row.get('research_potential_score') or 0):.2f}/10；"
+                f"建议：{_public(row.get('research_recommendation'))}。",
+                "",
+            ]
+        )
+        for cell in _top_cells(matrices.get(compound, [])):
+            ref = _claim_reference(
+                claims,
+                compound,
+                claim_type="function_priority",
+                function_id=str(cell.get("function_id") or ""),
+            )
+            lines.extend(
+                [
+                    f"#### {cell.get('official_function_name')}｜{_public(cell.get('function_recommendation'))}",
+                    "",
+                    f"- 评分与证据阶段：{float(cell.get('research_potential_score') or 0):.2f}/10；"
+                    f"{_public(cell.get('evidence_stage'))}；最高层级为{_public(cell.get('highest_evidence_level'))}。",
+                    f"- 证据对象：单体直接支持{'有' if cell.get('compound_direct_support') else '无'}；"
+                    f"提取物背景支持{'有' if cell.get('extract_level_support') else '无'}；"
+                    f"机制支持{'有' if cell.get('mechanism_support') else '无'}。",
+                    f"- 结果方向：阳性 {cell.get('positive_evidence_count', 0)}；无显著 {cell.get('null_evidence_count', 0)}；"
+                    f"阴性或不利 {cell.get('negative_evidence_count', 0)}；矛盾 {cell.get('contradictory_evidence_count', 0)}。",
+                    f"- 判断理由：{cell.get('research_rationale')}{ref}",
+                    f"- 主要不确定性：{_public(cell.get('main_uncertainties'))}",
+                    f"- 推荐下一步实验：{cell.get('recommended_next_experiment')}",
+                    f"- 主要来源：{'; '.join(cell.get('key_sources') or []) or '尚无可追溯来源'}",
+                    "",
+                ]
+            )
+    lines.extend(
+        [
+            "## 6. 重点功能的候选成分比较",
+            "",
+            "| 功能 | 候选成分与潜力 |",
+            "|---|---|",
+        ]
+    )
+    for function in function_rows:
+        comparisons = []
+        for compound in top_names:
+            cell = next(
+                item for item in matrices.get(compound, [])
+                if item.get("function_id") == function.get("function_id")
+            )
+            if cell.get("research_potential_level") in {
+                "high_priority",
+                "promising",
+                "early_signal",
+            }:
+                comparisons.append(
+                    f"{_compound_display(compound)}：{_public(cell.get('function_recommendation'))}"
+                )
+        if comparisons:
+            lines.append(
+                f"| {function.get('official_function_name')} | {'；'.join(comparisons)} |"
+            )
+    lines.extend(
+        [
+            "",
+            "## 7. 证据层级、机制与研究一致性",
+            "",
+            "阳性结果用于提高研究潜力；无显著、阴性、不利和矛盾结果分别计数并降低一致性。提取物研究只作为单体方向的背景支持，单体研究也不能自动证明复杂提取物。",
+            "",
+            "### 关键实验数据",
+            "",
+            "| 来源 | 模型/人群 | 剂量 | 时间 | 主要结果 | 统计学 | 证据对象 |",
+            "|---|---|---|---|---|---|---|",
+        ]
+    )
+    for datum in [
+        row
+        for row in key_data
+        if re.search(
+            r"[\u3400-\u9fff]",
+            str(row.get("numeric_result") or "") + str(row.get("model_or_population") or ""),
+        )
+    ][:30]:
+        source = (
+            f"[{datum.get('source_title')}]({datum.get('source_url')})"
+            if datum.get("source_url")
+            else str(datum.get("source_title") or datum.get("evidence_id"))
+        )
+        lines.append(
+            f"| {source}（{datum.get('data_access_level_zh')}） | "
+            f"{_public(datum.get('model_or_population'))} | {_public(datum.get('dose_or_concentration'))} | "
+            f"{_public(datum.get('duration'))} | {_public(datum.get('numeric_result'))} | "
+            f"{_public(datum.get('statistical_result'))} | {_public(datum.get('evidence_object'))} |"
+        )
+    lines.extend(["", "### 逐项研究证据", ""])
+    for study in studies:
+        if study.get("domain") != "efficacy":
+            continue
+        conclusion = study.get("supported_conclusion_zh") or study.get("supports")
+        if not re.search(r"[\u3400-\u9fff]", str(conclusion or "")):
+            continue
+        lines.append(
+            f"- {_compound_display(study.get('compound_name'))}｜{_public(study.get('evidence_level'))}｜"
+            f"结果方向：{_public(study.get('finding_direction'))}｜"
+            f"{_public(conclusion)}｜{_inline_reference(study)}"
+        )
+    experiment_claims = [
+        claim
+        for claim in claims
+        if claim.get("claim_type") == "recommended_experiment"
+        and claim.get("claim_text_zh")
+    ]
+    lines.extend(
+        [
+            "",
+            "## 8. 推荐的下一步实验",
+            "",
+            *[
+                f"- {claim.get('claim_text_zh')}{_claim_suffix(claim)}"
+                for claim in experiment_claims
+            ],
+            "",
+            "## 9. 商业调研",
+            "",
+            "| 成分或原料 | 企业/产品 | 规格与纯度 | 价格 | 商业发现 | 截止日期 | 来源 |",
+            "|---|---|---|---|---|---|---|",
+        ]
+    )
+    for item in commercial_findings:
+        source = (
+            f"[查看来源]({item.get('source_url')})"
+            if item.get("source_url")
+            else "未获得公开链接"
+        )
+        lines.append(
+            f"| {_compound_display(item.get('compound_name'))} | "
+            f"{_public(item.get('supplier_or_company'))} / {_public(item.get('product_name'))} | "
+            f"{_public(item.get('specification'))}；{_public(item.get('purity'))} | "
+            f"{_public(item.get('price')) or '未获得公开价格'} | {item.get('finding_zh')} | "
+            f"{_public(item.get('as_of'))} | {source} |"
+        )
+    lines.extend(
+        [
+            "",
+            "## 10. Q-Marker适用性分析",
+            "",
+            "| 排名 | 候选成分 | Q-Marker适用性分 | 当前解释 |",
+            "|---:|---|---:|---|",
+        ]
+    )
+    qmarker_rows = sorted(
+        ranking, key=lambda row: -float(row.get("qmarker_suitability_score") or 0)
+    )
+    for index, row in enumerate(qmarker_rows, 1):
+        lines.append(
+            f"| {index} | {_compound_display(row.get('canonical_name'))} | "
+            f"{float(row.get('qmarker_suitability_score') or 0):.2f} | "
+            f"{_public_missing(row.get('missing_information') or [])} |"
+        )
+    lines.extend(
+        [
+            "",
+            "## 11. 产品开发与法规附加评估",
+            "",
+            "| 排名 | 候选成分 | 产品开发准备度 | 产品阶段建议 |",
+            "|---:|---|---:|---|",
+        ]
+    )
+    product_rows = sorted(
+        ranking,
+        key=lambda row: -float(row.get("product_development_readiness_score") or 0),
+    )
+    for index, row in enumerate(product_rows, 1):
+        lines.append(
+            f"| {index} | {_compound_display(row.get('canonical_name'))} | "
+            f"{float(row.get('product_development_readiness_score') or 0):.2f} | "
+            f"{_public_missing(row.get('missing_information') or [])} |"
+        )
+    lines.extend(
+        [
+            "",
+            f"- 当前产品路线评估：{_public(route.get('selected_route'))}；{_public(route.get('recommendation'))}。",
+            f"- 当前规格状态：{_public(specification.get('status'))}。",
+            f"- 当前成本测算条件：{_public(economics.get('estimate_status'))}。",
+            "- 上述产品开发不足不会清零科研潜力，也不会改变最值得研究的功能方向排序。",
+            "",
+            "## 12. 证据来源与技术审计附录",
+            "",
+            "### 数据质量与证据边界",
+            "",
+            f"- 搜索日志数量：{audit.get('searches_logged', 0)}",
+            f"- 纳入证据记录：{audit.get('project', {}).get('included_records', 0)}",
+            f"- 可用证据记录：{audit.get('project', {}).get('usable_records', 0)}",
+            f"- 证据域覆盖率：{float(audit.get('project', {}).get('coverage') or 0):.1%}",
+            "",
+            "### 候选排名与逐项判断",
+            "",
+            "候选排序已经重构为科研潜力、Q-Marker适用性和产品开发准备度三个独立榜单。",
+            "",
+            "![候选成分科研潜力排名](charts/candidate_ranking.svg)",
+            "",
+            "### 研究证据与主要参考来源",
+            "",
+            "主要研究结论均保留句后来源，并在下方列出可追溯记录。",
+            "",
+            "### 最终项目决定",
+            "",
+            "本报告的科研潜力判断独立于产品开发门控；产品路线结论仅见第11节附加评估。",
+            "",
+            "### 完整24项检索覆盖表",
+            "",
+            "| 成分 | 功能 | 潜力状态 | 检索状态 |",
+            "|---|---|---|---|",
+        ]
+    )
+    for compound, matrix in matrices.items():
+        for cell in matrix:
+            lines.append(
+                f"| {_compound_display(compound)} | {cell.get('official_function_name')} | "
+                f"{_public(cell.get('research_potential_level'))} | "
+                f"{'完成相关性扫描' if cell.get('research_potential_level') != 'not_yet_researched' else '尚未完成技术审计'} |"
+            )
+    lines.extend(["", "### 来源记录", ""])
+    for study in studies:
+        lines.append(f"- {_inline_reference(study)}")
+    return lines
+
+
+def _add_docx_table(
+    doc: Document,
+    headers: list[str],
+    rows: list[list[Any]],
+    widths: list[int],
+    *,
+    font_size: float = 8.2,
+) -> None:
+    table = doc.add_table(rows=1, cols=len(headers))
+    table.style = "Table Grid"
+    for index, header in enumerate(headers):
+        table.rows[0].cells[index].text = header
+        for run in table.rows[0].cells[index].paragraphs[0].runs:
+            _set_font(run, size=font_size, bold=True, color="17365D")
+    header_properties = table.rows[0]._tr.get_or_add_trPr()
+    repeat_header = OxmlElement("w:tblHeader")
+    repeat_header.set(qn("w:val"), "true")
+    header_properties.append(repeat_header)
+    for row in rows:
+        cells = table.add_row().cells
+        for index, value in enumerate(row):
+            cells[index].text = _public(value)
+            for run in cells[index].paragraphs[0].runs:
+                _set_font(run, size=font_size)
+    _set_table_geometry(table, widths)
+
+
+def _research_detailed_docx(project_path: Path, summary: dict[str, Any]) -> Path:
+    context = load_project(project_path)
+    ranking = load_ranking(project_path)
+    matrices = load_function_matrices(project_path)
+    evidence_complete = _load_evidence_complete(project_path)
+    key_data = evidence_complete["key_experimental_data"]
+    commercial_findings = evidence_complete["commercial_research"]
+    claims = evidence_complete["claims"]
+    studies = _scoped_studies(project_path, load_appraised_evidence(project_path))
+    route = summary.get("route") or {}
+    specification = summary.get("specification") or {}
+    economics = summary.get("economics") or {}
+    plant = context["manifest"].get("plant") or {}
+    doc = Document()
+    _configure_document(doc)
+    title = doc.add_paragraph()
+    title.paragraph_format.space_before = Pt(14)
+    title.paragraph_format.space_after = Pt(5)
+    _set_font(title.add_run("候选成分24项健康功能研究潜力报告"), size=23, bold=True, color="17324D")
+    subtitle = doc.add_paragraph()
+    subtitle.paragraph_format.space_after = Pt(14)
+    _set_font(
+        subtitle.add_run(str(context["manifest"].get("project_name") or "植物候选成分研究")),
+        size=14,
+        color="4B6075",
+    )
+    lead = doc.add_paragraph()
+    _set_font(
+        lead.add_run(
+            "核心原则：研究潜力不等于功能宣称成立；不能宣称也不等于没有科研价值。"
+        ),
+        size=10.5,
+        bold=True,
+        color="805500",
+    )
+
+    doc.add_heading("1. 项目概览", level=1)
+    _docx_labeled_paragraph(doc, "目标植物：", plant.get("name"))
+    _docx_labeled_paragraph(doc, "使用部位：", plant.get("part"))
+    _docx_labeled_paragraph(doc, "提取边界：", plant.get("extraction_method"))
+    _docx_labeled_paragraph(doc, "候选成分数量：", len(ranking))
+
+    doc.add_heading("2. 核心研究发现", level=1)
+    for row in _featured_candidates(ranking):
+        compound = str(row.get("canonical_name"))
+        cells = _top_cells(matrices.get(compound, []))
+        paragraph = doc.add_paragraph(style="List Bullet")
+        _set_font(
+            paragraph.add_run(
+                f"{_compound_display(compound)}：当前排名第{row.get('rank')}，"
+                f"{float(row.get('research_potential_score') or 0):.2f}/10，"
+                f"{_public(row.get('research_recommendation'))}。"
+            ),
+            bold=True,
+        )
+        _set_font(
+            paragraph.add_run(
+                "重点方向：" + "；".join(
+                    f"{cell.get('official_function_name')}（{_public(cell.get('function_recommendation'))}）"
+                    for cell in cells
+                )
+                + _claim_reference(claims, compound, claim_type="candidate_ranking")
+            )
+        )
+
+    doc.add_heading("3. 有证据的功能潜力总览", level=1)
+    doc.add_paragraph("正文只展示已经形成研究信号的方向；全部24项状态见第12节技术附录。")
+    featured = _featured_candidates(ranking)
+    top_names = [str(row.get("canonical_name")) for row in featured]
+    full_base = matrices.get(top_names[0], []) if top_names else []
+    meaningful_ids = _meaningful_function_ids(matrices, top_names)
+    base = [row for row in full_base if row.get("function_id") in meaningful_ids]
+    matrix_rows = []
+    for function in base:
+        matrix_rows.append(
+            [
+                function.get("official_function_name"),
+                *[
+                    (
+                        _public(cell.get("function_recommendation"))
+                        if cell.get("research_potential_level")
+                        in {"high_priority", "promising", "early_signal"}
+                        else "—"
+                    )
+                    for name in top_names
+                    for cell in [
+                        next(
+                            item for item in matrices.get(name, [])
+                            if item.get("function_id") == function.get("function_id")
+                        )
+                    ]
+                ],
+            ]
+        )
+    if top_names:
+        candidate_width = int(6860 / len(top_names))
+        widths = [2500, *([candidate_width] * len(top_names))]
+        widths[-1] += 9360 - sum(widths)
+        _add_docx_table(
+            doc,
+            ["功能", *[_compound_display(item) for item in top_names]],
+            matrix_rows,
+            widths,
+            font_size=7.3,
+        )
+
+    doc.add_heading("4. 候选成分科研潜力排名", level=1)
+    rank_rows = []
+    for row in ranking:
+        top_direction = (row.get("top_research_directions") or [{}])[0]
+        rank_rows.append(
+            [
+                row.get("rank"),
+                _compound_display(row.get("canonical_name")),
+                f"{float(row.get('research_potential_score') or 0):.2f}",
+                top_direction.get("official_function_name", "当前无优先方向"),
+                _public(row.get("highest_evidence_level")),
+                _public(row.get("evidence_consistency")),
+                _public(row.get("research_recommendation")),
+            ]
+        )
+    _add_docx_table(
+        doc,
+        ["排名", "候选成分", "科研潜力分", "重点功能", "最高证据", "一致性", "建议"],
+        rank_rows,
+        [520, 1500, 900, 2300, 1100, 1450, 1590],
+        font_size=7.6,
+    )
+
+    doc.add_heading("5. 每个重点成分的功能方向分析", level=1)
+    for row in featured:
+        compound = str(row.get("canonical_name"))
+        doc.add_heading(_compound_display(compound), level=2)
+        _docx_labeled_paragraph(
+            doc,
+            "总体判断：",
+            f"{float(row.get('research_potential_score') or 0):.2f}/10；"
+            f"{_public(row.get('research_recommendation'))}",
+        )
+        for cell in _top_cells(matrices.get(compound, [])):
+            doc.add_heading(
+                f"{cell.get('official_function_name')}｜{_public(cell.get('function_recommendation'))}",
+                level=3,
+            )
+            _docx_labeled_paragraph(
+                doc,
+                "判断理由：",
+                f"{cell.get('research_rationale')}"
+                f"{_claim_reference(claims, compound, claim_type='function_priority', function_id=str(cell.get('function_id') or ''))}",
+            )
+            _docx_labeled_paragraph(
+                doc,
+                "证据对象：",
+                f"单体直接支持{'有' if cell.get('compound_direct_support') else '无'}；"
+                f"提取物背景支持{'有' if cell.get('extract_level_support') else '无'}；"
+                f"机制支持{'有' if cell.get('mechanism_support') else '无'}",
+            )
+            _docx_labeled_paragraph(
+                doc,
+                "结果方向：",
+                f"阳性 {cell.get('positive_evidence_count', 0)}；无显著 {cell.get('null_evidence_count', 0)}；"
+                f"阴性或不利 {cell.get('negative_evidence_count', 0)}；矛盾 {cell.get('contradictory_evidence_count', 0)}",
+            )
+            _docx_labeled_paragraph(
+                doc, "主要不确定性：", _public(cell.get("main_uncertainties"))
+            )
+            _docx_labeled_paragraph(
+                doc, "推荐实验：", cell.get("recommended_next_experiment")
+            )
+            _docx_labeled_paragraph(
+                doc, "主要来源：", "; ".join(cell.get("key_sources") or [])
+            )
+
+    doc.add_heading("6. 重点功能的候选成分比较", level=1)
+    comparison_rows = []
+    for function in base:
+        comparisons = []
+        for name in top_names:
+            cell = next(
+                item for item in matrices.get(name, [])
+                if item.get("function_id") == function.get("function_id")
+            )
+            if cell.get("research_potential_level") in {
+                "high_priority",
+                "promising",
+                "early_signal",
+            }:
+                comparisons.append(
+                    f"{_compound_display(name)}：{_public(cell.get('function_recommendation'))}"
+                )
+        if comparisons:
+            comparison_rows.append(
+                [function.get("official_function_name"), "；".join(comparisons)]
+            )
+    if comparison_rows:
+        _add_docx_table(
+            doc,
+            ["功能", "候选成分与潜力"],
+            comparison_rows,
+            [3000, 6360],
+            font_size=8.5,
+        )
+
+    doc.add_heading("7. 证据层级、机制与研究一致性", level=1)
+    doc.add_heading("关键实验数据", level=2)
+    key_rows = [
+        [
+            datum.get("evidence_id"),
+            datum.get("model_or_population"),
+            datum.get("dose_or_concentration"),
+            datum.get("duration"),
+            datum.get("numeric_result"),
+            datum.get("statistical_result"),
+            datum.get("data_access_level_zh"),
+        ]
+        for datum in key_data
+        if re.search(
+            r"[\u3400-\u9fff]",
+            str(datum.get("numeric_result") or "")
+            + str(datum.get("model_or_population") or ""),
+        )
+    ]
+    if key_rows:
+        _add_docx_table(
+            doc,
+            ["来源编号", "模型/人群", "剂量", "时间", "主要结果", "统计学", "数据层级"],
+            key_rows,
+            [1000, 1600, 1250, 900, 2350, 1000, 1260],
+            font_size=7.0,
+        )
+    doc.add_heading("研究证据与句后来源", level=2)
+    doc.add_paragraph(
+        "阳性结果提高研究潜力；无显著、阴性、不利和矛盾结果分别计数并降低一致性。"
+        "提取物证据只能作为单体方向的背景支持，单体证据也不能自动证明复杂提取物。"
+    )
+    efficacy_rows = [
+        [
+            _compound_display(study.get("compound_name")),
+            _public(study.get("evidence_level")),
+            _public(study.get("finding_direction")),
+            study.get("supported_conclusion_zh") or study.get("supports"),
+            study.get("url"),
+        ]
+        for study in studies
+        if study.get("domain") == "efficacy"
+        and re.search(
+            r"[\u3400-\u9fff]",
+            str(study.get("supported_conclusion_zh") or ""),
+        )
+    ]
+    if efficacy_rows:
+        _add_docx_table(
+            doc,
+            ["证据对象", "层级", "结果方向", "可支持结论", "来源"],
+            efficacy_rows,
+            [1250, 1200, 950, 3160, 2800],
+            font_size=7.5,
+        )
+
+    doc.add_heading("8. 推荐的下一步实验", level=1)
+    experiment_claims = [
+        claim
+        for claim in claims
+        if claim.get("claim_type") == "recommended_experiment"
+        and claim.get("claim_text_zh")
+    ]
+    for claim in experiment_claims:
+        urls = claim.get("source_urls") or []
+        suffix = f" [{claim.get('claim_id')}] {urls[0]}" if urls else f" [{claim.get('claim_id')}]"
+        doc.add_paragraph(
+            f"{claim.get('claim_text_zh')}{suffix}", style="List Bullet"
+        )
+
+    doc.add_heading("9. 商业调研", level=1)
+    commercial_rows = [
+        [
+            _compound_display(item.get("compound_name")),
+            item.get("supplier_or_company"),
+            f"{item.get('specification') or ''}；{item.get('purity') or ''}",
+            item.get("price") or "未获得公开价格",
+            item.get("finding_zh"),
+            item.get("as_of"),
+            item.get("source_url"),
+        ]
+        for item in commercial_findings
+    ]
+    if commercial_rows:
+        _add_docx_table(
+            doc,
+            ["成分/原料", "企业或产品", "规格/纯度", "价格", "商业发现", "日期", "来源"],
+            commercial_rows,
+            [1100, 1300, 1100, 950, 2600, 850, 1460],
+            font_size=6.8,
+        )
+
+    doc.add_heading("10. Q-Marker适用性分析", level=1)
+    qmarker_rows = sorted(
+        ranking, key=lambda row: -float(row.get("qmarker_suitability_score") or 0)
+    )
+    _add_docx_table(
+        doc,
+        ["排名", "候选成分", "适用性分", "当前主要缺口"],
+        [
+            [
+                index,
+                _compound_display(row.get("canonical_name")),
+                f"{float(row.get('qmarker_suitability_score') or 0):.2f}",
+                _public_missing(row.get("missing_information") or []),
+            ]
+            for index, row in enumerate(qmarker_rows, 1)
+        ],
+        [700, 1900, 1000, 5760],
+        font_size=8,
+    )
+
+    doc.add_heading("11. 产品开发与法规附加评估", level=1)
+    doc.add_heading("商业化路线门控", level=2)
+    product_rows = sorted(
+        ranking,
+        key=lambda row: -float(row.get("product_development_readiness_score") or 0),
+    )
+    _add_docx_table(
+        doc,
+        ["排名", "候选成分", "准备度", "当前主要缺口"],
+        [
+            [
+                index,
+                _compound_display(row.get("canonical_name")),
+                f"{float(row.get('product_development_readiness_score') or 0):.2f}",
+                _public_missing(row.get("missing_information") or []),
+            ]
+            for index, row in enumerate(product_rows, 1)
+        ],
+        [700, 1900, 1000, 5760],
+        font_size=8,
+    )
+    _docx_labeled_paragraph(
+        doc, "当前产品路线评估：", f"{_public(route.get('selected_route'))}；{_public(route.get('recommendation'))}"
+    )
+    _docx_labeled_paragraph(doc, "当前规格状态：", _public(specification.get("status")))
+    _docx_labeled_paragraph(doc, "当前成本测算条件：", _public(economics.get("estimate_status")))
+    doc.add_paragraph(
+        "产品开发信息不足不会清零科研潜力，也不会改变最值得研究的功能方向排序。"
+    )
+
+    doc.add_heading("12. 证据来源与技术审计附录", level=1)
+    doc.add_heading("完整24项检索覆盖表", level=2)
+    appendix_rows = [
+        [
+            _compound_display(compound),
+            cell.get("official_function_name"),
+            _public(cell.get("research_potential_level")),
+            (
+                "完成相关性扫描"
+                if cell.get("research_potential_level") != "not_yet_researched"
+                else "尚未完成技术审计"
+            ),
+        ]
+        for compound, matrix in matrices.items()
+        for cell in matrix
+    ]
+    _add_docx_table(
+        doc,
+        ["成分", "功能", "潜力状态", "检索状态"],
+        appendix_rows,
+        [1650, 3350, 1900, 2460],
+        font_size=7.0,
+    )
+    doc.add_heading("可视化与交互审阅", level=2)
+    doc.add_paragraph(
+        "同目录的交互式HTML用于浏览核心发现、24项潜力矩阵、候选详情、推荐实验和三个独立榜单。"
+    )
+    for study in studies:
+        doc.add_paragraph(
+            f"{_public(study.get('citation') or study.get('study_id'))}："
+            f"{_public(study.get('url'))}",
+            style="List Bullet",
+        )
+    output = project_path / "outputs" / "final_project_report.docx"
+    doc.save(output)
+    return output
+
+
 def generate_final_reports(project: str | Path, summary: dict[str, Any]) -> tuple[Path, ...]:
     project_path = Path(project).resolve()
     from .html_report import generate_interactive_html
@@ -1079,8 +2209,16 @@ def generate_final_reports(project: str | Path, summary: dict[str, Any]) -> tupl
         ]),
     )
     summary = {**summary, "project_judgement": final_judgement}
+    executive_path = project_path / "outputs" / "executive_summary.md"
+    write_text(
+        executive_path,
+        "\n".join(_executive_summary_lines(project_path, summary)),
+    )
     markdown_path = project_path / "outputs" / "final_project_report.md"
-    write_text(markdown_path, "\n".join(_detailed_markdown(project_path, summary)))
-    docx_path = generate_detailed_docx(project_path, summary)
+    write_text(
+        markdown_path,
+        "\n".join(_research_detailed_markdown(project_path, summary)),
+    )
+    docx_path = _research_detailed_docx(project_path, summary)
     html_path = generate_interactive_html(project_path, summary)
-    return markdown_path, docx_path, html_path
+    return executive_path, markdown_path, docx_path, html_path

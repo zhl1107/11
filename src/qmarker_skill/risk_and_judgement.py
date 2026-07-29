@@ -76,7 +76,11 @@ def build_judgement(
     low_only = bool(efficacy) and all(row.get("evidence_level") in {"network_pharmacology", "molecular_docking", "database_prediction"} for row in efficacy)
     traceable_commercial = [row for row in commercial_records if row.get("source_id") or row.get("source_url")]
 
-    score_based = str(ranking.get("recommendation") or "collect_more_evidence")
+    score_based = str(
+        ranking.get("product_development_recommendation")
+        or ranking.get("recommendation")
+        or "collect_more_evidence"
+    )
     if score_based not in DECISIONS:
         score_based = "collect_more_evidence"
     red_team = score_based
@@ -149,7 +153,11 @@ def build_project_judgement(
     """Create an independent project-level decision from all downstream gates."""
 
     top = ranking[0] if ranking else {}
-    score_based = str(top.get("recommendation") or "collect_more_evidence")
+    score_based = str(
+        top.get("product_development_recommendation")
+        or top.get("recommendation")
+        or "collect_more_evidence"
+    )
     if score_based not in DECISIONS:
         score_based = "collect_more_evidence"
     red_team = score_based
