@@ -1,4 +1,4 @@
-version: 2
+version: 3
 detail_level: detailed
 citation_mode: inline_primary_source
 html:
@@ -6,6 +6,7 @@ html:
   output_filename: interactive_report.html
   self_contained: true
   max_candidates: 100
+  visible_english_ratio_target: 0.05
 charts:
   - candidate_ranking
   - top_candidate_score_profile

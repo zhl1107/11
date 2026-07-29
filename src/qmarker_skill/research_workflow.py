@@ -33,6 +33,9 @@ COMMERCIAL_FIELDS = [
     "compound_name", "topic", "summary", "observation_type", "company_or_product",
     "geography", "grade", "quantity_basis", "price", "currency", "unit", "source_title", "source_url",
     "source_id", "as_of", "accessed", "limitation",
+    "title_zh", "summary_zh", "limitation_zh", "product_name", "supplier",
+    "specification", "purity", "pack_size", "price_display", "application_area",
+    "competitor", "differentiation_zh", "commercial_risk_zh",
 ]
 
 RESEARCH_DOMAINS = [

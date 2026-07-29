@@ -1,9 +1,9 @@
 ---
 name: qmarker-research-skill
-description: Conduct auditable deep research for plant or plant-extract quality markers from sparse project information through candidate discovery, source-linked study and commercial evidence extraction, evidence-driven scoring, sequential Top-N dossiers, China health-food/cosmetic route triage, standardized-extract marker selection, and preliminary 1000 kg mass-balance economics. Use when Codex must research a botanical, processed omics/component table, Q-marker, standardized extract, commercialization route, safety/regulatory evidence, or extract production feasibility from CSV, XLSX, JSON, YAML, or Markdown without inventing missing evidence.
+description: Conduct auditable live-Web research on the research potential of botanical or traditional-medicine candidate compounds across a fixed set of 24 health functions. Map evidence stage, mechanism, directness, consistency, positive/null/negative/contradictory findings, and next experiments. Q-marker suitability, regulation, safety, commercial evidence, and economics remain downstream product-development modules and never erase research potential.
 ---
 
-# QMarker Research Skill v1.6.0
+# QMarker Research Skill v1.7.2 — Evidence-Complete Research Report
 
 Use Codex browsing for research and the bundled `qmarker` CLI for deterministic validation, normalization, scoring, gating, mass balance, workbooks, and packaging. Python does not browse. Never imply that a CLI command has searched the internet.
 
@@ -33,7 +33,20 @@ Validate each historical search against the immutable attestation identified by 
 
 Synthetic CI/demo projects may run offline only when explicitly marked `research_mode: synthetic_fixture` or with a synthetic demo notice. Their status must remain `synthetic_fixture_not_live_research`, never `research_complete`.
 
-## Fixed 24-function research scope
+## Primary objective and fixed 24-function research scope
+
+The primary task is:
+
+> 对植物或中药材候选成分在固定24项健康功能中的研究潜力开展可审计联网调研。
+
+Keep these distinctions explicit:
+
+- “研究潜力”不等于“功能宣称成立”。
+- “不能宣称”不等于“没有科研价值”。
+- 机制和细胞证据可形成早期研究信号，但不能独立形成宣称准备度。
+- 提取物证据不能直接归因于单体，但可作为单体研究方向的背景支持。
+- 单体证据不能自动证明复杂提取物。
+- 缺少安全、法规、商业、成本或批次含量信息不得清零科研潜力或停止科研候选。
 
 Load `config/research_scope.yaml`. The project scope is immutable:
 
@@ -43,13 +56,71 @@ Load `config/research_scope.yaml`. The project scope is immutable:
 
 Candidate chemistry discovery stays broad. After identity and content work, however, scientific-value scoring, health-food function market fit, the health-food Top-N order, health-food route matching, and health-food primary efficacy-marker selection may use only evidence mapped to one of the configured 24 functions. Keep base commercial feasibility and cosmetic commercial potential separate; neither is automatically zero merely because no health-food function matches.
 
-For every candidate, complete a 24-row matrix containing `function_id`, `official_function_name`, `research_signal_state`, `health_function_support_state`, `regulatory_route_support_state`, `match_state`, `research_status`, `evidence_level`, `direct_evidence_count`, `supporting_mechanisms`, `key_sources`, `limitations`, and `function_score`.
+For every candidate, complete a 24-row research-potential matrix. In addition
+to legacy technical compatibility fields, every cell must contain
+`research_potential_level`, `research_potential_score`, `evidence_stage`,
+`evidence_consistency`, `compound_direct_support`, `extract_level_support`,
+`mechanism_support`, positive/null/negative/contradictory counts,
+`highest_evidence_level`, `research_rationale`, `key_findings`, `key_sources`,
+`main_uncertainties`, and `recommended_next_experiment`.
 
-Classify every function record with one evidence role: `compound_direct_function_evidence`, `standardized_extract_direct_function_evidence`, `plant_extract_direct_function_evidence`, `mechanism_support_only`, or `indirect_or_extrapolated`. A `true` health-function support result requires a matching evidence object, directness, eligible evidence level, explicit functional endpoint, acceptable appraisal, and traceable source. Molecular docking, network pharmacology, biochemical/cell mechanisms, and indirect extrapolation never independently make support `true`. Plant-extract efficacy cannot be attributed to one compound, and compound efficacy cannot prove the complex extract.
+Use `high_priority`, `promising`, `early_signal`, `no_clear_signal`, and
+`not_yet_researched`. Human reports must display these as `优先深入研究`,
+`具有较好潜力`, `存在早期线索`, `暂未发现明确线索`, and `尚未完成调研`.
 
-Use `unknown` with score zero when searching is incomplete or screening was not prioritized. Use `false` with score zero only after a complete function-specific negative search with a valid structured search log. A single nonmatching function never makes all 24 functions false.
+Classify every function record with one evidence role: `compound_direct_function_evidence`, `standardized_extract_direct_function_evidence`, `plant_extract_direct_function_evidence`, `mechanism_support_only`, or `indirect_or_extrapolated`. A `true` health-function support result requires a matching evidence object, directness, eligible evidence level, explicit functional endpoint, acceptable appraisal, a traceable source, and an actually positive result. Study design alone never converts a null, negative, contradictory, or adverse result into positive direct support. Plant-extract efficacy cannot be attributed to one compound, and compound efficacy cannot prove the complex extract.
 
-General anti-inflammatory, antimicrobial, antitumour, neuroprotective, or similar broad activities are out of scope unless explicitly linked to one of the 24 functions. Even when linked, they are auxiliary mechanisms rather than standalone function evidence. If all 24 functions are false, set `health_food_function_match: false` and `health_food_research_priority: 0`, then evaluate the cosmetic route without expanding to other health-food functions.
+Keep `health_function_support_state`, `regulatory_route_support_state`, and
+`claim_readiness` independent. They must never zero research potential, remove
+mechanism/cell evidence, or control the ranking of research directions.
+
+Score research potential from 0–10 using evidence strength 25%, directness 15%,
+consistency 15%, target-function relevance 15%, compound–extract linkage 10%,
+replication 5%, novelty/gap value 10%, and experimental feasibility 5%. Only
+positive findings raise potential; null, negative, contradictory, and adverse
+results reduce consistency.
+
+Use `not_yet_researched` when searching is incomplete or screening was not
+prioritized. Use `no_clear_signal` only after a complete function-specific
+negative search with a valid structured search log. Never describe incomplete
+research as no value.
+
+General anti-inflammatory, antimicrobial, antitumour, neuroprotective, or similar broad activities are out of scope unless explicitly linked to one of the 24 functions. Even when linked, they are auxiliary mechanisms rather than standalone function evidence. If no function has claim-supporting evidence, retain `health_food_function_match: false` but continue research-potential scoring.
+
+Produce three independent rankings: research potential, Q-marker suitability,
+and product-development readiness.
+
+Before assigning a function status, run a broad bilingual relevance scan using
+the compound standard name, aliases, CAS, chemical class, official function
+name, experimental endpoints, physiological or disease models, and mechanism
+terms. Any credible signal triggers a second, function-directed search. Store
+the covered, signal and no-signal function IDs in the search log; a blank
+structured evidence cell is not proof that the search was completed.
+
+Research recommendations use `primary_research_target`,
+`priority_advancement_target`, `worth_validating`, `low_priority_reserve`, or
+`not_recommended_for_investment`. Function recommendations use
+`first_choice_direction`, `priority_validation_direction`,
+`worth_supplementary_validation`, `not_current_priority`, or
+`do_not_continue`. Human reports must never display `supporting_direction` or
+“辅助研究方向”. Missing product-development evidence must never create a
+default research `stop`.
+
+Extract concrete study data whenever present in the full text, abstract,
+patent, official record, or company page. Every evidence row records
+`data_access_level`; numeric abstract data remain usable but must be labelled
+“数据来源：论文摘要”. Every factual report conclusion receives a stable
+`claim_id` linked to supporting evidence IDs, source record IDs and direct
+URLs. Human reports show the concrete model, groups, sample size or repeats,
+dose, duration, comparator, endpoint, numeric result, statistics, limitation
+and applicability—not an unsupported label such as “细胞研究” or “专利数据”.
+
+The main Markdown, DOCX and HTML views show only meaningful or completed
+low-priority directions. They hide incomplete/no-result rows by default and
+place the complete 24-function coverage table in the technical appendix.
+Commercial research remains required for priority compounds and the source
+material/extract, with companies, products, specifications, purity, price or a
+specific not-found item, date and traceable source.
 
 Keep `project_research_scope` separate from `current_regulatory_catalog_snapshot`. Update the latter from current official Chinese sources and report changes, but never allow a catalog update to expand the fixed project scope automatically.
 
@@ -145,11 +216,13 @@ Interactive HTML and SVG are review aids and never evidence. The interactive HTM
 The HTML must provide, at minimum:
 
 - a human-readable project conclusion, live-Web status, research cut-off date, research coverage, and explicit evidence boundaries;
-- a prominent 24-function dashboard before the candidate details, with all 24 official names, true/false/unknown states, candidate comparisons, direct evidence counts, evidence levels, supporting mechanisms, limitations, and source links;
-- candidate search and selection with detailed score explanations and source-bearing identity evidence;
-- candidate detail pages whose default tab is the 24-function matrix;
+- a prominent compound×24-function research-potential heatmap before candidate details, using the five Chinese potential levels rather than true/false/unknown;
+- candidate search and selection with research-potential score, best functions, highest evidence level, consistency, and the new research recommendation;
+- candidate detail pages whose default tab is research potential;
+- every function cell must expose evidence counts, highest level, compound/extract/mechanism boundaries, positive/null/negative/contradictory counts, rationale, next experiment, uncertainties, and sources;
 - expandable study cards containing design, material, exposure, comparator, endpoint, result, statistical information, supported conclusion, appraisal, limitations, applicability, and an inline source;
 - separate detailed views for content, commercial evidence, risk register, and independent judgement;
+- three visibly independent rankings for research potential, Q-marker suitability, and product-development readiness;
 - route-gate states with evidence sources, full marker-suitability details, economics scenarios, mass balance, parameter provenance, and sensitivity information;
 - when economics inputs are incomplete, business-language gap groups such as raw material/specification, extraction recovery, production capacity, labor, solvent, utilities, and testing/packaging/environmental costs. Never expose internal parameter keys to readers.
 

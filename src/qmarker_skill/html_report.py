@@ -207,16 +207,49 @@ def _health_function_summary(
                 {
                     "compound_name": compound["name"],
                     "rank": compound.get("score", {}).get("rank"),
-                    "match_state": row.get("match_state", "unknown"),
-                    "evidence_level": row.get("evidence_level") or ["information_missing"],
-                    "direct_evidence_count": row.get("direct_evidence_count", 0),
-                    "supporting_mechanisms": row.get("supporting_mechanisms") or [],
+                    "research_potential_level": row.get(
+                        "research_potential_level", "not_yet_researched"
+                    ),
+                    "research_potential_score": row.get(
+                        "research_potential_score", 0
+                    ),
+                    "evidence_stage": row.get("evidence_stage", "not_available"),
+                    "evidence_consistency": row.get(
+                        "evidence_consistency", "insufficient_evidence"
+                    ),
+                    "compound_direct_support": row.get(
+                        "compound_direct_support", False
+                    ),
+                    "extract_level_support": row.get(
+                        "extract_level_support", False
+                    ),
+                    "mechanism_support": row.get("mechanism_support", False),
+                    "positive_evidence_count": row.get(
+                        "positive_evidence_count", 0
+                    ),
+                    "null_evidence_count": row.get("null_evidence_count", 0),
+                    "negative_evidence_count": row.get(
+                        "negative_evidence_count", 0
+                    ),
+                    "contradictory_evidence_count": row.get(
+                        "contradictory_evidence_count", 0
+                    ),
+                    "highest_evidence_level": row.get(
+                        "highest_evidence_level", "information_missing"
+                    ),
+                    "research_rationale": row.get("research_rationale") or "",
+                    "key_findings": row.get("key_findings") or [],
                     "key_sources": row.get("key_sources") or [],
-                    "limitations": row.get("limitations") or ["search_not_completed"],
-                    "function_score": row.get("function_score", 0),
+                    "main_uncertainties": row.get("main_uncertainties") or [],
+                    "recommended_next_experiment": row.get(
+                        "recommended_next_experiment"
+                    )
+                    or "",
                 }
             )
-        states = [row["match_state"] for row in candidate_results]
+        states = [
+            row["research_potential_level"] for row in candidate_results
+        ]
         project_evidence = [
             row
             for row in studies
@@ -228,9 +261,15 @@ def _health_function_summary(
                 "number": index,
                 "function_id": function_id,
                 "official_function_name": official_name,
-                "supported_candidates": sum(state == "true" for state in states),
-                "searched_without_support": sum(state == "false" for state in states),
-                "not_yet_searched": sum(state == "unknown" for state in states),
+                "high_or_promising_candidates": sum(
+                    state in {"high_priority", "promising"} for state in states
+                ),
+                "early_signal_candidates": sum(
+                    state == "early_signal" for state in states
+                ),
+                "not_yet_searched": sum(
+                    state == "not_yet_researched" for state in states
+                ),
                 "candidate_results": candidate_results,
                 "extract_level_evidence": project_evidence,
             }
@@ -285,6 +324,9 @@ def build_report_payload(project: str | Path, summary: dict[str, Any]) -> dict[s
         if row.get("domain") != "efficacy" or function_for_row(row, scope) is not None
     ]
     function_matrices = load_function_matrices(project_path)
+    from .evidence_reporting import generate_evidence_complete_artifacts
+
+    evidence_complete = generate_evidence_complete_artifacts(project_path)
     search_log = record_list(context["inputs"].get("search_log"))
     compounds: list[dict[str, Any]] = []
     for score in ranking:
@@ -323,14 +365,30 @@ def build_report_payload(project: str | Path, summary: dict[str, Any]) -> dict[s
                     candidate, score, content, activities, commercial, studies
                 ),
                 "validation": _read_json(compound_dir / "validation.json"),
+                "claims": [
+                    claim
+                    for claim in evidence_complete["claims"]
+                    if name_key(claim.get("compound_name")) == name_key(name)
+                ],
             }
         )
     payload = {
-        "schema_version": 1,
+        "schema_version": 2,
         "generated_from": "source-bearing project inputs",
         "reporting": config,
         "project": context["manifest"],
         "ranking": ranking,
+        "research_potential_ranking": ranking,
+        "qmarker_suitability_ranking": sorted(
+            ranking,
+            key=lambda row: -float(row.get("qmarker_suitability_score") or 0),
+        ),
+        "product_development_readiness_ranking": sorted(
+            ranking,
+            key=lambda row: -float(
+                row.get("product_development_readiness_score") or 0
+            ),
+        ),
         "compounds": compounds,
         "studies": all_studies,
         "health_function_matrices": function_matrices,
@@ -342,6 +400,10 @@ def build_report_payload(project: str | Path, summary: dict[str, Any]) -> dict[s
         or _read_json(project_path / "outputs" / "final_judgement.json"),
         "search_log": search_log,
         "web_access": web_access_status(project_path),
+        "claims": evidence_complete["claims"],
+        "key_experimental_data": evidence_complete["key_experimental_data"],
+        "commercial_research": evidence_complete["commercial_research"],
+        "research_relevance_scan": evidence_complete["research_relevance_scan"],
     }
     payload["health_functions"] = _health_function_summary(compounds, scope, all_studies)
     payload["sources"] = _source_catalog(payload)

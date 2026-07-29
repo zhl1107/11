@@ -103,7 +103,7 @@ def command_all(project: Path, *, skip_failed: bool = False) -> dict:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="qmarker", description="QMarker Research Skill v1.6.0")
+    parser = argparse.ArgumentParser(prog="qmarker", description="QMarker Research Skill v1.7.2")
     sub = parser.add_subparsers(dest="command", required=True)
     project = sub.add_parser(
         "project",

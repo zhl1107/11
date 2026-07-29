@@ -85,7 +85,7 @@ def _evidence_chart(audit: dict[str, Any]) -> str:
     counts = (audit.get("project") or {}).get("domain_counts") or {}
     items = list(counts.items())
     width, height = 920, 130 + max(1, len(items)) * 42
-    maximum = max(1, *[int(value or 0) for _, value in items])
+    maximum = max([1, *[int(value or 0) for _, value in items]])
     body = '<text x="28" y="34" font-size="20" font-weight="700">Evidence domain coverage</text>'
     body += '<text x="28" y="58" font-size="12" class="muted">Usable study or document records by domain</text>'
     for index, (domain, value) in enumerate(items):
@@ -105,7 +105,8 @@ def _content_chart(content: list[dict[str, Any]]) -> str:
     rows.sort(key=lambda row: float(row.get("mass_fraction") or 0), reverse=True)
     rows = rows[:15]
     width, height = 920, 130 + max(1, len(rows)) * 38
-    maximum = max(1e-12, *[float(row.get("mass_fraction") or 0) for row in rows])
+    values = [float(row.get("mass_fraction") or 0) for row in rows]
+    maximum = max([1e-12, *values])
     body = '<text x="28" y="34" font-size="20" font-weight="700">Quantitative content evidence</text>'
     body += '<text x="28" y="58" font-size="12" class="muted">Comparable mass-fraction records only; relative peak area is excluded</text>'
     for index, row in enumerate(rows):
@@ -149,7 +150,7 @@ def _route_chart(route: dict[str, Any]) -> str:
 def _economics_chart(economics: dict[str, Any]) -> str:
     rows = economics.get("scenarios") or []
     width, height = 920, 430
-    maximum = max(1.0, *[float(row.get("cost_per_kg") or 0) for row in rows])
+    maximum = max([1.0, *[float(row.get("cost_per_kg") or 0) for row in rows]])
     body = '<text x="28" y="34" font-size="20" font-weight="700">Economics scenarios</text>'
     body += f'<text x="28" y="58" font-size="12" class="muted">Cost per kg · {escape(str(economics.get("currency") or "currency missing"))}</text>'
     for index, row in enumerate(rows):

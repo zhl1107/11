@@ -87,15 +87,61 @@ def _add_bar_chart(ws: Any, *, min_row: int, max_row: int, category_col: int, da
 def _build_ranking(payload: dict[str, Any]) -> Workbook:
     wb = Workbook()
     ws = wb.active
-    ws.title = "Ranking"
+    ws.title = "Research Potential"
     ranking = payload.get("ranking") or []
     fields = [
-        "rank", "canonical_name", "automated_evidence_score", "manual_expert_adjustment", "final_score",
-        "evidence_confidence", "scientific_value", "commercial_potential", "safety_readiness", "regulatory_readiness",
-        "recommendation", "missing_information",
+        "rank", "canonical_name", "research_potential_score",
+        "research_potential_level", "top_research_directions",
+        "highest_evidence_level", "evidence_consistency",
+        "research_recommendation",
     ]
-    _write_table(ws, ranking, fields, "QMarker candidate ranking")
-    _add_bar_chart(ws, min_row=4, max_row=min(13, len(ranking) + 3), category_col=2, data_col=5, title="Final score", anchor="N3")
+    _write_table(ws, ranking, fields, "Research-potential ranking")
+    _add_bar_chart(
+        ws,
+        min_row=4,
+        max_row=min(13, len(ranking) + 3),
+        category_col=2,
+        data_col=3,
+        title="Research-potential score",
+        anchor="J3",
+    )
+    qmarker_rows = sorted(
+        ranking,
+        key=lambda row: -float(row.get("qmarker_suitability_score") or 0),
+    )
+    for index, row in enumerate(qmarker_rows, 1):
+        row.setdefault("qmarker_rank", index)
+    _write_table(
+        wb.create_sheet("Q-Marker Suitability"),
+        qmarker_rows,
+        [
+            "qmarker_rank",
+            "canonical_name",
+            "qmarker_suitability_score",
+            "qmarker_suitability_basis",
+        ],
+        "Q-Marker suitability ranking",
+    )
+    product_rows = sorted(
+        ranking,
+        key=lambda row: -float(
+            row.get("product_development_readiness_score") or 0
+        ),
+    )
+    for index, row in enumerate(product_rows, 1):
+        row.setdefault("product_development_rank", index)
+    _write_table(
+        wb.create_sheet("Product Readiness"),
+        product_rows,
+        [
+            "product_development_rank",
+            "canonical_name",
+            "product_development_readiness_score",
+            "product_development_recommendation",
+            "product_development_basis",
+        ],
+        "Product-development readiness ranking",
+    )
     _key_values(wb.create_sheet("Weights"), (payload.get("weights") or {}).items(), "Scoring weights")
     _key_values(wb.create_sheet("Project"), (payload.get("project") or {}).items(), "Project metadata")
     return wb

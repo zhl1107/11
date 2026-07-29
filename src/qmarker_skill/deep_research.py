@@ -22,6 +22,13 @@ DOMAINS = {
 }
 DIRECTNESS_FACTOR = {"direct": 1.0, "partially_direct": 0.72, "indirect": 0.42}
 ACCESS_FACTOR = {"full_text": 1.0, "official_full_text": 1.0, "abstract_only": 0.78, "landing_page_only": 0.55}
+DATA_ACCESS_LEVELS = {
+    "full_text_extracted",
+    "abstract_numeric_data",
+    "abstract_qualitative_only",
+    "patent_full_text_extracted",
+    "official_record_extracted",
+}
 BIAS_FACTOR = {"low": 1.0, "some_concerns": 0.82, "high": 0.55, "not_applicable": 0.9}
 
 REQUIRED_STUDY_FIELDS = [
@@ -71,6 +78,29 @@ STUDY_FIELDS = [
     "product_route",
     "regulatory_route_support_state",
     "search_status",
+    "title_zh",
+    "authors_or_applicant",
+    "journal_or_patent_number",
+    "patent_legal_status",
+    "group_design",
+    "replicate_count",
+    "data_access_level",
+    "numeric_result",
+    "effect_size",
+    "p_value",
+    "confidence_interval",
+    "data_source_note",
+    "result_zh",
+    "supported_conclusion_zh",
+    "limitation_zh",
+    "applicability_zh",
+    "evidence_level_zh",
+    "population_model_zh",
+    "group_design_zh",
+    "dose_exposure_zh",
+    "duration_zh",
+    "comparator_zh",
+    "endpoint_zh",
 ]
 APPRAISAL_FIELDS = ["quality_score", "appraisal_status", "appraisal_warnings"]
 SEARCH_FIELDS = [
@@ -86,6 +116,10 @@ SEARCH_FIELDS = [
     "compound_name",
     "function_id",
     "official_function_name",
+    "screened_function_ids",
+    "signal_function_ids",
+    "no_signal_function_ids",
+    "follow_up_queries",
     "results_screened",
     "included_sources",
     "excluded_sources",
