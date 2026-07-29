@@ -3,6 +3,9 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
+from .evidence_attribution import classify_evidence_attribution
+from .experiment_design import build_experiment_design
+
 
 RESEARCH_POTENTIAL_LEVELS = {
     "high_priority",
@@ -132,36 +135,12 @@ def _direction(row: dict[str, Any]) -> str:
     text = f"{row.get('result', '')} {row.get('statistical_result', '')}".lower()
     if any(
         token in text
-        for token in (
-            "no significant",
-            "not significant",
-            "not different",
-            "null",
-            "无显著",
-            "未见差异",
-        )
+        for token in ("no significant", "not significant", "not different", "null", "无显著", "未见差异")
     ):
         return "null"
     if any(token in text for token in ("adverse", "toxicity", "harm", "不良", "毒性")):
         return "adverse"
     return "not_classified"
-
-
-def _role(row: dict[str, Any]) -> str:
-    return str(row.get("function_evidence_role") or "").strip().lower()
-
-
-def _object(row: dict[str, Any]) -> str:
-    value = str(row.get("evidence_object_type") or "").strip().lower()
-    if value in {"compound", "isolated_compound", "single_compound", "monomer"}:
-        return "compound"
-    if value in {"plant_extract", "standardized_extract", "whole_extract"}:
-        return "extract"
-    if _role(row).startswith("compound_"):
-        return "compound"
-    if "extract" in _role(row):
-        return "extract"
-    return value or "unknown"
 
 
 def _eligible(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -176,10 +155,16 @@ def _eligible(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def _highest_level(rows: list[dict[str, Any]]) -> str:
     levels = {_level(row) for row in rows}
-    return max(levels, key=lambda item: LEVEL_ORDER.get(item, 0), default="information_missing")
+    return max(
+        levels,
+        key=lambda item: LEVEL_ORDER.get(item, 0),
+        default="information_missing",
+    )
 
 
-def _evidence_stage(level: str) -> str:
+def _evidence_stage(level: str, *, background_only: bool = False) -> str:
+    if background_only:
+        return "background_evidence"
     if level in {"systematic_review", "meta_analysis"}:
         return "evidence_synthesis"
     if level in HUMAN_LEVELS:
@@ -190,56 +175,35 @@ def _evidence_stage(level: str) -> str:
         return "cell"
     if level == "biochemical":
         return "biochemical"
-    if level in {"network_pharmacology", "molecular_docking", "database_prediction"}:
+    if level in MECHANISM_LEVELS:
         return "mechanistic_hypothesis"
     if level in {"patent", "company_claim"}:
         return "limited_disclosure"
     return "not_available"
 
 
-def _direct_compound(row: dict[str, Any]) -> bool:
-    return (
-        _object(row) == "compound"
-        and _role(row) == "compound_direct_function_evidence"
-        and str(row.get("directness") or "").lower() == "direct"
-        and bool(row.get("function_endpoint") or row.get("endpoint") or row.get("primary_endpoint"))
-    )
-
-
-def _mechanism(row: dict[str, Any]) -> bool:
-    return _role(row) in {
-        "mechanism_support_only",
-        "supporting_mechanism",
-        "mechanism_only",
-        "auxiliary_mechanism",
-    } or _level(row) in MECHANISM_LEVELS
-
-
 def _round_score(value: float) -> float:
     return round(max(0.0, min(10.0, value)), 3)
 
 
-def _recommended_experiment(
+def _tag_rows(
+    rows: list[dict[str, Any]],
     *,
-    positive_compound: list[dict[str, Any]],
-    positive_extract: list[dict[str, Any]],
-    mechanism_rows: list[dict[str, Any]],
-    highest_level: str,
-    completed_search: bool,
-) -> str:
-    if highest_level in HUMAN_LEVELS:
-        return "开展配方、剂量和目标人群明确的验证性人体研究，并预注册主要终点。"
-    if any(_level(row) in ANIMAL_LEVELS for row in positive_compound):
-        return "在独立实验室复现单体动物效应，同时补充暴露量、药代和剂量反应关系。"
-    if any(_level(row) in CELL_LEVELS for row in positive_compound):
-        return "先确认细胞效应的剂量反应、靶点特异性和可达暴露，再进入与目标功能直接对应的动物模型。"
-    if mechanism_rows:
-        return "先用生化结合/酶活与目标相关细胞模型验证机制线索，设置阳性对照和无效浓度范围。"
-    if positive_extract:
-        return "对提取物进行定量分级、成分去除/回补和单体对照实验，确认该成分是否贡献于提取物效应。"
-    if completed_search:
-        return "暂不投入高成本验证；定期更新检索，并优先完成低成本机制筛查。"
-    return "完成该成分与该功能的可追踪系统检索，再决定是否进入细胞或生化筛查。"
+    compound_name: str,
+    aliases: list[str],
+) -> list[dict[str, Any]]:
+    tagged: list[dict[str, Any]] = []
+    for source_row in _eligible(rows):
+        row = dict(source_row)
+        role, reason = classify_evidence_attribution(
+            row,
+            target_compound=compound_name or row.get("compound_name"),
+            aliases=aliases,
+        )
+        row["_attribution_role"] = role
+        row["_attribution_reason"] = reason
+        tagged.append(row)
+    return tagged
 
 
 def assess_research_potential(
@@ -248,39 +212,101 @@ def assess_research_potential(
     *,
     prioritized: bool,
     completed_search: bool,
+    compound_name: str = "",
+    compound_aliases: list[str] | None = None,
+    function_id: str = "",
+    function_name: str = "",
 ) -> dict[str, Any]:
-    compound = _eligible(compound_rows)
-    extract = _eligible(extract_rows)
+    aliases = compound_aliases or []
+    compound = _tag_rows(
+        compound_rows,
+        compound_name=compound_name,
+        aliases=aliases,
+    )
+    extract = _tag_rows(
+        extract_rows,
+        compound_name=compound_name,
+        aliases=aliases,
+    )
     all_rows = [*compound, *extract]
-    directions = Counter(_direction(row) for row in all_rows)
-    positive_compound = [row for row in compound if _direction(row) == "positive"]
-    positive_extract = [row for row in extract if _direction(row) == "positive"]
-    positive = [*positive_compound, *positive_extract]
-    mechanism_rows = [row for row in all_rows if _mechanism(row)]
-    direct_positive = [row for row in positive_compound if _direct_compound(row)]
-    highest = _highest_level(all_rows)
-
-    if positive:
-        strengths = sorted((LEVEL_BASE.get(_level(row), 0.8) for row in positive), reverse=True)
-        evidence_strength = _round_score(
-            strengths[0] + min(1.5, sum(strengths[1:4]) * 0.12)
+    by_role = {
+        role: [row for row in all_rows if row.get("_attribution_role") == role]
+        for role in (
+            "compound_direct_evidence",
+            "compound_specific_secondary_evidence",
+            "extract_background_evidence",
+            "class_level_background_evidence",
+            "mechanism_only_evidence",
         )
-    else:
-        evidence_strength = 0.0
+    }
+    directions = Counter(_direction(row) for row in all_rows)
+    positive_by_role = {
+        role: [row for row in rows if _direction(row) == "positive"]
+        for role, rows in by_role.items()
+    }
+    direct_positive = positive_by_role["compound_direct_evidence"]
+    secondary_positive = positive_by_role["compound_specific_secondary_evidence"]
+    extract_positive = positive_by_role["extract_background_evidence"]
+    class_positive = positive_by_role["class_level_background_evidence"]
+    mechanism_positive = positive_by_role["mechanism_only_evidence"]
+    compound_positive = [*direct_positive, *secondary_positive]
+    all_positive = [
+        *compound_positive,
+        *extract_positive,
+        *class_positive,
+        *mechanism_positive,
+    ]
 
+    candidate_rows = [
+        *by_role["compound_direct_evidence"],
+        *by_role["compound_specific_secondary_evidence"],
+        *by_role["mechanism_only_evidence"],
+    ]
+    background_rows = [
+        *by_role["extract_background_evidence"],
+        *by_role["class_level_background_evidence"],
+    ]
+    highest = _highest_level(candidate_rows)
+    highest_direct = _highest_level(by_role["compound_direct_evidence"])
+    highest_background = _highest_level(background_rows)
+
+    strengths = sorted(
+        [
+            *[LEVEL_BASE.get(_level(row), 0.8) for row in direct_positive],
+            *[
+                LEVEL_BASE.get(_level(row), 0.8) * 0.85
+                for row in secondary_positive
+            ],
+            *[
+                min(3.5, LEVEL_BASE.get(_level(row), 0.8))
+                for row in extract_positive
+            ],
+            *[
+                min(2.5, LEVEL_BASE.get(_level(row), 0.8))
+                for row in class_positive
+            ],
+            *[
+                min(3.4, LEVEL_BASE.get(_level(row), 0.8))
+                for row in mechanism_positive
+            ],
+        ],
+        reverse=True,
+    )
+    evidence_strength = (
+        _round_score(strengths[0] + min(1.5, sum(strengths[1:4]) * 0.12))
+        if strengths
+        else 0.0
+    )
     if direct_positive:
         evidence_directness = 10.0
-    elif positive_compound and any(
-        str(row.get("directness") or "").lower() in {"direct", "partially_direct"}
-        for row in positive_compound
-    ):
-        evidence_directness = 7.0
-    elif positive_compound:
-        evidence_directness = 5.0
-    elif positive_extract:
-        evidence_directness = 3.5
-    elif mechanism_rows:
-        evidence_directness = 2.5
+    elif secondary_positive:
+        evidence_directness = 7.5
+    elif mechanism_positive:
+        evidence_directness = 3.0
+    elif extract_positive:
+        evidence_directness = 2.0
+    elif class_positive:
+        evidence_directness = 1.5
     else:
         evidence_directness = 0.0
 
@@ -288,16 +314,15 @@ def assess_research_potential(
         directions[key]
         for key in ("positive", "null", "negative", "contradictory", "adverse")
     )
-    if classified:
-        evidence_consistency_score = _round_score(
-            10
-            * directions["positive"]
-            / classified
+    evidence_consistency_score = (
+        _round_score(
+            10 * directions["positive"] / classified
             - 0.8 * directions["contradictory"]
             - 1.0 * directions["adverse"]
         )
-    else:
-        evidence_consistency_score = 0.0
+        if classified
+        else 0.0
+    )
     if directions["contradictory"] or (
         directions["positive"] and (directions["negative"] or directions["adverse"])
     ):
@@ -313,40 +338,49 @@ def assess_research_potential(
 
     endpoint_rows = [
         row
-        for row in positive
-        if row.get("function_endpoint") or row.get("endpoint") or row.get("primary_endpoint")
+        for row in [*compound_positive, *mechanism_positive]
+        if row.get("function_endpoint")
+        or row.get("endpoint")
+        or row.get("primary_endpoint")
     ]
     target_relevance = (
         9.0
         if direct_positive
         else 7.0
-        if endpoint_rows
+        if secondary_positive and endpoint_rows
         else 5.0
-        if positive or mechanism_rows
+        if endpoint_rows or mechanism_positive
+        else 3.5
+        if extract_positive or class_positive
         else 0.0
     )
     compound_extract_linkage = (
         9.0
-        if positive_compound and positive_extract
+        if compound_positive and extract_positive
         else 6.0
-        if positive_compound
-        else 3.5
-        if positive_extract
+        if compound_positive
+        else 3.0
+        if extract_positive
         else 2.0
-        if mechanism_rows
+        if class_positive
+        else 2.5
+        if mechanism_positive
         else 0.0
     )
     independent = {
         str(row.get("independent_group") or _source(row))
-        for row in positive
+        for row in [*compound_positive, *mechanism_positive]
         if row.get("independent_group") or _source(row)
     }
     replication = _round_score(len(independent) * 2.5)
     novelty = (
         8.0
-        if (positive or mechanism_rows) and highest in CELL_LEVELS | MECHANISM_LEVELS
+        if (compound_positive or mechanism_positive)
+        and highest in CELL_LEVELS | MECHANISM_LEVELS
         else 6.0
-        if positive
+        if compound_positive
+        else 5.0
+        if extract_positive or class_positive
         else 3.0
         if not completed_search
         else 1.5
@@ -359,7 +393,7 @@ def assess_research_potential(
         else 6.0
         if highest in HUMAN_LEVELS
         else 5.0
-        if positive_extract
+        if extract_positive
         else 3.0
     )
     dimensions = {
@@ -373,23 +407,29 @@ def assess_research_potential(
         "experimental_feasibility": feasibility,
     }
     score = _round_score(
-        sum(dimensions[key] * RESEARCH_POTENTIAL_WEIGHTS[key] for key in dimensions)
+        sum(
+            dimensions[key] * RESEARCH_POTENTIAL_WEIGHTS[key]
+            for key in dimensions
+        )
     )
 
-    positive_human = [row for row in direct_positive if _level(row) in HUMAN_LEVELS]
-    positive_animals = [row for row in direct_positive if _level(row) in ANIMAL_LEVELS]
+    human_positive = [
+        row for row in compound_positive if _level(row) in HUMAN_LEVELS
+    ]
+    animal_positive = [
+        row for row in direct_positive if _level(row) in ANIMAL_LEVELS
+    ]
     animal_groups = {
-        str(row.get("independent_group") or _source(row)) for row in positive_animals
+        str(row.get("independent_group") or _source(row)) for row in animal_positive
     }
-    if positive_human and evidence_consistency not in {"inconsistent"}:
+    direct_cells = [row for row in direct_positive if _level(row) == "cell"]
+    if human_positive and evidence_consistency != "inconsistent":
         level = "high_priority"
     elif len(animal_groups) >= 2 and evidence_consistency == "consistent_positive":
         level = "high_priority"
-    elif positive_animals or (
-        positive_extract and mechanism_rows and highest in HUMAN_LEVELS | ANIMAL_LEVELS
-    ) or (len([row for row in positive_compound if _level(row) == "cell"]) >= 2):
+    elif animal_positive or len(direct_cells) >= 2:
         level = "promising"
-    elif positive or mechanism_rows:
+    elif all_positive or by_role["mechanism_only_evidence"]:
         level = "early_signal"
     elif completed_search:
         level = "no_clear_signal"
@@ -397,25 +437,24 @@ def assess_research_potential(
         level = "not_yet_researched"
 
     if level == "high_priority":
-        rationale = "存在较高层级且方向基本一致的阳性证据，直接性和重复性支持优先深入研究。"
+        rationale = "存在较高层级且方向基本一致的单体证据，直接性和重复性支持优先深入研究。"
     elif level == "promising":
-        rationale = "已有与目标功能直接相关的实验支持，但证据数量或层级仍不足以完成确认。"
+        rationale = "已有目标单体的直接实验支持，但证据数量或层级仍不足以完成确认。"
+    elif level == "early_signal" and extract_positive and not compound_positive:
+        rationale = "目前仅有提取物背景支持，不能把效应归因于该单体，适合开展单体贡献验证。"
+    elif level == "early_signal" and mechanism_positive and not compound_positive:
+        rationale = "目前主要是机制或计算层面的早期线索，适合用于提出并验证研究假设。"
     elif level == "early_signal":
-        if positive_extract and not positive_compound:
-            rationale = "已有提取物层面的背景支持，但尚不能把效应归因于该单体。"
-        elif mechanism_rows and not [row for row in positive_compound if not _mechanism(row)]:
-            rationale = "目前主要是机制、细胞或计算层面的早期线索，适合用于提出并验证研究假设。"
-        else:
-            rationale = "发现了早期阳性研究信号，但尚缺少更直接或更高层级的独立验证。"
+        rationale = "发现了单体相关的早期研究信号，但尚缺少更直接或更高级别的独立验证。"
     elif level == "no_clear_signal":
         rationale = "已完成可追踪检索，但暂未发现合格的直接或间接阳性研究信号。"
     else:
-        rationale = "该成分与该功能的检索或证据整理尚未完成，目前只能保留为待调研方向。"
+        rationale = "该成分与该功能的检索或证据整理尚未完成，目前保留为待调研方向。"
 
     uncertainties: list[str] = []
-    if positive_extract and not positive_compound:
+    if extract_positive and not compound_positive:
         uncertainties.append("提取物效应不能直接归因于该单体")
-    if direct_positive and not positive_extract:
+    if direct_positive and not extract_positive:
         uncertainties.append("单体证据不能自动证明复杂提取物")
     if directions["null"]:
         uncertainties.append(f"存在 {directions['null']} 项无显著结果")
@@ -428,10 +467,21 @@ def assess_research_potential(
     if not all_rows:
         uncertainties.append("检索或证据整理尚未完成")
 
-    claim_readiness = (
-        "preliminary"
-        if positive_human and evidence_consistency == "consistent_positive"
-        else "insufficient"
+    evidence_ids = list(
+        dict.fromkeys(
+            str(row.get("study_id") or "")
+            for row in all_rows
+            if row.get("study_id")
+        )
+    )
+    experiment = build_experiment_design(
+        candidate=compound_name or "候选成分",
+        function_id=function_id,
+        function_name=function_name or function_id,
+        highest_level=highest,
+        direct_count=len(direct_positive),
+        extract_count=len(extract_positive),
+        evidence_ids=evidence_ids,
     )
     function_recommendation = recommendation_for_function(
         score,
@@ -445,33 +495,51 @@ def assess_research_potential(
         "research_potential_dimensions": {
             key: _round_score(value) for key, value in dimensions.items()
         },
-        "evidence_stage": _evidence_stage(highest),
+        "evidence_stage": _evidence_stage(
+            highest,
+            background_only=not candidate_rows and bool(background_rows),
+        ),
         "evidence_consistency": evidence_consistency,
         "compound_direct_support": bool(direct_positive),
-        "extract_level_support": bool(positive_extract),
-        "mechanism_support": bool(mechanism_rows),
+        "compound_specific_secondary_support": bool(secondary_positive),
+        "extract_level_support": bool(extract_positive),
+        "class_level_support": bool(class_positive),
+        "mechanism_support": bool(by_role["mechanism_only_evidence"]),
+        "direct_compound_studies": len(by_role["compound_direct_evidence"]),
+        "extract_background_studies": len(by_role["extract_background_evidence"]),
+        "class_background_studies": len(by_role["class_level_background_evidence"]),
+        "mechanism_only_studies": len(by_role["mechanism_only_evidence"]),
+        "misattributed_records_removed": sum(
+            1
+            for row in all_rows
+            if str(row.get("function_evidence_role") or "")
+            == "compound_direct_function_evidence"
+            and row.get("_attribution_role") != "compound_direct_evidence"
+        ),
         "positive_evidence_count": directions["positive"],
         "null_evidence_count": directions["null"],
-        "negative_evidence_count": directions["negative"]
-        + directions["adverse"],
+        "negative_evidence_count": directions["negative"] + directions["adverse"],
         "contradictory_evidence_count": directions["contradictory"],
         "highest_evidence_level": highest,
+        "highest_direct_evidence_level": highest_direct,
+        "highest_background_evidence_level": highest_background,
         "research_rationale": rationale,
         "key_findings": [
             str(row.get("supports") or row.get("result") or row.get("summary") or "")
-            for row in positive[:5]
+            for row in all_positive[:5]
             if row.get("supports") or row.get("result") or row.get("summary")
         ],
-        "key_sources": list(dict.fromkeys(_source(row) for row in all_rows if _source(row)))[:8],
+        "key_sources": list(
+            dict.fromkeys(_source(row) for row in all_rows if _source(row))
+        )[:8],
         "main_uncertainties": uncertainties,
-        "recommended_next_experiment": _recommended_experiment(
-            positive_compound=positive_compound,
-            positive_extract=positive_extract,
-            mechanism_rows=mechanism_rows,
-            highest_level=highest,
-            completed_search=completed_search,
+        "recommended_next_experiment": experiment["summary_zh"],
+        "recommended_experiment_design": experiment,
+        "claim_readiness": (
+            "preliminary"
+            if human_positive and evidence_consistency == "consistent_positive"
+            else "insufficient"
         ),
-        "claim_readiness": claim_readiness,
         "function_recommendation": function_recommendation,
     }
 

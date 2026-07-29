@@ -7,6 +7,11 @@ from typing import Any
 
 from .compound_normalization import name_key
 from .deep_research import load_appraised_evidence
+from .evidence_attribution import (
+    canonical_compound_key,
+    classify_evidence_attribution,
+    original_attribution_role,
+)
 from .health_functions import load_function_matrices
 from .input_parser import load_project, record_list
 from .scoring import load_ranking
@@ -183,6 +188,57 @@ def generate_evidence_complete_artifacts(project: str | Path) -> dict[str, Any]:
     commercial = record_list(context["inputs"].get("commercial_evidence"))
     searches = record_list(context["inputs"].get("search_log"))
     outputs = project_path / "outputs"
+
+    attribution_audit: list[dict[str, Any]] = []
+    extract_keys = {"wholeextract", "projectlevel"}
+    for rank_row in ranking:
+        compound = str(rank_row.get("canonical_name") or "")
+        target_key = canonical_compound_key(compound)
+        candidate_rows = [
+            row
+            for row in studies
+            if canonical_compound_key(row.get("compound_name")) == target_key
+            or canonical_compound_key(row.get("compound_name")) in extract_keys
+            or str(row.get("evidence_object_type") or "").lower()
+            in {"plant_extract", "standardized_extract", "whole_extract"}
+        ]
+        for row in candidate_rows:
+            corrected_role, reason = classify_evidence_attribution(
+                row,
+                target_compound=compound,
+            )
+            original_role = original_attribution_role(row)
+            removed = (
+                original_role == "compound_direct_evidence"
+                and corrected_role != "compound_direct_evidence"
+            )
+            attribution_audit.append(
+                {
+                    "compound_name": compound,
+                    "study_id": row.get("study_id"),
+                    "source_title": row.get("title_zh") or row.get("citation"),
+                    "original_evidence_role": original_role,
+                    "corrected_evidence_role": corrected_role,
+                    "correction_reason": reason,
+                    "still_counts_in_research_potential": corrected_role
+                    in {
+                        "compound_direct_evidence",
+                        "compound_specific_secondary_evidence",
+                        "extract_background_evidence",
+                        "class_level_background_evidence",
+                        "mechanism_only_evidence",
+                    },
+                    "counts_as_direct_evidence": corrected_role
+                    == "compound_direct_evidence",
+                    "misattributed_record_removed": removed,
+                    "score_change": (
+                        "已从直接支持移除，候选科研潜力已重算"
+                        if removed
+                        else "归因角色未造成直接支持扣减"
+                    ),
+                    "source_url": _source_url(row),
+                }
+            )
 
     key_data: list[dict[str, Any]] = []
     for row in studies:
@@ -438,6 +494,24 @@ def generate_evidence_complete_artifacts(project: str | Path) -> dict[str, Any]:
     dump_json(outputs / "commercial_research.json", commercial_rows)
     write_csv(outputs / "claim_evidence_map.csv", claims, claim_fields)
     dump_json(outputs / "claim_evidence_map.json", claims)
+    attribution_fields = list(attribution_audit[0].keys()) if attribution_audit else [
+        "compound_name",
+        "study_id",
+        "original_evidence_role",
+        "corrected_evidence_role",
+        "correction_reason",
+        "still_counts_in_research_potential",
+        "counts_as_direct_evidence",
+        "misattributed_record_removed",
+        "score_change",
+        "source_url",
+    ]
+    write_csv(
+        outputs / "evidence_attribution_audit.csv",
+        attribution_audit,
+        attribution_fields,
+    )
+    dump_json(outputs / "evidence_attribution_audit.json", attribution_audit)
     write_csv(
         outputs / "full_24_function_technical_appendix.csv",
         technical_rows,
@@ -456,10 +530,12 @@ def generate_evidence_complete_artifacts(project: str | Path) -> dict[str, Any]:
         "key_experimental_data": key_data,
         "commercial_research": commercial_rows,
         "research_relevance_scan": coverage_rows,
+        "evidence_attribution_audit": attribution_audit,
         "counts": {
             "claims": len(claims),
             "key_experimental_data": len(key_data),
             "commercial_research": len(commercial_rows),
             "research_relevance_scan": len(coverage_rows),
+            "evidence_attribution_audit": len(attribution_audit),
         },
     }

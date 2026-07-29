@@ -8,6 +8,7 @@ from typing import Any
 from .activity_research import activity_for_candidate, load_activity_evidence
 from .candidate_discovery import load_candidates
 from .compound_normalization import name_key
+from .evidence_attribution import canonical_compound_key
 from .content_evidence import load_content_evidence
 from .deep_research import audit_research, load_appraised_evidence
 from .input_parser import load_project, record_list
@@ -220,10 +221,31 @@ def _health_function_summary(
                     "compound_direct_support": row.get(
                         "compound_direct_support", False
                     ),
+                    "compound_specific_secondary_support": row.get(
+                        "compound_specific_secondary_support", False
+                    ),
                     "extract_level_support": row.get(
                         "extract_level_support", False
                     ),
+                    "class_level_support": row.get(
+                        "class_level_support", False
+                    ),
                     "mechanism_support": row.get("mechanism_support", False),
+                    "direct_compound_studies": row.get(
+                        "direct_compound_studies", 0
+                    ),
+                    "extract_background_studies": row.get(
+                        "extract_background_studies", 0
+                    ),
+                    "class_background_studies": row.get(
+                        "class_background_studies", 0
+                    ),
+                    "mechanism_only_studies": row.get(
+                        "mechanism_only_studies", 0
+                    ),
+                    "misattributed_records_removed": row.get(
+                        "misattributed_records_removed", 0
+                    ),
                     "positive_evidence_count": row.get(
                         "positive_evidence_count", 0
                     ),
@@ -245,6 +267,10 @@ def _health_function_summary(
                         "recommended_next_experiment"
                     )
                     or "",
+                    "recommended_experiment_design": row.get(
+                        "recommended_experiment_design"
+                    )
+                    or {},
                 }
             )
         states = [
@@ -344,7 +370,8 @@ def build_report_payload(project: str | Path, summary: dict[str, Any]) -> dict[s
         studies = [
             row
             for row in all_studies
-            if name_key(row.get("compound_name")) == name_key(name)
+            if canonical_compound_key(row.get("compound_name"))
+            == canonical_compound_key(name)
             or str(row.get("compound_name") or "") in {"whole_extract", "project_level"}
         ]
         compound_dir = _compound_report_directory(
@@ -404,6 +431,9 @@ def build_report_payload(project: str | Path, summary: dict[str, Any]) -> dict[s
         "key_experimental_data": evidence_complete["key_experimental_data"],
         "commercial_research": evidence_complete["commercial_research"],
         "research_relevance_scan": evidence_complete["research_relevance_scan"],
+        "evidence_attribution_audit": evidence_complete[
+            "evidence_attribution_audit"
+        ],
     }
     payload["health_functions"] = _health_function_summary(compounds, scope, all_studies)
     payload["sources"] = _source_catalog(payload)

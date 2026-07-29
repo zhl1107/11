@@ -89,6 +89,7 @@ def _direct_record(
         "function_evidence_role": role,
         "evidence_object_type": object_type,
         "directness": "direct",
+        "dose_exposure": "50 mg/kg",
         "function_endpoint": "predefined functional endpoint",
         "appraisal_status": "usable_with_caution",
         "quality_score": 0.55,

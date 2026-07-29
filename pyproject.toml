@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "qmarker-research-skill"
-version = "1.7.2"
+version = "1.7.3"
 description = "Evidence-complete, auditable live-Web research on botanical compounds across 24 health functions with claim-level traceability"
 readme = "README.md"
 license = { text = "MIT" }

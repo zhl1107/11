@@ -29,6 +29,7 @@ def _row(
         "evidence_object_type": object_type,
         "directness": directness,
         "endpoint": "direct target-function endpoint",
+        "dose_exposure": "50 mg/kg",
         "appraisal_status": "usable_with_caution",
         "url": source,
         "result": f"{direction} result",
