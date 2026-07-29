@@ -12,7 +12,7 @@
 </head>
 <body>
 <div class="layout">
-<aside class="side"><div class="brand">陈皮研究报告<small>系统调研、逐点可追溯</small></div><nav class="nav">
+<aside class="side"><div class="brand"><span id="brand-title">植物候选成分研究</span><small>系统调研、逐点可追溯</small></div><nav class="nav">
 <button data-target="conclusions">1. 研究结论</button>
 <button data-target="browser">2. 研究浏览</button>
 <button data-target="evidence">3. 关键证据</button>
@@ -81,7 +81,7 @@ function human(v){if(Array.isArray(v))return v.map(human).join("；");if(v&&type
 function esc(v){return String(v??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]))}
 function link(url,label="查看原始来源"){return /^https?:\/\//.test(String(url||""))?`<a class="source-link" href="${esc(url)}" target="_blank" rel="noopener">${esc(label)}</a>`:"来源链接未记录"}
 function num(v){const n=Number(v);return Number.isFinite(n)?n.toFixed(1):"0.0"}
-function compoundName(v){return({hesperidin:"Hesperidin（橙皮苷）",nobiletin:"Nobiletin（川陈皮素）",tangeretin:"Tangeretin（橘皮素）",naringin:"Naringin（柚皮苷）",heptamethoxyflavone:"3,5,6,7,8,3',4'-Heptamethoxyflavone","5-demethylnobiletin":"5-Hydroxy-6,7,8,3',4'-pentamethoxyflavone（5DN）",whole_extract:"陈皮或陈皮提取物"})[String(v||"").toLowerCase()]||String(v||"")}
+function compoundName(v){return({whole_extract:"目标植物或其提取物",project_level:"项目整体"})[String(v||"").toLowerCase()]||String(v||"")}
 function supplierZh(v){return String(v||"").replaceAll("Sigma-Aldrich","默克西格玛奥德里奇").replaceAll("MedChemExpress","药明康德生物活性化合物平台")}
 function recClass(v){return({primary_research_target:"first",priority_advancement_target:"priority",worth_validating:"supplement",low_priority_reserve:"low",not_recommended_for_investment:"stop",first_choice_direction:"first",priority_validation_direction:"priority",worth_supplementary_validation:"supplement",not_current_priority:"low",do_not_continue:"stop",high_priority:"high",promising:"promising",early_signal:"early",no_clear_signal:"none",not_yet_researched:"low"})[v]||"low"}
 function tag(v){return`<span class="tag ${recClass(v)}">${esc(human(v))}</span>`}
@@ -97,8 +97,9 @@ function openClaim(id){const c=claims.find(x=>x.claim_id===id);if(!c)return;cons
 function bindClaims(root=document){$$("[data-claim]",root).forEach(b=>b.onclick=e=>{e.stopPropagation();openClaim(b.dataset.claim)})}
 $("#drawer-close").onclick=()=>$("#evidence-drawer").classList.remove("open");$("#evidence-drawer").onclick=e=>{if(e.target===$("#evidence-drawer"))$("#evidence-drawer").classList.remove("open")};
 
-const web=DATA.web_access||{},incomplete=["needs_review","research_in_progress","blocked_no_live_web_access"].includes(String(web.research_status||"").toLowerCase()),reportKind=incomplete?"阶段性系统调研报告":"可追溯研究报告";
-$("#title").textContent=`${DATA.project?.project_name||"植物候选成分研究"}｜${reportKind}`;
+const web=DATA.web_access||{},reportIdentity=DATA.report_identity||{},reportStatus=DATA.report_status||{is_final:false,status_title_zh:"阶段性系统调研报告",reason_zh:"项目尚未通过正式报告验证"},projectTitle=reportIdentity.display_name||DATA.project?.project_name||"植物候选成分研究";
+$("#brand-title").textContent=projectTitle;
+$("#title").textContent=`${projectTitle}｜${reportStatus.status_title_zh||"阶段性系统调研报告"}`;
 $("#status-line").textContent=`研究状态：${human(web.research_status)}；检索截止日期：${web.research_cutoff_date||"检索截止日期尚未写入"}。研究潜力不等于功能宣称成立。`;
 $("#metrics").innerHTML=[["候选成分",compounds.length],["研究记录",studies.filter(x=>x.domain==="efficacy").length],["第一梯队",ranking.filter(x=>x.research_tier==="tier_1_evidence_leading").length],["商业来源",commercial.length]].map(([k,v])=>`<div class="metric"><small>${k}</small><strong>${v}</strong></div>`).join("");
 
@@ -131,9 +132,9 @@ function renderStudies(){$("#study-list").innerHTML=selectedStudies().map(r=>`<d
 
 $("#commercial-opportunities").innerHTML=commercial.slice(0,3).map(x=>`<div class="card"><b>${esc(supplierZh(x.finding_zh||"商业记录"))}</b><p>${esc(supplierZh(x.supplier_or_company||x.product_name||"未记录"))}；${esc(x.specification||"规格未记录")}；${esc(x.price||"未找到公开报价")}</p>${claimButton(claims.find(c=>c.claim_type==="commercial_finding"&&arr(c.supporting_evidence_ids).includes(x.commercial_id)))}</div>`).join("")||'<div class="empty">尚无商业机会记录</div>';
 $("#commercial-risks").innerHTML=commercial.filter(x=>x.commercial_risk_zh).slice(0,3).map(x=>`<div class="card"><b class="allow-en">${esc(compoundName(x.compound_name))}</b><p>${esc(x.commercial_risk_zh)}</p></div>`).join("")||'<div class="empty">尚无结构化商业风险记录</div>';
-const commonGaps=["缺少目标陈皮样品的多批次绝对含量数据","提取工艺尚未确定，缺少工艺回收率","缺少标准化提取物的系统安全数据","当前法规状态仍需按目标产品路线核查","缺少规模化生产与完整成本参数"];
+const commonGaps=arr(DATA.project_common_gaps);
 $("#qmarker-summary").innerHTML=`<h3>推荐质量标志物组合与适用性摘要</h3>${ranking.slice().sort((a,b)=>Number(b.qmarker_suitability_score)-Number(a.qmarker_suitability_score)).slice(0,3).map(r=>`<p><b class="allow-en">${esc(compoundName(r.canonical_name))}</b>：${num(r.qmarker_suitability_score)}/10；${esc(candidateSpecificGap(r))}</p>`).join("")}`;
-$("#product-summary").innerHTML=`<h3>产品开发状态摘要</h3><p>当前路线：${esc(human(DATA.route?.selected_route))}</p><p>规格状态：${esc(human(DATA.specification?.status))}</p><h4>项目共同缺口</h4><ul>${commonGaps.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+$("#product-summary").innerHTML=`<h3>产品开发状态摘要</h3><p>当前路线：${esc(human(DATA.route?.selected_route))}</p><p>规格状态：${esc(human(DATA.specification?.status))}</p><h4>项目共同缺口</h4>${commonGaps.length?`<ul>${commonGaps.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:"<p>当前未识别出项目级共同缺口。</p>"}`;
 $("#commercial-details").innerHTML=commercial.map(x=>`<div class="card"><b>${esc(x.finding_zh||"商业记录")}</b><p>企业/产品：${esc(x.supplier_or_company||x.product_name||"未记录")}；规格与纯度：${esc(x.specification||"未记录")}；${esc(x.purity||"未记录")}；价格：${esc(x.price||"未找到公开报价")}</p><p>${link(x.source_url)}</p></div>`).join("");
 $("#development-details").innerHTML=`<h3>Q-Marker适用性</h3>${ranking.map(r=>`<p><b class="allow-en">${esc(compoundName(r.canonical_name))}</b> ${num(r.qmarker_suitability_score)}/10；候选特异问题：${esc(candidateSpecificGap(r))}</p>`).join("")}<h3>产品开发准备度</h3>${ranking.map(r=>`<p><b class="allow-en">${esc(compoundName(r.canonical_name))}</b> ${num(r.product_development_readiness_score)}/10；候选特异问题：${esc(candidateSpecificGap(r))}</p>`).join("")}<h3>法规与成本状态</h3><p>${esc(human(DATA.route?.recommendation))}；${esc(human(DATA.economics?.estimate_status))}</p>`;
 
@@ -143,10 +144,10 @@ $("#audit-metrics").innerHTML=[["完整功能范围",`${functions.length}项`],[
 $("#attribution-audit").innerHTML=`<div class="table-wrap"><table><thead><tr><th>成分</th><th>研究</th><th>原角色</th><th>修正角色</th><th>原因</th><th>计入直接证据</th></tr></thead><tbody>${attribution.map(x=>`<tr><td class="allow-en">${esc(compoundName(x.compound_name))}</td><td class="allow-en">${esc(x.study_id)}</td><td>${esc(human(x.original_evidence_role))}</td><td>${esc(human(x.corrected_evidence_role))}</td><td>${esc(x.correction_reason)}</td><td>${x.counts_as_direct_evidence?"是":"否"}</td></tr>`).join("")}</tbody></table></div>`;
 $("#full-matrix").innerHTML=`<p>完整10×24矩阵保留在技术数据中。勾选“查看全部24项”可在研究浏览区显示全部方向。</p>`;
 $("#all-records").innerHTML=`<p>检索记录：${arr(DATA.search_log).length}条；研究记录：${studies.length}条；商业记录：${commercial.length}条。</p><p>完整记录已嵌入本HTML技术数据，可通过页面顶部“下载技术数据”导出。</p>`;
-$("#score-audit").innerHTML=`<p>项目状态：${esc(human(web.research_status))}；联网状态：${esc(human(web.web_access_status))}；检索截止日期：${esc(web.research_cutoff_date||"检索截止日期尚未写入")}</p><p>科研潜力评分公式未在v1.7.3改写；本轮只修正证据角色输入、显示精度和梯队表达。</p>`;
+$("#score-audit").innerHTML=`<p>报告状态：${esc(reportStatus.status_title_zh||"阶段性系统调研报告")}；${esc(reportStatus.reason_zh||"项目尚未通过正式报告验证")}</p><p>项目状态：${esc(human(web.research_status))}；联网状态：${esc(human(web.web_access_status))}；检索截止日期：${esc(web.research_cutoff_date||"检索截止日期尚未写入")}</p><p>科研潜力评分公式沿用v1.7.3；v1.7.4仅修正项目命名、共同缺口和报告状态展示。</p>`;
 $("#footer").textContent=`报告基于项目内可追溯证据生成。研究截止日期：${web.research_cutoff_date||"尚未写入"}。研究潜力不等于功能宣称成立。`;
 $$(".nav button").forEach(b=>b.onclick=()=>document.getElementById(b.dataset.target).scrollIntoView({behavior:"smooth"}));
-$("#download-btn").onclick=()=>{const blob=new Blob([JSON.stringify(DATA,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="陈皮研究技术数据.json";a.click();URL.revokeObjectURL(a.href)};
+$("#download-btn").onclick=()=>{const blob=new Blob([JSON.stringify(DATA,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=reportIdentity.download_filename||"QMarker_研究技术数据.json";a.click();URL.revokeObjectURL(a.href)};
 bindClaims();
 </script>
 </body>

@@ -3,7 +3,7 @@ name: qmarker-research-skill
 description: Conduct auditable live-Web research on the research potential of botanical or traditional-medicine candidate compounds across a fixed set of 24 health functions. Map evidence stage, mechanism, directness, consistency, positive/null/negative/contradictory findings, and next experiments. Q-marker suitability, regulation, safety, commercial evidence, and economics remain downstream product-development modules and never erase research potential.
 ---
 
-# QMarker Research Skill v1.7.3 — Report Deduplication and Evidence Attribution Fix
+# QMarker Research Skill v1.7.4 — Generic Project Naming and Report Status Fix
 
 Use Codex browsing for research and the bundled `qmarker` CLI for deterministic validation, normalization, scoring, gating, mass balance, workbooks, and packaging. Python does not browse. Never imply that a CLI command has searched the internet.
 

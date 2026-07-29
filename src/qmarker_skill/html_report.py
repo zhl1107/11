@@ -14,6 +14,12 @@ from .deep_research import audit_research, load_appraised_evidence
 from .input_parser import load_project, record_list
 from .health_functions import function_for_row, load_function_matrices, load_research_scope
 from .risk_and_judgement import build_judgement, build_risk_register
+from .report_context import (
+    build_project_common_gaps,
+    build_report_status,
+    project_display_name,
+    project_download_filename,
+)
 from .scoring import SCORE_FIELDS, load_ranking
 from .utils import json_default, load_yaml, resolve_config, slugify, write_text
 from .web_access import web_access_status
@@ -353,6 +359,7 @@ def build_report_payload(project: str | Path, summary: dict[str, Any]) -> dict[s
     from .evidence_reporting import generate_evidence_complete_artifacts
 
     evidence_complete = generate_evidence_complete_artifacts(project_path)
+    report_status = summary.get("report_status") or build_report_status(project_path)
     search_log = record_list(context["inputs"].get("search_log"))
     compounds: list[dict[str, Any]] = []
     for score in ranking:
@@ -404,6 +411,12 @@ def build_report_payload(project: str | Path, summary: dict[str, Any]) -> dict[s
         "generated_from": "source-bearing project inputs",
         "reporting": config,
         "project": context["manifest"],
+        "report_identity": {
+            "display_name": project_display_name(project_path),
+            "download_filename": project_download_filename(project_path),
+        },
+        "report_status": report_status,
+        "project_common_gaps": build_project_common_gaps(project_path, summary),
         "ranking": ranking,
         "research_potential_ranking": ranking,
         "qmarker_suitability_ranking": sorted(
@@ -533,7 +546,10 @@ def generate_interactive_html(project: str | Path, summary: dict[str, Any]) -> P
     html_config = config.get("html") or {}
     output_name = str(html_config.get("output_filename") or "interactive_report.html")
     payload = build_report_payload(project_path, summary)
-    project_name = str(payload.get("project", {}).get("project_name") or "QMarker Research Report")
+    project_name = str(
+        payload.get("report_identity", {}).get("display_name")
+        or "植物候选成分研究"
+    )
     encoded = json.dumps(payload, ensure_ascii=False, default=json_default).replace("</", "<\\/")
     template_path = Path(__file__).resolve().parent / "templates" / "interactive_report_v2.html"
     template = _read_text(template_path) or HTML_TEMPLATE
