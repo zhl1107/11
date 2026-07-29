@@ -32,6 +32,11 @@ from .health_functions import (
     load_research_scope,
 )
 from .risk_and_judgement import build_judgement, build_project_judgement, build_risk_register
+from .report_context import (
+    build_project_common_gaps,
+    build_report_status,
+    project_display_name,
+)
 from .scoring import SCORE_FIELDS, load_ranking
 from .utils import QMarkerError, dump_json, markdown_value, slugify, write_csv, write_text
 from .xlsx_writer import build_workbook
@@ -397,7 +402,10 @@ def _set_font(run: Any, *, size: float = 11, bold: bool = False, color: str = "0
     run.font.color.rgb = RGBColor.from_string(color)
 
 
-def _configure_document(doc: Document) -> None:
+def _configure_document(
+    doc: Document,
+    status_title_zh: str = "阶段性系统调研报告",
+) -> None:
     section = doc.sections[0]
     section.page_width = Inches(8.5)
     section.page_height = Inches(11)
@@ -422,7 +430,11 @@ def _configure_document(doc: Document) -> None:
         style.paragraph_format.space_after = Pt(after)
     header = section.header.paragraphs[0]
     header.alignment = WD_ALIGN_PARAGRAPH.LEFT
-    _set_font(header.add_run("Q-Marker研究｜循证完整报告"), size=9, color="666666")
+    _set_font(
+        header.add_run(f"Q-Marker研究｜{status_title_zh}"),
+        size=9,
+        color="666666",
+    )
     footer = section.footer.paragraphs[0]
     footer.alignment = WD_ALIGN_PARAGRAPH.RIGHT
     run = footer.add_run("第 ")
@@ -438,7 +450,8 @@ def generate_final_docx(project: str | Path, summary: dict[str, Any]) -> Path:
     context = load_project(project_path)
     ranking = load_ranking(project_path)
     doc = Document()
-    _configure_document(doc)
+    report_status = summary.get("report_status") or build_report_status(project_path)
+    _configure_document(doc, report_status["status_title_zh"])
     title = doc.add_paragraph()
     title.paragraph_format.space_before = Pt(16)
     title.paragraph_format.space_after = Pt(4)
@@ -814,7 +827,8 @@ def generate_detailed_docx(project: str | Path, summary: dict[str, Any]) -> Path
     project_judgement = summary.get("project_judgement") or {}
     plant = context["manifest"].get("plant") or {}
     doc = Document()
-    _configure_document(doc)
+    report_status = summary.get("report_status") or build_report_status(project_path)
+    _configure_document(doc, report_status["status_title_zh"])
 
     title = doc.add_paragraph()
     title.paragraph_format.space_before = Pt(14)
@@ -1087,7 +1101,7 @@ _PUBLIC_LABELS = {
     "research_in_progress": "调研持续进行",
     "research_complete": "本轮调研已完成",
     "draft_requires_route_and_efficacy_validation": "规格草案仍需产品路线与功效验证",
-    "whole_extract": "陈皮或陈皮提取物",
+    "whole_extract": "目标植物或其提取物",
     "plant_extract": "植物提取物",
     "compound": "候选单体",
     "mechanism": "机制证据",
@@ -1174,13 +1188,7 @@ def _featured_candidates(
 
 
 _COMPOUND_DISPLAY = {
-    "hesperidin": "Hesperidin（橙皮苷）",
-    "nobiletin": "Nobiletin（川陈皮素）",
-    "tangeretin": "Tangeretin（橘皮素）",
-    "naringin": "Naringin（柚皮苷）",
-    "heptamethoxyflavone": "3,5,6,7,8,3',4'-Heptamethoxyflavone",
-    "5-demethylnobiletin": "5-Hydroxy-6,7,8,3',4'-pentamethoxyflavone（5DN）",
-    "whole_extract": "陈皮或陈皮提取物",
+    "whole_extract": "目标植物或其提取物",
     "project_level": "项目整体",
 }
 
@@ -1271,16 +1279,6 @@ def _evidence_composition(cell: dict[str, Any]) -> str:
     return "，".join(parts) or "尚无可归因的研究记录"
 
 
-def _project_common_gaps() -> list[str]:
-    return [
-        "缺少目标陈皮样品的多批次绝对含量数据",
-        "提取工艺尚未确定，缺少工艺回收率",
-        "缺少标准化提取物的系统安全数据",
-        "当前法规状态仍需按目标产品路线核查",
-        "缺少规模化生产与完整成本参数",
-    ]
-
-
 def _candidate_specific_gap(row: dict[str, Any]) -> str:
     gaps: list[str] = []
     if row.get("needs_review"):
@@ -1295,14 +1293,6 @@ def _candidate_specific_gap(row: dict[str, Any]) -> str:
     if not row.get("has_compound_direct_research"):
         gaps.append("缺少可归属于该单体的直接功能证据")
     return "；".join(dict.fromkeys(gaps)) or "本轮未识别出额外的候选特异问题"
-
-
-def _report_status_title(project_path: Path) -> str:
-    web = web_access_status(project_path)
-    status = str(web.get("research_status") or "").lower()
-    if status in {"needs_review", "research_in_progress", "blocked_no_live_web_access"}:
-        return "阶段性系统调研报告"
-    return "可追溯研究报告"
 
 
 def _project_experiment_claims(
@@ -1334,9 +1324,10 @@ def _executive_summary_lines(project_path: Path, summary: dict[str, Any]) -> lis
     claims = evidence_complete["claims"]
     key_data = evidence_complete["key_experimental_data"]
     commercial = evidence_complete["commercial_research"]
-    name = context["manifest"].get("project_name") or "植物候选成分研究"
+    name = project_display_name(project_path)
+    report_status = summary.get("report_status") or build_report_status(project_path)
     lines = [
-        f"# {name}执行摘要",
+        f"# {name}执行摘要｜{report_status['status_title_zh']}",
         "",
         "## 1. 最重要的研究发现",
         "",
@@ -1493,9 +1484,10 @@ def _research_detailed_markdown(
     specification = summary.get("specification") or {}
     economics = summary.get("economics") or {}
     plant = context["manifest"].get("plant") or {}
-    name = context["manifest"].get("project_name") or "植物候选成分研究"
+    name = project_display_name(project_path)
+    report_status = summary.get("report_status") or build_report_status(project_path)
     lines = [
-        f"# {name}｜{_report_status_title(project_path)}",
+        f"# {name}｜{report_status['status_title_zh']}",
         "",
         "> 本报告以24项健康功能中的研究潜力为主线。研究潜力、Q-Marker适用性与产品开发准备度相互独立；机制、细胞及提取物证据可以构成早期线索，但不能单独支持功能宣称。",
         "",
@@ -1688,7 +1680,10 @@ def _research_detailed_markdown(
             "",
             "### 项目共同缺口",
             "",
-            *[f"- {gap}" for gap in _project_common_gaps()],
+            *[
+                f"- {gap}"
+                for gap in build_project_common_gaps(project_path, summary)
+            ],
             "",
             "| 排名 | 候选成分 | Q-Marker适用性分 | 候选特异问题 |",
             "|---:|---|---:|---|",
@@ -1814,12 +1809,15 @@ def _research_detailed_docx(project_path: Path, summary: dict[str, Any]) -> Path
     economics = summary.get("economics") or {}
     plant = context["manifest"].get("plant") or {}
     doc = Document()
-    _configure_document(doc)
+    report_status = summary.get("report_status") or build_report_status(project_path)
+    _configure_document(doc, report_status["status_title_zh"])
     title = doc.add_paragraph()
     title.paragraph_format.space_before = Pt(14)
     title.paragraph_format.space_after = Pt(5)
     _set_font(
-        title.add_run(f"候选成分24项健康功能｜{_report_status_title(project_path)}"),
+        title.add_run(
+            f"候选成分24项健康功能\n{report_status['status_title_zh']}"
+        ),
         size=23,
         bold=True,
         color="17324D",
@@ -1827,7 +1825,7 @@ def _research_detailed_docx(project_path: Path, summary: dict[str, Any]) -> Path
     subtitle = doc.add_paragraph()
     subtitle.paragraph_format.space_after = Pt(14)
     _set_font(
-        subtitle.add_run(str(context["manifest"].get("project_name") or "植物候选成分研究")),
+        subtitle.add_run(project_display_name(project_path)),
         size=14,
         color="4B6075",
     )
@@ -2044,7 +2042,7 @@ def _research_detailed_docx(project_path: Path, summary: dict[str, Any]) -> Path
 
     doc.add_heading("8. Q-Marker适用性分析", level=1)
     doc.add_heading("项目共同缺口", level=2)
-    for gap in _project_common_gaps():
+    for gap in build_project_common_gaps(project_path, summary):
         doc.add_paragraph(gap, style="List Bullet")
     qmarker_rows = sorted(
         ranking, key=lambda row: -float(row.get("qmarker_suitability_score") or 0)
@@ -2122,7 +2120,14 @@ def generate_final_reports(project: str | Path, summary: dict[str, Any]) -> tupl
     from .report_validation import validate_final_report_metadata
     from .visualization import generate_static_visualizations
 
-    validate_final_report_metadata(project_path)
+    validation_result = validate_final_report_metadata(project_path)
+    summary = {
+        **summary,
+        "report_status": build_report_status(
+            project_path,
+            validation_result=validation_result,
+        ),
+    }
     generate_static_visualizations(project_path, summary)
     ranking = load_ranking(project_path)
     top = ranking[0] if ranking else {}

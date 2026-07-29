@@ -13,6 +13,7 @@ from .health_functions import (
     load_research_scope,
 )
 from .input_parser import load_project, record_list
+from .report_context import build_report_status
 from .utils import dump_json, load_yaml
 
 
@@ -29,21 +30,23 @@ def validate_final_report_metadata(project: str | Path) -> dict[str, Any]:
     from .web_access import web_access_status
 
     web = web_access_status(project_path)
+    preliminary_status = build_report_status(project_path)
     warnings: list[str] = []
-    if not web.get("research_cutoff_date"):
+    if not preliminary_status.get("research_cutoff_date"):
         warnings.append("research_cutoff_date_missing")
-    status = str(web.get("research_status") or "").lower()
-    report_title_allowed = status not in {
-        "needs_review",
-        "research_in_progress",
-        "blocked_no_live_web_access",
-    }
+    validation_status = "warning" if warnings else "pass"
+    report_status = build_report_status(
+        project_path,
+        validation_result={"validation_status": validation_status},
+    )
     result = {
-        "status": "warning" if warnings else "pass",
+        "status": validation_status,
+        "validation_status": validation_status,
         "warnings": warnings,
-        "research_status": status or "information_missing",
-        "research_cutoff_date": web.get("research_cutoff_date"),
-        "complete_report_title_allowed": report_title_allowed and not warnings,
+        "research_status": str(web.get("research_status") or "information_missing"),
+        "research_cutoff_date": report_status.get("research_cutoff_date"),
+        "complete_report_title_allowed": report_status["is_final"],
+        "report_status": report_status,
     }
     dump_json(project_path / "outputs" / "report_metadata_validation.json", result)
     return result

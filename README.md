@@ -1,16 +1,13 @@
-# QMarker Research Skill v1.7.3
+# QMarker Research Skill v1.7.4
 
-## Report Deduplication and Evidence Attribution Fix
+## Generic Project Naming and Report Status Fix
 
-Version 1.7.3 retains the compound-by-compound 24-function relevance scan and
-adds strict compound/extract/review evidence attribution, report deduplication,
-progressive HTML disclosure, and function-specific experiment designs. Version
-1.7.2 added a compound-by-compound 24-function relevance scan followed
-by signal-driven deep searches. Reports now foreground distinct research
-decisions, concrete experimental data extracted from full text, abstracts and
-patents, and a clickable claim-to-evidence graph. No-result and incomplete
-cells are hidden from the main narrative by default and remain available in
-the complete technical appendix.
+QMarker Research Skill 是可审计的植物候选成分系统性研究潜力调研工具。
+Version 1.7.4 removes project-specific naming from report templates, derives
+project-wide development gaps from current inputs and outputs, and uses a
+completion-status allowlist for formal report titles. Version 1.7.3 added
+strict compound/extract/review evidence attribution, report deduplication,
+progressive HTML disclosure, and function-specific experiment designs.
 
 Commercial research is again a required evidence module. Compound standards,
 extract products, suppliers, specifications, purity, public prices, patents,
@@ -71,7 +68,15 @@ v1.6新增了研究持久化和多项目管理。每个项目都有不可变的 
 
 ### 面向科研人员的交互式HTML
 
-交互式HTML使用独立的人类阅读层，不显示Markdown原文、内部字段名、序列化字典或未翻译的状态值。页面首先汇报固定24项保健食品功能：每项功能都可展开查看候选成分的匹配状态、证据等级、直接证据数量、机制、局限和来源。候选详情默认打开24项功能矩阵，再按需查看逐研究证据、身份与含量、商业资料、风险和独立审判。
+交互式HTML使用独立的人类阅读层，不显示Markdown原文、内部字段名、序列化字典或未翻译的状态值。当前页面结构为：
+
+1. 研究结论
+2. 研究浏览
+3. 关键证据
+4. 商业与开发
+5. 技术附录
+
+页面首先展示核心研究结论和第一梯队候选；候选、功能和证据详情在用户点击后通过抽屉按需展示。
 
 成本资料不足时，页面不会罗列程序变量或输出虚假单位成本，而是按“原料与规格、提取工艺、产能、人工、溶剂、能源、检测包装与环保”等业务类别说明还需补充什么、为什么重要。页面中的筛选和展开只用于导航与审阅，不会提高证据等级；没有来源或尚未调研的信息仍明确显示为信息不足。
 
@@ -95,7 +100,7 @@ QMarker Research Skill 可以从很少的项目信息开始，逐步完成：
 8. **判断产品路线**：使用 `true / false / unknown` 三态门控评估中国保健食品、化妆品或科研储备路线；法规尚未核查时不会自动回退到化妆品。
 9. **设计标准化提取物**：分别选择主功效标志物、辅助质量标志物、身份鉴别标志物和必要的安全控制指标，而不是简单复制综合排名。
 10. **测算 1000 kg 初步生产成本**：计算原料需求、批次数、设备、人工、溶剂、能源和其他成本，提供保守、基准和乐观三种情景，并检查物料守恒及目标规格可实现性。
-11. **生成完整项目报告**：输出可审阅的 Markdown、CSV、JSON、XLSX、DOCX，以及可选的交互式 HTML 和 SVG 图表。
+11. **生成系统性项目报告**：输出可审阅的 Markdown、CSV、JSON、XLSX、DOCX，以及可选的交互式 HTML 和 SVG 图表。
 
 ## 它如何工作
 
@@ -170,7 +175,7 @@ input_files: {}
 - `standardized_extract_specification.xlsx`：标志物组合和标准化提取物建议；
 - `mass_balance.xlsx`、`cost_model.xlsx`、`economics.json`：物料衡算、三情景成本和估算等级；
 - `final_judgement.md/json`：独立 red-team 审判和最终建议；
-- `final_project_report.md/docx`：完整项目报告；
+- `final_project_report.md/docx`：系统性项目报告；
 - `interactive_report.html` 和 SVG 图表：可选的可视化审阅入口。
 
 科研和商业报告中的关键陈述应在对应句子或段落后直接标注主要来源，而不是只在文末堆放参考文献，便于科研人员逐条审阅。
@@ -236,7 +241,7 @@ qmarker report --project <项目目录>
 qmarker all --project <项目目录>
 ```
 
-真实项目不是简单执行一次 `qmarker all` 就自动完成联网调研。Codex 会按照 `SKILL.md` 依次执行候选发现计划、打开来源、写回证据、运行审计、研究 Top N、验证成分报告，最后再生成完整项目报告。
+真实项目不是简单执行一次 `qmarker all` 就自动完成联网调研。Codex 会按照 `SKILL.md` 依次执行候选发现计划、打开来源、写回证据、运行审计、研究 Top N、验证成分报告，最后再生成系统性项目报告。
 
 ### 冻结、恢复与旧项目迁移
 
