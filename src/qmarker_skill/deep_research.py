@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from .compound_normalization import name_key
+from .evidence_attribution import canonical_compound_key
 from .input_parser import load_project, record_list
 from .utils import QMarkerError, dump_json, load_yaml, resolve_config, write_csv, write_text
 
@@ -388,7 +389,12 @@ def audit_research(project: str | Path) -> dict[str, Any]:
     compounds: dict[str, Any] = {}
     shared = [row for row in studies if str(row.get("compound_name") or "") in {"whole_extract", "project_level"}]
     for compound in compound_names:
-        exact = [row for row in studies if name_key(row.get("compound_name")) == name_key(compound)]
+        exact = [
+            row
+            for row in studies
+            if canonical_compound_key(row.get("compound_name"))
+            == canonical_compound_key(compound)
+        ]
         compounds[compound] = _coverage_for([*exact, *shared], required_domains)
         compounds[compound]["compound_specific_records"] = len(exact)
 

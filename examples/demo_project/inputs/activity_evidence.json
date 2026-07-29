@@ -37,6 +37,7 @@
       "function_evidence_role": "compound_direct_function_evidence",
       "evidence_object_type": "compound",
       "directness": "direct",
+      "dose_exposure": "50 mg/kg",
       "function_endpoint": "predefined oxidative damage biomarker",
       "appraisal_status": "usable_with_caution",
       "quality_score": 0.52,

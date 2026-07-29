@@ -1,8 +1,11 @@
-# QMarker Research Skill v1.7.2
+# QMarker Research Skill v1.7.3
 
-## Evidence-Complete Research Report
+## Report Deduplication and Evidence Attribution Fix
 
-Version 1.7.2 adds a compound-by-compound 24-function relevance scan followed
+Version 1.7.3 retains the compound-by-compound 24-function relevance scan and
+adds strict compound/extract/review evidence attribution, report deduplication,
+progressive HTML disclosure, and function-specific experiment designs. Version
+1.7.2 added a compound-by-compound 24-function relevance scan followed
 by signal-driven deep searches. Reports now foreground distinct research
 decisions, concrete experimental data extracted from full text, abstracts and
 patents, and a clickable claim-to-evidence graph. No-result and incomplete

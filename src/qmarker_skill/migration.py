@@ -25,7 +25,7 @@ from .utils import (
 )
 
 
-MIGRATION_VERSION = 2
+MIGRATION_VERSION = 3
 
 
 def _migrate_research_potential_outputs(
@@ -40,6 +40,28 @@ def _migrate_research_potential_outputs(
             for rows in matrices.values():
                 for row in rows if isinstance(rows, list) else []:
                     if "research_potential_level" in row:
+                        added = False
+                        defaults = {
+                            "compound_specific_secondary_support": False,
+                            "class_level_support": False,
+                            "direct_compound_studies": int(
+                                row.get("direct_evidence_count") or 0
+                            ),
+                            "extract_background_studies": 0,
+                            "class_background_studies": 0,
+                            "mechanism_only_studies": 0,
+                            "misattributed_records_removed": 0,
+                            "highest_direct_evidence_level": row.get(
+                                "highest_evidence_level", "information_missing"
+                            ),
+                            "highest_background_evidence_level": "information_missing",
+                            "recommended_experiment_design": {},
+                        }
+                        for key, value in defaults.items():
+                            if key not in row:
+                                row[key] = value
+                                added = True
+                        changed += int(added)
                         continue
                     researched = str(row.get("research_status") or "") not in {
                         "",
@@ -95,6 +117,20 @@ def _migrate_research_potential_outputs(
         if isinstance(ranking, list):
             for row in ranking:
                 if "research_potential_score" in row:
+                    if "research_tier" not in row:
+                        recommendation = str(
+                            row.get("research_recommendation") or ""
+                        )
+                        row["research_tier"] = (
+                            "tier_1_evidence_leading"
+                            if recommendation == "primary_research_target"
+                            else "tier_2_priority_advancement"
+                            if recommendation == "priority_advancement_target"
+                            else "tier_3_function_validation"
+                            if recommendation == "worth_validating"
+                            else "reserve_tier"
+                        )
+                        changed += 1
                     continue
                 scientific = float(row.get("scientific_value") or 0)
                 old_recommendation = row.get("recommendation")

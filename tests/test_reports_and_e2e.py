@@ -80,18 +80,16 @@ def test_end_to_end_outputs(demo_project: Path, monkeypatch) -> None:
 
     html = (outputs / "interactive_report.html").read_text(encoding="utf-8")
     assert "<!doctype html>" in html
-    assert 'id="health-functions"' in html
-    assert 'id="health-function-grid"' in html
-    assert 'id="function-detail"' in html
     assert 'id="candidate-search"' in html
-    assert 'id="candidate-detail"' in html
-    assert 'id="evidence-search"' in html
+    assert 'id="matrix-body"' in html
+    assert 'id="evidence-drawer"' in html
+    assert 'id="study-list"' in html
     assert 'id="download-btn"' in html
-    assert 'data-tab="functions"' in html
-    assert 'data-tab="commercial"' in html
-    assert "24项保健食品功能证据汇报" in html
+    assert 'data-tab="function"' in html
+    assert 'id="development"' in html
+    assert "按功能查看" in html
     assert "具体结果" in html
-    assert "需要补充的业务数据" in html
+    assert "项目共同缺口" in html
     assert '<pre class="report-document"' not in html
     assert "project_report_markdown" not in html
     assert "raw_marker_content_fraction" not in html

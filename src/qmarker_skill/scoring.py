@@ -8,6 +8,7 @@ from .candidate_discovery import load_candidates
 from .compound_normalization import name_key, split_aliases
 from .content_evidence import load_content_evidence, summarize_content
 from .deep_research import audit_research, load_appraised_evidence
+from .evidence_attribution import canonical_compound_key
 from .health_functions import build_function_matrices, function_for_row, load_research_scope
 from .input_parser import load_aliases, load_project, map_columns, record_list
 from .research_potential import (
@@ -104,7 +105,19 @@ def _aggregate_research_potential(
             "evidence_consistency": row.get("evidence_consistency"),
             "research_rationale": row.get("research_rationale"),
             "recommended_next_experiment": row.get("recommended_next_experiment"),
+            "recommended_experiment_design": row.get(
+                "recommended_experiment_design"
+            ),
             "function_recommendation": row.get("function_recommendation"),
+            "direct_compound_studies": row.get("direct_compound_studies", 0),
+            "extract_background_studies": row.get(
+                "extract_background_studies", 0
+            ),
+            "class_background_studies": row.get("class_background_studies", 0),
+            "mechanism_only_studies": row.get("mechanism_only_studies", 0),
+            "misattributed_records_removed": row.get(
+                "misattributed_records_removed", 0
+            ),
         }
         for row in (scored[:5] or ordered[:5])
     ]
@@ -129,6 +142,21 @@ def _aggregate_research_potential(
                 for row in (scored[:5] or ordered[:3])
                 if row.get("recommended_next_experiment")
             )
+        ),
+        "direct_compound_studies": sum(
+            int(row.get("direct_compound_studies") or 0) for row in ordered
+        ),
+        "extract_background_studies": sum(
+            int(row.get("extract_background_studies") or 0) for row in ordered
+        ),
+        "class_background_studies": sum(
+            int(row.get("class_background_studies") or 0) for row in ordered
+        ),
+        "mechanism_only_studies": sum(
+            int(row.get("mechanism_only_studies") or 0) for row in ordered
+        ),
+        "misattributed_records_removed": sum(
+            int(row.get("misattributed_records_removed") or 0) for row in ordered
         ),
     }
 
@@ -438,7 +466,12 @@ def score_candidates(project: str | Path) -> list[dict[str, Any]]:
         source_confidence = min(1.0, traceable / 8)
         confidence = round(0.65 * evidence_presence + 0.35 * source_confidence, 3)
         compound_audit = next(
-            (value for key, value in research_audit.get("compounds", {}).items() if name_key(key) == name_key(candidate["canonical_name"])),
+            (
+                value
+                for key, value in research_audit.get("compounds", {}).items()
+                if canonical_compound_key(key)
+                == canonical_compound_key(candidate["canonical_name"])
+            ),
             None,
         )
         if research_audit.get("configured"):
@@ -626,6 +659,15 @@ def score_candidates(project: str | Path) -> list[dict[str, Any]]:
             recommendation = "not_recommended_for_investment"
         row["research_recommendation"] = recommendation
         row["recommendation"] = recommendation
+        row["research_tier"] = (
+            "tier_1_evidence_leading"
+            if recommendation == "primary_research_target"
+            else "tier_2_priority_advancement"
+            if recommendation == "priority_advancement_target"
+            else "tier_3_function_validation"
+            if recommendation == "worth_validating"
+            else "reserve_tier"
+        )
     outputs = project_path / "outputs"
     dump_json(outputs / "candidate_ranking.json", ranking)
     dump_json(outputs / "research_potential_ranking.json", ranking)
@@ -677,7 +719,11 @@ def score_candidates(project: str | Path) -> list[dict[str, Any]]:
         "automated_evidence_score", "manual_expert_adjustment", "final_score", "overall_score",
         "evidence_confidence", "recommendation", "deep_research_coverage", "deep_research_records",
         "research_potential_score", "research_potential_level", "research_recommendation",
+        "research_tier",
         "top_research_directions", "highest_evidence_level", "evidence_consistency",
+        "direct_compound_studies", "extract_background_studies",
+        "class_background_studies", "mechanism_only_studies",
+        "misattributed_records_removed",
         "recommended_next_experiments", "qmarker_suitability_score",
         "product_development_readiness_score", "product_development_recommendation",
         "health_food_function_match", "health_food_research_priority", "matched_health_functions",

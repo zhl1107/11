@@ -165,6 +165,7 @@ def test_explicitly_linked_mechanism_is_auxiliary_not_standalone(demo_project: P
         "function_evidence_role": "compound_direct_function_evidence",
         "evidence_object_type": "compound",
         "directness": "direct",
+        "dose_exposure": "50 mg/kg",
         "function_endpoint": "oxidative damage biomarker",
         "appraisal_status": "usable_with_caution",
         "source_id": "SYNTHETIC-DIRECT",

@@ -24,6 +24,31 @@ VALIDATION_VERSION = 6
 RISK_FIELDS = {"category", "level", "rationale", "mitigation"}
 
 
+def validate_final_report_metadata(project: str | Path) -> dict[str, Any]:
+    project_path = Path(project).resolve()
+    from .web_access import web_access_status
+
+    web = web_access_status(project_path)
+    warnings: list[str] = []
+    if not web.get("research_cutoff_date"):
+        warnings.append("research_cutoff_date_missing")
+    status = str(web.get("research_status") or "").lower()
+    report_title_allowed = status not in {
+        "needs_review",
+        "research_in_progress",
+        "blocked_no_live_web_access",
+    }
+    result = {
+        "status": "warning" if warnings else "pass",
+        "warnings": warnings,
+        "research_status": status or "information_missing",
+        "research_cutoff_date": web.get("research_cutoff_date"),
+        "complete_report_title_allowed": report_title_allowed and not warnings,
+    }
+    dump_json(project_path / "outputs" / "report_metadata_validation.json", result)
+    return result
+
+
 def _read_csv(path: Path) -> list[dict[str, str]]:
     with path.open("r", encoding="utf-8-sig", newline="") as handle:
         return list(csv.DictReader(handle))

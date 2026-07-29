@@ -6,6 +6,7 @@ from typing import Any
 
 from .compound_normalization import name_key
 from .deep_research import parse_source_records
+from .evidence_attribution import canonical_compound_key
 from .input_parser import load_project, record_list
 from .research_potential import assess_research_potential
 from .utils import QMarkerError, dump_json, load_yaml, resolve_config, write_csv
@@ -70,17 +71,27 @@ MATRIX_FIELDS = [
     "evidence_stage",
     "evidence_consistency",
     "compound_direct_support",
+    "compound_specific_secondary_support",
     "extract_level_support",
+    "class_level_support",
     "mechanism_support",
+    "direct_compound_studies",
+    "extract_background_studies",
+    "class_background_studies",
+    "mechanism_only_studies",
+    "misattributed_records_removed",
     "positive_evidence_count",
     "null_evidence_count",
     "negative_evidence_count",
     "contradictory_evidence_count",
     "highest_evidence_level",
+    "highest_direct_evidence_level",
+    "highest_background_evidence_level",
     "research_rationale",
     "key_findings",
     "main_uncertainties",
     "recommended_next_experiment",
+    "recommended_experiment_design",
     "function_recommendation",
     "claim_readiness",
 ]
@@ -205,7 +216,9 @@ def is_direct_function_evidence(
     if role != expected_role or _object_type(row) != object_type:
         return False
     if object_type == "compound" and compound_keys is not None:
-        if name_key(row.get("compound_name")) not in compound_keys:
+        if canonical_compound_key(row.get("compound_name")) not in {
+            canonical_compound_key(item) for item in compound_keys
+        }:
             return False
     if str(row.get("directness") or "").strip().lower() != "direct":
         return False
@@ -216,6 +229,23 @@ def is_direct_function_evidence(
         return False
     level = str(row.get("evidence_level") or row.get("evidence_type") or "").lower()
     if level not in DIRECT_FUNCTION_LEVELS or level in LOW_ONLY_LEVELS:
+        return False
+    if level in {"systematic_review", "meta_analysis"} or "review" in str(
+        row.get("study_design") or ""
+    ).lower():
+        return False
+    dose = str(
+        row.get("dose_exposure")
+        or row.get("dose_or_concentration")
+        or row.get("concentration")
+        or ""
+    ).strip()
+    if not dose or dose.lower() in {
+        "not_reported",
+        "not_applicable",
+        "未报告",
+        "不适用",
+    }:
         return False
     return bool(_source(row) and _function_endpoint_present(row))
 
@@ -459,6 +489,10 @@ def _matrix_record(
         extract_background,
         prioritized=prioritized,
         completed_search=bool(negative_searches),
+        compound_name=name,
+        compound_aliases=list(compound_keys or []),
+        function_id=function["function_id"],
+        function_name=function["official_function_name"],
     )
     return {
         "compound_name": name,
@@ -520,7 +554,7 @@ def build_function_matrices(
     )
     screening_top_m = int(scope.get("screening_top_m", 20))
     prioritized_keys = {
-        name_key(name)
+        canonical_compound_key(name)
         for name in (
             priority_names
             if priority_names is not None
@@ -538,18 +572,21 @@ def build_function_matrices(
     for candidate in candidates:
         name = candidate["canonical_name"]
         keys = {
-            name_key(name),
-            *[name_key(alias) for alias in candidate.get("aliases", [])],
+            canonical_compound_key(name),
+            *[
+                canonical_compound_key(alias)
+                for alias in candidate.get("aliases", [])
+            ],
         }
         candidate_rows = [
             row
             for row in [*studies, *activities]
-            if name_key(row.get("compound_name")) in keys
+            if canonical_compound_key(row.get("compound_name")) in keys
         ]
         candidate_searches = [
             row
             for row in search_rows
-            if name_key(row.get("compound_name")) in keys
+            if canonical_compound_key(row.get("compound_name")) in keys
             or name.casefold()
             in f"{row.get('query', '')} {row.get('scope', '')}".casefold()
         ]
@@ -577,7 +614,8 @@ def build_function_matrices(
                 searches=searches,
                 object_type="compound",
                 compound_keys=keys,
-                prioritized=name_key(name) in prioritized_keys or bool(linked),
+                prioritized=canonical_compound_key(name) in prioritized_keys
+                or bool(linked),
                 extract_background=extract_background,
                 require_search_ledger=require_search_ledger,
                 valid_search_run_ids=valid_search_run_ids,

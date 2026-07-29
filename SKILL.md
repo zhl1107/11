@@ -3,7 +3,7 @@ name: qmarker-research-skill
 description: Conduct auditable live-Web research on the research potential of botanical or traditional-medicine candidate compounds across a fixed set of 24 health functions. Map evidence stage, mechanism, directness, consistency, positive/null/negative/contradictory findings, and next experiments. Q-marker suitability, regulation, safety, commercial evidence, and economics remain downstream product-development modules and never erase research potential.
 ---
 
-# QMarker Research Skill v1.7.2 — Evidence-Complete Research Report
+# QMarker Research Skill v1.7.3 — Report Deduplication and Evidence Attribution Fix
 
 Use Codex browsing for research and the bundled `qmarker` CLI for deterministic validation, normalization, scoring, gating, mass balance, workbooks, and packaging. Python does not browse. Never imply that a CLI command has searched the internet.
 
@@ -70,6 +70,32 @@ Use `high_priority`, `promising`, `early_signal`, `no_clear_signal`, and
 
 Classify every function record with one evidence role: `compound_direct_function_evidence`, `standardized_extract_direct_function_evidence`, `plant_extract_direct_function_evidence`, `mechanism_support_only`, or `indirect_or_extrapolated`. A `true` health-function support result requires a matching evidence object, directness, eligible evidence level, explicit functional endpoint, acceptable appraisal, a traceable source, and an actually positive result. Study design alone never converts a null, negative, contradictory, or adverse result into positive direct support. Plant-extract efficacy cannot be attributed to one compound, and compound efficacy cannot prove the complex extract.
 
+Before research-potential scoring, normalize every admitted record into exactly
+one attribution role:
+
+- `compound_direct_evidence`: the experiment actually used the target compound,
+  named it or a reliable alias, reported its dose or concentration, and produced
+  an endpoint attributable to that compound;
+- `compound_specific_secondary_evidence`: a systematic review, meta-analysis,
+  narrative review, patent, or other compound-specific record that is relevant
+  but is not an original compound experiment;
+- `extract_background_evidence`: a plant extract, enriched fraction, volatile
+  oil, formula, or mixture without a compound-specific intervention;
+- `class_level_background_evidence`: evidence for a chemical class, analogue,
+  related compound, or review that merely mentions the target;
+- `mechanism_only_evidence`: biochemical, docking, network-pharmacology,
+  database, or other mechanism-only signal.
+
+Never infer a review from the substring `review` inside source labels such as
+`peer_reviewed_full_text`; use explicit study design, evidence level, source
+type, or review-title phrases. Extract evidence may improve relevance and
+compound–extract linkage, but it never enters `compound_direct_support`, never
+sets the compound's highest direct level, and cannot independently create a
+first-tier candidate. Generate `outputs/evidence_attribution_audit.json` and
+`.csv` with the original role, corrected role, reason, scoring inclusion,
+direct-evidence inclusion, and score effect for every candidate–study
+relationship.
+
 Keep `health_function_support_state`, `regulatory_route_support_state`, and
 `claim_readiness` independent. They must never zero research potential, remove
 mechanism/cell evidence, or control the ranking of research directions.
@@ -121,6 +147,23 @@ place the complete 24-function coverage table in the technical appendix.
 Commercial research remains required for priority compounds and the source
 material/extract, with companies, products, specifications, purity, price or a
 specific not-found item, date and traceable source.
+
+Human reports use one project-level conclusion and priority section, one
+signal-bearing compound×function matrix, concise candidate details, 10–15 key
+data rows, and technical-file references for complete matrices and evidence
+ledgers. Do not render the same full study narrative in multiple sections.
+Interactive HTML uses five primary areas—research conclusions, research
+browsing, key evidence, commercial/development, and a collapsed technical
+appendix. Candidate and function details open in a shared evidence drawer;
+key-study, supplier, price, patent, regulatory, cost, and audit details remain
+collapsed until requested.
+
+Recommended experiments must be function-specific. Store candidate, function,
+current evidence gap, model, primary and secondary endpoints, positive control,
+dose basis, minimum group design, decision rule, and supporting evidence IDs.
+Candidate views show only the top one or two experiments; the report-level
+strategy summarizes distinct function classes rather than repeating every
+candidate sentence.
 
 Keep `project_research_scope` separate from `current_regulatory_catalog_snapshot`. Update the latter from current official Chinese sources and report changes, but never allow a catalog update to expand the fixed project scope automatically.
 
